@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import { trpc } from "@/lib/trpc";
 import NeonCard from "@/components/NeonCard";
 import PricingCard from "@/components/PricingCard";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 import {
   Check,
   Zap,
@@ -28,10 +29,10 @@ import {
 function useCountdown() {
   // Offer expires 72 hours from the user's first visit (stored in localStorage)
   const [endTime] = useState(() => {
-    const stored = localStorage.getItem("bf50_expires");
+    const stored = safeStorageGet("bf50_expires");
     if (stored) return parseInt(stored);
     const expires = Date.now() + 72 * 60 * 60 * 1000; // 72 hours
-    localStorage.setItem("bf50_expires", expires.toString());
+    safeStorageSet("bf50_expires", expires.toString());
     return expires;
   });
 

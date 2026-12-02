@@ -190,6 +190,21 @@ export default function AdminPanel() {
     onError: e => toast.error(e.message || "Test post failed"),
   });
 
+  const { data: cloudSyncStatus, refetch: refetchCloudSyncStatus } =
+    trpc.admin.cloudSyncStatus.useQuery(undefined, {
+      enabled: activeTab === "overview",
+      retry: false,
+    });
+  const retryCloudSync = trpc.admin.retryCloudSync.useMutation({
+    onSuccess: result => {
+      if (result.ok) toast.success(result.message);
+      else toast.error(result.message);
+      refetchCloudSyncStatus();
+    },
+    onError: () =>
+      toast.error("Cloud sync is unavailable right now. Please retry shortly."),
+  });
+
   const tabs = [
     { id: "overview", label: "Overview", icon: BarChart3 },
     { id: "users", label: "User Management", icon: Users },
@@ -486,6 +501,69 @@ export default function AdminPanel() {
                     </a>
                   ))}
                 </div>
+              </div>
+            </div>
+
+            {/* Cloud sync */}
+            <div style={cardStyle}>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3
+                    style={{
+                      fontWeight: 700,
+                      color: cloudSyncStatus?.available ? "#39ff14" : "#f59e0b",
+                      textTransform: "uppercase",
+                      fontSize: "0.85rem",
+                      letterSpacing: "0.05em",
+                      marginBottom: "0.5rem",
+                    }}
+                  >
+                    <RefreshCw className="w-4 h-4 inline mr-2" />
+                    Cloud Computer Sync
+                  </h3>
+                  <p
+                    style={{
+                      color: "rgba(180,180,210,0.75)",
+                      fontSize: "0.8rem",
+                    }}
+                  >
+                    {cloudSyncStatus?.message ??
+                      "Checking the dedicated worker…"}
+                  </p>
+                  <p
+                    style={{
+                      color: "rgba(140,140,170,0.6)",
+                      fontSize: "0.75rem",
+                      marginTop: "0.35rem",
+                    }}
+                  >
+                    Retry is admin-only and never exposes SSH credentials or
+                    deployment logs.
+                  </p>
+                </div>
+                <button
+                  onClick={() => retryCloudSync.mutate()}
+                  disabled={retryCloudSync.isPending}
+                  className="shrink-0 px-3 py-2 text-xs font-bold"
+                  style={{
+                    background:
+                      cloudSyncStatus?.available === false
+                        ? "rgba(245,158,11,0.12)"
+                        : "#39ff14",
+                    color:
+                      cloudSyncStatus?.available === false
+                        ? "#fbbf24"
+                        : "#080814",
+                    border: "1px solid rgba(57,255,20,0.25)",
+                    borderRadius: "6px",
+                    cursor: retryCloudSync.isPending
+                      ? "not-allowed"
+                      : "pointer",
+                    opacity: retryCloudSync.isPending ? 0.7 : 1,
+                  }}
+                >
+                  {retryCloudSync.isPending ? "Retrying…" : "Retry Sync"}
+                </button>
               </div>
             </div>
 

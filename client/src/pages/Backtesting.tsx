@@ -37,6 +37,10 @@ import {
   ReferenceLine,
 } from "recharts";
 import { toast } from "sonner";
+import {
+  QuantOfflineNotice,
+  QuantTooltip,
+} from "@/components/QuantOfflineNotice";
 
 const SPORTS = [
   { key: "nfl", name: "NFL" },
@@ -64,6 +68,8 @@ export default function Backtesting() {
       { enabled: !!hasProAccess, staleTime: 30_000 }
     );
   const { mutateAsync: runBacktestMutation } = trpc.backtest.run.useMutation();
+  const { data: quantHealth } = trpc.quant.health.useQuery();
+  const quantOnline = quantHealth?.online === true;
   const [sport, setSport] = useState("nfl");
   const [pickType, setPickType] = useState("all");
   const [dateFrom, setDateFrom] = useState("2024-01-01");
@@ -79,6 +85,7 @@ export default function Backtesting() {
   );
   const [results, setResults] = useState<any>(null);
   const [isRunning, setIsRunning] = useState(false);
+  const effectiveStrategy = quantHealth && !quantOnline ? "flat" : strategy;
 
   if (!hasProAccess) {
     return (
@@ -99,7 +106,7 @@ export default function Backtesting() {
     setResults(null);
     try {
       const result = await runBacktestMutation({
-        name: `${sport.toUpperCase()} ${strategy} Backtest`,
+        name: `${sport.toUpperCase()} ${effectiveStrategy} Backtest`,
         sportKey: sport,
         pickType: pickType === "all" ? undefined : pickType,
         minConfidence: minConfidence[0],
@@ -107,7 +114,7 @@ export default function Backtesting() {
         dateTo,
         initialBankroll: bankroll[0],
         stakePerBet: stakePerBet[0],
-        strategy,
+        strategy: effectiveStrategy,
       });
       setResults(result);
       const source = (result as any).source;
@@ -156,6 +163,7 @@ export default function Backtesting() {
               is used when the quant service is available; otherwise the ledger
               fallback is flat-stake.
             </p>
+            {!quantOnline && <QuantOfflineNotice className="mt-4" compact />}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -230,24 +238,40 @@ export default function Backtesting() {
 
                 <div>
                   <Label className="mb-2 block">Betting Strategy</Label>
-                  <Select
-                    value={strategy}
-                    onValueChange={v => setStrategy(v as typeof strategy)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="kelly">Full Kelly ⚡</SelectItem>
-                      <SelectItem value="quarter_kelly">
-                        Quarter Kelly ⚡
-                      </SelectItem>
-                      <SelectItem value="flat">Flat Betting</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {(strategy === "kelly" || strategy === "quarter_kelly") && (
-                    <p className="text-xs text-emerald-400 mt-1">
-                      ⚡ Real Kelly sizing via Python quant sidecar
+                  <QuantTooltip message="Full Kelly and Quarter Kelly require the online quant sidecar. Flat Betting remains available using settled ledger records.">
+                    <span className="block">
+                      <Select
+                        value={effectiveStrategy}
+                        onValueChange={v => setStrategy(v as typeof strategy)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="kelly" disabled={!quantOnline}>
+                            Full Kelly ⚡
+                          </SelectItem>
+                          <SelectItem
+                            value="quarter_kelly"
+                            disabled={!quantOnline}
+                          >
+                            Quarter Kelly ⚡
+                          </SelectItem>
+                          <SelectItem value="flat">Flat Betting</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </span>
+                  </QuantTooltip>
+                  {quantOnline &&
+                    (strategy === "kelly" || strategy === "quarter_kelly") && (
+                      <p className="text-xs text-emerald-400 mt-1">
+                        ⚡ Real Kelly sizing via Python quant sidecar
+                      </p>
+                    )}
+                  {!quantOnline && quantHealth && (
+                    <p className="text-xs text-amber-300 mt-1">
+                      Flat Betting is selected while the quant sidecar is
+                      offline; settled ledger data remains available.
                     </p>
                   )}
                 </div>

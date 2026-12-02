@@ -2083,3 +2083,12 @@
 - [x] Build frontend UI for low hold lines page (sharpOpportunities.getLowHoldLines)
 - [x] Add live game state widget to picks page (sharpOpportunities.getGameState)
 - [x] Wire SSE stream to live odds ticker on picks page (GameStateWidget renders live scores on Picks page)
+
+## Quant UX & Cloud-Sync Operations (Dec 2, 2026)
+
+- [x] Add a shared quant-offline notification with accessible explanatory tooltips.
+- [x] Gray out Elo filters/predictor, show the offline-safe Flat Betting selection for Backtesting, and disable Monte Carlo controls while the quant sidecar is offline.
+- [x] Preserve and clearly label safe ledger/flat-stake backtesting fallback behavior.
+- [x] Add admin-only cloud-sync status and retry UI with redacted user-facing errors.
+- [ ] Connect the retry surface to a healthy dedicated worker; production currently reports that the worker is unavailable.
+- [x] Evaluate open-source AI-agent and Hugging Face candidates; recommendations are documented in `docs/AI_AGENT_ALTERNATIVES_RESEARCH.md`. No runtime integration is approved until a narrow, isolated proof of concept meets the stated guardrails.

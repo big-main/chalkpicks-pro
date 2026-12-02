@@ -3,6 +3,7 @@
 ## Blocked External Integrations & Quant Host (Dec 2, 2026)
 
 - [ ] Repair the Python Quant Sidecar on the attached cloud computer (`35.237.81.82:8091`): restore SSH/host reachability, inspect the service/process logs, restart the FastAPI service, and verify `/health`, `/elo/ratings`, and `/backtest/run` from the production path.
+- [x] Harden the website-side quant integration: use an 8-second timeout, redact upstream error bodies, and return an honest offline Elo state instead of a generic 500 when the sidecar is unavailable; add regression coverage.
 - [ ] Restore the production cloud-sync pathway: investigate the `POST /api/scheduled/cloud-sync` HTTP 503 and verify that the scheduled SSH deployment can pull, build, and restart the cloud mirror.
 - [ ] Replace the invalid/expired OpenAI API key through the secure project secret manager; read-only validation currently returns HTTP 401 `invalid_api_key`.
 - [ ] Replace the invalid/expired OpenRouter API key through the secure project secret manager; read-only validation currently returns HTTP 401.

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X, Zap, ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 
 interface AnnouncementBannerProps {
   /** Storage key to remember dismissal. Change to force re-show. */
@@ -32,9 +33,9 @@ export default function AnnouncementBanner({
 }: AnnouncementBannerProps) {
   const [visible, setVisible] = useState(() => {
     try {
-      const hasVisited = localStorage.getItem("cp_site_visited_v1") === "1";
-      localStorage.setItem("cp_site_visited_v1", "1");
-      const dismissed = localStorage.getItem(storageKey);
+      const hasVisited = safeStorageGet("cp_site_visited_v1") === "1";
+      safeStorageSet("cp_site_visited_v1", "1");
+      const dismissed = safeStorageGet(storageKey);
       return !dismissed && (!returningUsersOnly || hasVisited);
     } catch {
       return !returningUsersOnly;
@@ -43,7 +44,7 @@ export default function AnnouncementBanner({
 
   const dismiss = () => {
     try {
-      localStorage.setItem(storageKey, "1");
+      safeStorageSet(storageKey, "1");
     } catch {
       // Ignore storage failures; dismissal still applies for this render.
     }

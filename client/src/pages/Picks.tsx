@@ -7,6 +7,7 @@ import {
   useCallback,
 } from "react";
 import { formatSportLabel } from "@/lib/badges";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 import { getSportBadgeClass, getTierBadgeClass } from "@/lib/badges";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -117,7 +118,7 @@ const DATE_PRESETS: { value: DatePreset; label: string; icon: string }[] = [
 
 function getStoredFilters(): FilterState {
   try {
-    const stored = localStorage.getItem("chalkpicks_pick_filters");
+    const stored = safeStorageGet("chalkpicks_pick_filters");
     if (stored) return sanitizePickBoardFilters(JSON.parse(stored));
   } catch {}
   return { ...DEFAULT_FILTERS };
@@ -125,7 +126,7 @@ function getStoredFilters(): FilterState {
 
 function storeFilters(filters: FilterState) {
   try {
-    localStorage.setItem(
+    safeStorageSet(
       "chalkpicks_pick_filters",
       JSON.stringify(sanitizePickBoardFilters(filters))
     );
@@ -135,14 +136,14 @@ function storeFilters(filters: FilterState) {
 // ─── Favorite Sports (localStorage) ─────────────────────────────────────────
 function getStoredFavorites(): string[] {
   try {
-    const stored = localStorage.getItem("chalkpicks_fav_sports");
+    const stored = safeStorageGet("chalkpicks_fav_sports");
     if (stored) return JSON.parse(stored) as string[];
   } catch {}
   return [];
 }
 function storeFavorites(favs: string[]) {
   try {
-    localStorage.setItem("chalkpicks_fav_sports", JSON.stringify(favs));
+    safeStorageSet("chalkpicks_fav_sports", JSON.stringify(favs));
   } catch {}
 }
 

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useOddsStream, StreamOddsRow } from "@/hooks/useOddsStream";
 import { formatSportLabel } from "@/lib/badges";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import {
@@ -49,7 +50,7 @@ type OddsPreset = {
 function readOddsPresets(): OddsPreset[] {
   try {
     const value = JSON.parse(
-      localStorage.getItem(ODDS_PRESETS_STORAGE_KEY) ?? "[]"
+      safeStorageGet(ODDS_PRESETS_STORAGE_KEY) ?? "[]"
     );
     return Array.isArray(value)
       ? value.filter(
@@ -399,7 +400,7 @@ export function LiveOddsTicker({
     ].slice(-10);
     setPresets(next);
     setPresetName("");
-    localStorage.setItem(ODDS_PRESETS_STORAGE_KEY, JSON.stringify(next));
+    safeStorageSet(ODDS_PRESETS_STORAGE_KEY, JSON.stringify(next));
     if (remotePresets) {
       const existing = availablePresets.find(
         preset => preset.name.toLowerCase() === name.toLowerCase()
@@ -414,7 +415,7 @@ export function LiveOddsTicker({
   const deletePreset = (name: string) => {
     const next = availablePresets.filter(preset => preset.name !== name);
     setPresets(next);
-    localStorage.setItem(ODDS_PRESETS_STORAGE_KEY, JSON.stringify(next));
+    safeStorageSet(ODDS_PRESETS_STORAGE_KEY, JSON.stringify(next));
     const remote = availablePresets.find(preset => preset.name === name);
     if (remote?.id) removeRemotePreset.mutate({ id: remote.id });
   };

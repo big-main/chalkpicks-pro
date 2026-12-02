@@ -120,24 +120,6 @@ export default function AdminPanel() {
     onError: err => toast.error(err.message || "Failed to elevate user"),
   });
 
-  // Redirect non-admins
-  if (!isAuthenticated || user?.role !== "admin") {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground">
-        <Shield className="w-16 h-16 mb-4" style={{ color: "#ff4444" }} />
-        <h1 style={{ fontWeight: 700, fontSize: "2rem", color: "white" }}>
-          Access Denied
-        </h1>
-        <p style={{ color: "rgba(200,200,220,0.6)", marginTop: "0.5rem" }}>
-          Admin privileges required.
-        </p>
-        <Link href="/">
-          <button className="mt-6 btn-premium">Go Home</button>
-        </Link>
-      </div>
-    );
-  }
-
   // Notifications mutations
   const broadcastPush = trpc.notifications.broadcastPush.useMutation({
     onSuccess: d => toast.success(`Push sent to ${d.pushCount} subscribers`),
@@ -192,7 +174,7 @@ export default function AdminPanel() {
 
   const { data: cloudSyncStatus, refetch: refetchCloudSyncStatus } =
     trpc.admin.cloudSyncStatus.useQuery(undefined, {
-      enabled: activeTab === "overview",
+      enabled: activeTab === "overview" && user?.role === "admin",
       retry: false,
     });
   const retryCloudSync = trpc.admin.retryCloudSync.useMutation({
@@ -216,6 +198,25 @@ export default function AdminPanel() {
     { id: "cache", label: "API Cache", icon: Database },
     { id: "news", label: "News Radar", icon: Radio },
   ] as const;
+
+  // Redirect non-admins (must stay below every hook call — an early return
+  // above a hook changes the hook count once auth resolves and crashes React).
+  if (!isAuthenticated || user?.role !== "admin") {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground">
+        <Shield className="w-16 h-16 mb-4" style={{ color: "#ff4444" }} />
+        <h1 style={{ fontWeight: 700, fontSize: "2rem", color: "white" }}>
+          Access Denied
+        </h1>
+        <p style={{ color: "rgba(200,200,220,0.6)", marginTop: "0.5rem" }}>
+          Admin privileges required.
+        </p>
+        <Link href="/">
+          <button className="mt-6 btn-premium">Go Home</button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">

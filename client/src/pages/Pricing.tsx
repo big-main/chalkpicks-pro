@@ -27,14 +27,10 @@ import {
 // ─── Countdown timer hook ─────────────────────────────────────────────────────
 
 function useCountdown() {
-  // Offer expires 72 hours from the user's first visit (stored in localStorage)
-  const [endTime] = useState(() => {
-    const stored = safeStorageGet("bf50_expires");
-    if (stored) return parseInt(stored);
-    const expires = Date.now() + 72 * 60 * 60 * 1000; // 72 hours
-    safeStorageSet("bf50_expires", expires.toString());
-    return expires;
-  });
+  // Fixed campaign end (not per-visitor) so the banner truly expires.
+  const [endTime] = useState(() =>
+    new Date("2026-12-01T23:59:59-08:00").getTime()
+  );
 
   const [timeLeft, setTimeLeft] = useState(() =>
     Math.max(0, endTime - Date.now())
@@ -402,7 +398,13 @@ export default function Pricing() {
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlPromo = params.get("promo");
-    if (urlPromo?.toUpperCase() === "BF50" && !promoApplied && !promoCode) {
+    const bf50Live = Date.now() < Date.parse("2026-12-01T23:59:59-08:00");
+    if (
+      urlPromo?.toUpperCase() === "BF50" &&
+      bf50Live &&
+      !promoApplied &&
+      !promoCode
+    ) {
       setPromoCode("BF50");
       setPromoQueryCode("BF50");
       setPromoValidating(true);

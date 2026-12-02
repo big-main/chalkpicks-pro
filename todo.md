@@ -1,5 +1,16 @@
 # ChalkPicks Pro — TODO
 
+## Blocked External Integrations & Quant Host (Dec 2, 2026)
+
+- [ ] Repair the Python Quant Sidecar on the attached cloud computer (`35.237.81.82:8091`): restore SSH/host reachability, inspect the service/process logs, restart the FastAPI service, and verify `/health`, `/elo/ratings`, and `/backtest/run` from the production path.
+- [ ] Restore the production cloud-sync pathway: investigate the `POST /api/scheduled/cloud-sync` HTTP 503 and verify that the scheduled SSH deployment can pull, build, and restart the cloud mirror.
+- [ ] Replace the invalid/expired OpenAI API key through the secure project secret manager; read-only validation currently returns HTTP 401 `invalid_api_key`.
+- [ ] Replace the invalid/expired OpenRouter API key through the secure project secret manager; read-only validation currently returns HTTP 401.
+- [ ] Replace the invalid/expired Anthropic API key through the secure project secret manager; read-only validation currently returns HTTP 401.
+- [ ] Replace the deleted or invalid `DISCORD_WEBHOOK_URL` through the secure project secret manager; read-only validation currently returns HTTP 404.
+- [ ] Replace the deleted or invalid `DISCORD_STEAM_WEBHOOK_URL` through the secure project secret manager; read-only validation currently returns HTTP 404.
+- [ ] Configure `TELEGRAM_CHAT_ID` through the secure project secret manager; the Telegram bot token is valid (`getMe` succeeds), but no chat ID is currently configured. Do not send a message until the destination is configured.
+
 ## Phase 2: Database Schema & Project Setup
 
 - [x] Design and apply full database schema (picks, sports, players, bets, subscriptions, leaderboard, backtests)

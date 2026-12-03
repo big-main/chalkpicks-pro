@@ -29,6 +29,21 @@ function requireStripe(): Stripe {
 // Kept as a constant so a trial can be re-enabled easily if marketing changes.
 export const TRIAL_DAYS = 0;
 
+/**
+ * Keep expected tRPC validation/configuration errors intact. Unexpected Stripe
+ * failures are logged server-side but never expose provider details to clients.
+ */
+export function toCheckoutError(error: unknown): TRPCError {
+  if (error instanceof TRPCError) return error;
+
+  const detail = error instanceof Error ? error.message : String(error);
+  console.error("[Checkout] Stripe session creation failed:", detail);
+  return new TRPCError({
+    code: "INTERNAL_SERVER_ERROR",
+    message: "We could not start secure checkout. Please try again shortly.",
+  });
+}
+
 export const PLANS = {
   daily: {
     name: "Basic",
@@ -185,13 +200,17 @@ export const subscriptionRouter = router({
         const session =
           await requireStripe().checkout.sessions.create(sessionParams);
 
+        if (!session.url) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message:
+              "Stripe did not return a checkout URL. Please try again shortly.",
+          });
+        }
+
         return { url: session.url };
-      } catch (err: any) {
-        console.error("[Checkout] Error creating session:", err.message);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: err.message,
-        });
+      } catch (err: unknown) {
+        throw toCheckoutError(err);
       }
     }),
 

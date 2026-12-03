@@ -398,6 +398,14 @@ export default function Pricing() {
   const [promoValidating, setPromoValidating] = useState(false);
   const [promoQueryCode, setPromoQueryCode] = useState("");
 
+  // Do not advertise a campaign after its application/Stripe promotion has
+  // expired or been deactivated. Users can still check a code manually and
+  // receive the exact validation reason.
+  const { data: bf50Status } = trpc.promoCode.validate.useQuery(
+    { code: "BF50", tier: "monthly" },
+    { retry: false }
+  );
+
   // Only auto-apply the currently intended campaign code from URL params.
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -459,6 +467,14 @@ export default function Pricing() {
     setPromoApplied(false);
     setPromoValidating(true);
     setPromoQueryCode(promoCode.trim());
+  };
+
+  const applyCampaignPromo = () => {
+    setPromoCode("BF50");
+    setPromoError("");
+    setPromoApplied(false);
+    setPromoValidating(true);
+    setPromoQueryCode("BF50");
   };
 
   const handleSubscribe = (tier: "daily" | "monthly" | "yearly") => {
@@ -634,13 +650,8 @@ export default function Pricing() {
             ═══════════════════════════════════════════════════════════════════════ */}
         <div className="max-w-2xl mx-auto mb-14">
           {/* Promo banner callout with countdown */}
-          {!promoApplied && (
-            <PromoBanner
-              onApply={() => {
-                setPromoCode("BF50");
-                setPromoError("");
-              }}
-            />
+          {!promoApplied && bf50Status && (
+            <PromoBanner onApply={applyCampaignPromo} />
           )}
 
           {/* Promo code input card */}

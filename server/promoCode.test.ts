@@ -26,31 +26,24 @@ describe.skipIf(!process.env.DATABASE_URL)("Promo Code System", () => {
     expect(result.discountType).toBe("percentage");
   });
 
-  it("should accept BF50 when the application row is active", async () => {
+  it("should validate BF50 according to its application row state", async () => {
     const existing = await db.getPromoCodeByCode("BF50");
-    let createdForTest = false;
+
+    const result = await db.validatePromoCode("BF50", "monthly");
     if (!existing) {
-      await db.createPromoCode({
-        code: "BF50",
-        discountType: "percentage",
-        discountValue: "50",
-        tier: "all",
-        source: "test",
-        isActive: true,
-      });
-      createdForTest = true;
+      expect(result.valid).toBe(false);
+      expect(result.message).toContain("Invalid");
+      return;
     }
 
-    try {
-      const result = await db.validatePromoCode("BF50", "monthly");
+    const expired = existing.expiresAt && existing.expiresAt <= new Date();
+    if (existing.isActive && !expired) {
       expect(result.valid).toBe(true);
       expect(result.discount).toBe(50);
       expect(result.discountType).toBe("percentage");
-    } finally {
-      if (createdForTest) {
-        const promo = await db.getPromoCodeByCode("BF50");
-        if (promo) await db.deactivatePromoCode(promo.id);
-      }
+    } else {
+      expect(result.valid).toBe(false);
+      expect(result.message).toMatch(/inactive|expired/i);
     }
   });
 

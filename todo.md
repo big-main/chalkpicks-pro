@@ -1,5 +1,13 @@
 # ChalkPicks Pro — TODO
 
+## Subscription Checkout Audit (Dec 3, 2026)
+
+- [x] Verify the connected live Stripe account, recurring Basic/Pro/Elite price IDs, and successful historical Checkout Session creation without charging a card.
+- [x] Confirm the production database BF50 row is unlimited but expired, matching Stripe's inactive/expired BF50 promotion codes; suppress the stale offer in the UI instead of advertising a code that cannot be redeemed.
+- [x] Preserve expected tRPC checkout errors and redact unexpected Stripe provider details from client responses.
+- [ ] If BF50 should return, explicitly reactivate or create the live Stripe promotion and align its expiration with the application row; this remains intentionally unexecuted under the current read-only scope.
+- [ ] Verify one user-initiated test-mode Checkout Session and signed webhook flow after the code deployment; no live charge is required.
+
 ## Blocked External Integrations & Quant Host (Dec 2, 2026)
 
 - [ ] Repair the Python Quant Sidecar on the attached cloud computer (`35.237.81.82:8091`): restore SSH/host reachability, inspect the service/process logs, restart the FastAPI service, and verify `/health`, `/elo/ratings`, and `/backtest/run` from the production path.

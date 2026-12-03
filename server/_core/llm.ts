@@ -234,8 +234,27 @@ const resolveApiUrl = () => {
   return `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`;
 };
 
+const resolveLiteLLMApiUrl = () => {
+  if (!ENV.litellmApiUrl || !ENV.litellmApiKey) {
+    throw new Error("LITELLM_API_URL and LITELLM_API_KEY are not configured.");
+  }
+
+  const baseUrl = ENV.litellmApiUrl.replace(/\/$/, "");
+  return baseUrl.endsWith("/chat/completions")
+    ? baseUrl
+    : `${baseUrl}/chat/completions`;
+};
+
 const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
+  const hasConfiguredProvider = Boolean(
+    (ENV.litellmApiUrl && ENV.litellmApiKey) ||
+      ENV.forgeApiKey ||
+      ENV.ollamaApiUrl ||
+      ENV.xaiApiKey ||
+      ENV.openRouterApiKey
+  );
+
+  if (!hasConfiguredProvider) {
     throw new Error("BUILT_IN_FORGE_API_KEY (LLM API key) is not configured");
   }
 };
@@ -347,13 +366,14 @@ async function checkOllamaHealth(): Promise<boolean> {
  * Resolve which LLM provider/endpoint to use.
  *
  * Routing priority (Qwen-first to maximize free usage):
- * 1. Explicit model 'grok-4' → xAI API (deep reasoning, strategy-builder, pick analysis)
- * 2. Explicit model override → Forge (Gemini 2.5 Flash)
- * 3. JSON schema response_format → Forge (Ollama doesn't support json_schema)
- * 4. Tool/function calling → Forge
- * 5. complexity='high' → Grok-4 if XAI_API_KEY set, else Forge
- * 6. Ollama health check fails → Forge (auto-fallback)
- * 7. Everything else → Qwen2.5 7B on Cloud Computer (FREE, simple queries only)
+ * 1. Configured LiteLLM gateway → private OpenAI-compatible control plane
+ * 2. Explicit model 'grok-4' → xAI API (legacy direct route)
+ * 3. Explicit model override → Forge (Gemini 2.5 Flash)
+ * 4. JSON schema response_format → Forge (Ollama doesn't support json_schema)
+ * 5. Tool/function calling → Forge
+ * 6. complexity='high' → Grok-4 if XAI_API_KEY set, else Forge
+ * 7. Ollama health check fails → Forge (auto-fallback)
+ * 8. Everything else → Qwen2.5 7B on Cloud Computer (FREE, simple queries only)
  */
 async function resolveProvider(
   params: InvokeParams
@@ -365,6 +385,18 @@ async function resolveProvider(
     params.output_schema
   );
   const hasTools = !!(params.tools && params.tools.length > 0);
+
+  // Optional production control plane. When configured, all invokeLLM calls
+  // use the private gateway, including legacy explicit model requests. The
+  // gateway owns provider fallback/routing; the website keeps auth, billing,
+  // prompt policy, and domain logic.
+  if (ENV.litellmApiUrl && ENV.litellmApiKey) {
+    return {
+      apiUrl: resolveLiteLLMApiUrl(),
+      apiKey: ENV.litellmApiKey,
+      model: params.model ?? ENV.litellmModel,
+    };
+  }
 
   // Route 1: Explicit grok-4 model → xAI API
   if (params.model === "grok-4" && ENV.xaiApiKey) {
@@ -402,10 +434,13 @@ async function resolveProvider(
  * Returns which provider is active and health state.
  */
 export function getLlmStatus(): {
-  provider: "qwen" | "gpt-4o-mini" | "gemini" | "grok-4";
+  provider: "litellm" | "qwen" | "gpt-4o-mini" | "gemini" | "grok-4";
   healthy: boolean;
   lastCheck: number;
 } {
+  if (ENV.litellmApiUrl && ENV.litellmApiKey) {
+    return { provider: "litellm", healthy: true, lastCheck: _ollamaLastCheck };
+  }
   if (_ollamaHealthy === true) {
     return { provider: "qwen", healthy: true, lastCheck: _ollamaLastCheck };
   }

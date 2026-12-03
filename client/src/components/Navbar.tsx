@@ -61,6 +61,11 @@ function LlmStatusBadge() {
     string,
     { label: string; color: string; title: string }
   > = {
+    litellm: {
+      label: "LiteLLM",
+      color: "#a78bfa",
+      title: "Private AI gateway with provider fallbacks",
+    },
     qwen: {
       label: "Qwen",
       color: "#39ff14",

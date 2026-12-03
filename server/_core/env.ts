@@ -12,6 +12,9 @@ export const ENV = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? "",
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
   // LLM — require env in production; empty default avoids leaking infra
+  litellmApiUrl: process.env.LITELLM_API_URL ?? "",
+  litellmApiKey: process.env.LITELLM_API_KEY ?? "",
+  litellmModel: process.env.LITELLM_MODEL ?? "gemini-2.5-flash",
   ollamaApiUrl: process.env.OLLAMA_API_URL ?? "",
   ollamaModel: process.env.OLLAMA_MODEL ?? "qwen2.5:7b",
   xaiApiKey: process.env.XAI_API_KEY ?? "",

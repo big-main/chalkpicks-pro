@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-import { toCheckoutError } from "./routers/subscription";
+import { resolveCheckoutOrigin, toCheckoutError } from "./routers/subscription";
 
 describe("subscription checkout error handling", () => {
   it("preserves expected tRPC errors for the client", () => {
@@ -23,5 +23,14 @@ describe("subscription checkout error handling", () => {
       "We could not start secure checkout. Please try again shortly."
     );
     expect(error.message).not.toContain("price_secret_example");
+  });
+
+  it("keeps checkout return URLs on the canonical domain", () => {
+    expect(resolveCheckoutOrigin("https://www.chalkpicks.live")).toBe(
+      "https://chalkpicks.pro"
+    );
+    expect(resolveCheckoutOrigin("https://evil.example")).toBe(
+      "https://chalkpicks.pro"
+    );
   });
 });

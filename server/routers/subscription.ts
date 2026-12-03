@@ -5,6 +5,7 @@ import { subscriptionOrders, users } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import Stripe from "stripe";
+import { SITE_URL } from "../../shared/seo-routes";
 
 // Lazy Stripe client — constructing with an empty key throws at import time,
 // which would crash the whole server (and every test) when the env var is
@@ -42,6 +43,36 @@ export function toCheckoutError(error: unknown): TRPCError {
     code: "INTERNAL_SERVER_ERROR",
     message: "We could not start secure checkout. Please try again shortly.",
   });
+}
+
+const CANONICAL_HOSTS = new Set([
+  "chalkpicks.pro",
+  "www.chalkpicks.pro",
+  "chalkpicks.live",
+  "www.chalkpicks.live",
+]);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+/** Keep Stripe return URLs on ChalkPicks-controlled hosts. */
+export function resolveCheckoutOrigin(requested: string | undefined): string {
+  if (!requested) return SITE_URL;
+
+  try {
+    const url = new URL(requested);
+    if (
+      LOCAL_HOSTS.has(url.hostname) &&
+      process.env.NODE_ENV !== "production"
+    ) {
+      return url.origin;
+    }
+    if (url.protocol === "https:" && CANONICAL_HOSTS.has(url.hostname)) {
+      return SITE_URL;
+    }
+  } catch {
+    // Fall back to the canonical site for malformed or untrusted origins.
+  }
+
+  return SITE_URL;
 }
 
 export const PLANS = {
@@ -152,6 +183,7 @@ export const subscriptionRouter = router({
       }
 
       try {
+        const origin = resolveCheckoutOrigin(input.origin);
         // Build session params using actual Stripe price IDs
         const isSubscription =
           plan.interval === "month" || plan.interval === "year";
@@ -170,8 +202,8 @@ export const subscriptionRouter = router({
           ...(isSubscription && TRIAL_DAYS > 0
             ? { subscription_data: { trial_period_days: TRIAL_DAYS } }
             : {}),
-          success_url: `${input.origin}/payment/success?tier=${input.tier}&session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${input.origin}/pricing`,
+          success_url: `${origin}/payment/success?tier=${input.tier}&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${origin}/pricing`,
           client_reference_id: ctx.user.id.toString(),
           metadata: {
             user_id: ctx.user.id.toString(),
@@ -435,7 +467,7 @@ export const subscriptionRouter = router({
       try {
         const session = await requireStripe().billingPortal.sessions.create({
           customer: u.stripeCustomerId,
-          return_url: input.origin + "/account-settings",
+          return_url: resolveCheckoutOrigin(input.origin) + "/account-settings",
         });
         return { url: session.url };
       } catch (err) {

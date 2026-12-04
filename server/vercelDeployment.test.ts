@@ -104,18 +104,15 @@ describe("Vercel routing guardrails", () => {
     }
   });
 
-  it("canonicalizes www and configures path-preserving legacy redirects", () => {
-    for (const host of [
-      "www.chalkpicks.pro",
-      "chalkpicks.live",
-      "www.chalkpicks.live",
-    ]) {
-      const rule = config.redirects.find(
-        (r: { has: { value: string }[] }) => r.has[0].value === host
-      );
-      expect(rule.destination).toBe("https://chalkpicks.pro/:path*");
-      expect(rule.source).toBe("/:path*");
-      expect(rule.permanent === true || rule.statusCode === 301).toBe(true);
-    }
+  it("canonicalizes the www alias and contains no retired host binding", () => {
+    const retiredHost = ["chalkpicks", "live"].join(".");
+    const rule = config.redirects.find(
+      (r: { has: { value: string }[] }) =>
+        r.has[0].value === "www.chalkpicks.pro"
+    );
+    expect(rule.destination).toBe("https://chalkpicks.pro/:path*");
+    expect(rule.source).toBe("/:path*");
+    expect(rule.permanent).toBe(true);
+    expect(JSON.stringify(config)).not.toContain(retiredHost);
   });
 });

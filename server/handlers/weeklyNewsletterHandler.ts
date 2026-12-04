@@ -119,7 +119,7 @@ Output HTML only (no markdown).`,
     </div>
     <div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid #1e1e3a;">
       <p style="color:#5a5a7a;font-size:12px;margin:0;">
-        <a href="https://chalkpicks.pro" style="color:#5a5a7a;">ChalkPicks.live</a> |
+        <a href="https://chalkpicks.pro" style="color:#5a5a7a;">ChalkPicks Pro</a> |
         <a href="https://chalkpicks.pro/picks" style="color:#5a5a7a;">Today's Picks</a> |
         <a href="https://chalkpicks.pro/tools" style="color:#5a5a7a;">Free Tools</a>
       </p>

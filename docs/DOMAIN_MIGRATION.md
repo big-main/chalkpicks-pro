@@ -1,48 +1,39 @@
-# Domain Migration: chalkpicks.live → chalkpicks.pro
+# Canonical Domain: chalkpicks.pro
 
 ## Status
 
-| Step                                                    | Status            |
-| ------------------------------------------------------- | ----------------- |
-| Code references updated (462 occurrences in 100+ files) | ✅ Complete       |
-| Checkpoint deployed to Manus hosting                    | ✅ Complete       |
-| Add chalkpicks.pro in Manus Management UI               | ✅ Verified       |
-| Transfer DNS to Cloudflare                              | ✅ HTTPS verified |
-| Point CNAME records at Manus                            | ✅ HTTPS verified |
-| SSL auto-provision                                      | ✅ Active         |
-| Update Stripe webhook URL                               | ⏳ You (manual)   |
-| Keep chalkpicks.live as 301 redirect                    | ⚠️ Legacy only    |
+| Step                                    | Status            |
+| --------------------------------------- | ----------------- |
+| Code references use the `.pro` origin   | ✅ Complete       |
+| Canonical SEO and sitemap use `.pro`    | ✅ Complete       |
+| `www` redirects to the `.pro` apex      | ✅ Code complete  |
+| `.pro` domain connected in Manus        | ⏳ Dashboard      |
+| DNS and SSL for `.pro`                  | ⏳ Verify pending |
+| Stripe webhook uses the `.pro` endpoint | ⏳ Verify pending |
 
 ---
 
 ## Step 1: Verify the Published Domain
 
-The published project has `chalkpicks.pro` and `www.chalkpicks.pro` attached. The apex is canonical; `www` redirects to the apex while preserving paths and queries.
+The application uses `chalkpicks.pro` as its canonical public origin. The `www` alias redirects to the apex while preserving paths and queries.
 
 ---
 
 ## Step 2: DNS and SSL
 
-DNS and HTTPS for the attached `.pro` hosts are verified. Do not change the working records unless the domain provider explicitly requests a DNS validation update.
+DNS and HTTPS for the `.pro` hosts must be verified in Manus Dashboard. Do not change working records unless the domain provider explicitly requests a DNS validation update.
 
 ---
 
-## Step 3: Legacy `.live` Handling
-
-`.live` is retired and must not be used for previews, marketing, OAuth callbacks, webhooks, or generated links. If its DNS remains available, forward both `chalkpicks.live/*` and `www.chalkpicks.live/*` to the equivalent `https://chalkpicks.pro/*` path. If it is unavailable, use `.pro` directly.
-
----
-
-## Step 4: Update Stripe Webhook
+## Step 3: Update Stripe Webhook
 
 1. Go to https://dashboard.stripe.com/webhooks
-2. Find the existing webhook for `https://chalkpicks.live/api/stripe/webhook`
-3. Update the URL to: `https://chalkpicks.pro/api/stripe/webhook`
-4. Or create a new webhook endpoint with the new URL
+2. Confirm the webhook endpoint is `https://chalkpicks.pro/api/stripe/webhook`.
+3. If another endpoint is active, update it or create the `.pro` endpoint.
 
 ---
 
-## Step 5: Verify Everything Works
+## Step 4: Verify Everything Works
 
 After DNS propagates (5-60 min):
 
@@ -64,7 +55,7 @@ curl -s https://chalkpicks.pro/sitemap-index.xml | head -3
 
 ---
 
-## Post-Migration Checklist
+## Canonical-Domain Checklist
 
 - [ ] Submit new sitemap to Google Search Console: `https://chalkpicks.pro/sitemap-index.xml`
 - [ ] Add chalkpicks.pro as a new property in Google Search Console

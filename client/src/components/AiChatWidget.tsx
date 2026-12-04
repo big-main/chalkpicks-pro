@@ -73,7 +73,7 @@ export function AiChatWidget() {
       <button
         onClick={() => setOpen(true)}
         aria-label="Open ChalkPal, the ChalkPicks AI assistant"
-        className="fixed bottom-20 md:bottom-6 right-4 z-50 flex items-center justify-center w-13 h-13 rounded-full shadow-lg transition-transform hover:scale-105"
+        className="fixed mobile-floating-above-nav right-4 z-50 flex items-center justify-center w-13 h-13 rounded-full shadow-lg transition-transform hover:scale-105"
         style={{
           width: 52,
           height: 52,
@@ -88,9 +88,10 @@ export function AiChatWidget() {
 
   return (
     <div
-      className="fixed bottom-20 md:bottom-6 right-4 z-50 flex flex-col w-[92vw] max-w-sm rounded-2xl overflow-hidden border"
+      className="fixed mobile-floating-above-nav right-4 z-50 flex flex-col w-[92vw] max-w-sm rounded-2xl overflow-hidden border"
       style={{
-        height: "min(560px, 75vh)",
+        height:
+          "min(560px, calc(100dvh - var(--navbar-height) - var(--mobile-bottom-nav-height) - 2rem))",
         background: "rgba(10,10,18,0.97)",
         borderColor: "rgba(57,255,20,0.25)",
         boxShadow: "0 8px 40px rgba(0,0,0,0.6), 0 0 24px rgba(57,255,20,0.12)",

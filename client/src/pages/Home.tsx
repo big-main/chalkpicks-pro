@@ -269,15 +269,16 @@ export default function Home() {
   });
   const handleEmailCapture = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!emailCapture || !emailCapture.includes("@")) {
+    const normalizedEmail = emailCapture.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       toast.error("Enter a valid email.");
       return;
     }
-    newsletterMutation.mutate({ email: emailCapture, source: "home" });
+    newsletterMutation.mutate({ email: normalizedEmail, source: "home" });
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-16 md:pb-0">
+    <div className="min-h-screen mobile-nav-page bg-background text-foreground">
       <Navbar />
       <AnnouncementBanner
         storageKey="cp_domain_migration_pro_v1"
@@ -782,7 +783,10 @@ export default function Home() {
                     </span>
                   </div>
                 ) : (
-                  <form onSubmit={handleEmailCapture} className="flex gap-2">
+                  <form
+                    onSubmit={handleEmailCapture}
+                    className="flex flex-col gap-3 sm:flex-row"
+                  >
                     <Input
                       type="email"
                       placeholder="your@email.com"
@@ -790,12 +794,13 @@ export default function Home() {
                       onChange={e => setEmailCapture(e.target.value)}
                       aria-label="Email address for free daily pick"
                       autoComplete="email"
-                      className="flex-1 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-[#39ff14]/50 h-11"
+                      required
+                      className="w-full min-w-0 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-[#39ff14]/50 h-11 sm:flex-1"
                     />
                     <button
                       type="submit"
                       disabled={newsletterMutation.isPending}
-                      className="btn-premium px-6 py-2.5 text-sm font-semibold whitespace-nowrap h-11"
+                      className="btn-premium w-full px-6 py-2.5 text-sm font-semibold whitespace-nowrap h-11 sm:w-auto"
                     >
                       {newsletterMutation.isPending
                         ? "Sending..."
@@ -1048,8 +1053,8 @@ export default function Home() {
               Pinnacle, PrizePicks, Underdog, DraftKings, FanDuel, or any
               professional sports league or governing body. All third-party
               names, trademarks, and logos are the property of their respective
-              owners and are used only to identify their respective products
-              or organizations.
+              owners and are used only to identify their respective products or
+              organizations.
             </p>
           </section>
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-white/5">

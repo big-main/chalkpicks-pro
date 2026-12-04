@@ -64,4 +64,81 @@ describe("multi-way arbitrage", () => {
     expect(noArb.isArbitrage).toBe(false);
     expect(noArb.guaranteedProfit).toBeLessThan(0);
   });
+
+  it("rejects a high-vig three-way market with asymmetric bookmaker margins", () => {
+    const result = calculateMultiwayArbitrage([
+      { book: "Favorite book", odds: 1.72, format: "decimal" },
+      { book: "Draw book", odds: 3.35, format: "decimal" },
+      { book: "Underdog book", odds: 5.1, format: "decimal" },
+    ], 1_000);
+
+    expect(result.isArbitrage).toBe(false);
+    expect(result.impliedProbability).toBeGreaterThan(1);
+    expect(result.guaranteedProfit).toBeLessThan(0);
+    expect(result.legs.reduce((sum, leg) => sum + leg.stake, 0)).toBeCloseTo(1_000, 9);
+  });
+
+  it("allocates an asymmetric three-way arbitrage to equal payout", () => {
+    const result = calculateMultiwayArbitrage([
+      { book: "Book A", odds: 4.6, format: "decimal" },
+      { book: "Book B", odds: 4.25, format: "decimal" },
+      { book: "Book C", odds: 2.35, format: "decimal" },
+    ], 1_000);
+
+    expect(result.isArbitrage).toBe(true);
+    expect(result.profitPercent).toBeGreaterThan(0);
+    expect(result.guaranteedProfit).toBeGreaterThan(0);
+    expect(result.legs.reduce((sum, leg) => sum + leg.stake, 0)).toBeCloseTo(1_000, 9);
+
+    const payouts = result.legs.map(leg => leg.stake * leg.decimalOdds);
+    expect(payouts[0]).toBeCloseTo(payouts[1], 9);
+    expect(payouts[1]).toBeCloseTo(payouts[2], 9);
+    expect(payouts[0]).toBeCloseTo(result.guaranteedPayout, 9);
+  });
+
+  it("handles near-threshold three-way pricing without rounding into a false edge", () => {
+    const noArbitrage = calculateMultiwayArbitrage([
+      { book: "A", odds: 2.01, format: "decimal" },
+      { book: "B", odds: 3.01, format: "decimal" },
+      { book: "C", odds: 5.5, format: "decimal" },
+    ]);
+    const arbitrage = calculateMultiwayArbitrage([
+      { book: "A", odds: 2.01, format: "decimal" },
+      { book: "B", odds: 3.01, format: "decimal" },
+      { book: "C", odds: 6.01, format: "decimal" },
+    ]);
+
+    expect(noArbitrage.impliedProbability).toBeGreaterThan(1);
+    expect(noArbitrage.isArbitrage).toBe(false);
+    expect(arbitrage.impliedProbability).toBeLessThan(1);
+    expect(arbitrage.isArbitrage).toBe(true);
+  });
+
+  it("supports mixed American and decimal legs in a three-way market", () => {
+    const result = calculateMultiwayArbitrage([
+      { book: "American book", odds: 350 },
+      { book: "Decimal book", odds: 4.5, format: "decimal" },
+      { book: "Favorite book", odds: -110 },
+    ]);
+
+    expect(result.isArbitrage).toBe(true);
+    expect(result.legs[0].decimalOdds).toBeCloseTo(4.5, 9);
+    expect(result.legs[2].decimalOdds).toBeCloseTo(1.909090909, 9);
+  });
+
+  it("rejects malformed three-way markets and unsafe bankrolls", () => {
+    expect(() => calculateMultiwayArbitrage([{ book: "Only book", odds: 2 }])).toThrow();
+    expect(() => calculateMultiwayArbitrage([
+      { book: "A", odds: 2, format: "decimal" },
+      { book: "B", odds: 3, format: "decimal" },
+    ], 0)).toThrow();
+    expect(() => calculateMultiwayArbitrage([
+      { book: "A", odds: 1, format: "decimal" },
+      { book: "B", odds: 3, format: "decimal" },
+    ])).toThrow();
+    expect(() => calculateMultiwayArbitrage([
+      { book: "A", odds: 0 },
+      { book: "B", odds: 3, format: "decimal" },
+    ])).toThrow();
+  });
 });

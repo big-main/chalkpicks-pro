@@ -47,6 +47,18 @@ describe("Vercel existing Express backend", () => {
     });
   });
 
+  it("exposes the Stripe webhook route for signature validation", async () => {
+    const response = await fetch(`${origin}/api/stripe/webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: "Missing stripe-signature header",
+    });
+  });
+
   it("does not expose scheduled social posts or payouts on the function", async () => {
     const response = await fetch(`${origin}/api/scheduled/distribute-payouts`, {
       method: "POST",

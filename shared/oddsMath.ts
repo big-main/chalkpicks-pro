@@ -21,6 +21,9 @@
  * e.g. -110 → 1.909, +150 → 2.500
  */
 export function americanToDecimal(american: number): number {
+  if (!Number.isFinite(american) || american === 0) {
+    throw new Error("American odds must be a finite non-zero number");
+  }
   if (american > 0) return american / 100 + 1;
   return 100 / Math.abs(american) + 1;
 }
@@ -40,6 +43,9 @@ export function decimalToAmerican(decimal: number): number {
  * e.g. -110 → 0.5238, +150 → 0.4000
  */
 export function americanToImplied(american: number): number {
+  if (!Number.isFinite(american) || american === 0) {
+    throw new Error("American odds must be a finite non-zero number");
+  }
   if (american > 0) return 100 / (american + 100);
   return Math.abs(american) / (Math.abs(american) + 100);
 }
@@ -48,6 +54,9 @@ export function americanToImplied(american: number): number {
  * Convert decimal odds to implied probability.
  */
 export function decimalToImplied(decimal: number): number {
+  if (!Number.isFinite(decimal) || decimal <= 1) {
+    throw new Error("Decimal odds must be greater than 1");
+  }
   return 1 / decimal;
 }
 
@@ -609,4 +618,101 @@ export function edgeVsFairLine(sharpOdds: number, softOdds: number): number {
  */
 export function closingLineValue(bettedOdds: number, closingOdds: number): number {
   return calculateCLV(bettedOdds, closingOdds);
+}
+
+
+// ─── Surebet-compatible conversions and multi-way arbitrage ───────────────────
+
+/** Convert fractional odds (numerator/denominator) to decimal odds. */
+export function fractionalOddsToDecimal(numerator: number, denominator: number): number {
+  if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator <= 0) {
+    throw new Error("Fractional odds require a finite numerator and positive denominator");
+  }
+  return numerator / denominator + 1;
+}
+
+/** Convert a percentage probability (for example, 40) to decimal odds. */
+export function probabilityPercentToDecimal(probabilityPercent: number): number {
+  if (!Number.isFinite(probabilityPercent) || probabilityPercent <= 0 || probabilityPercent > 100) {
+    throw new Error("Probability percent must be greater than 0 and at most 100");
+  }
+  return 100 / probabilityPercent;
+}
+
+/** Convert Malaysian odds to decimal odds. */
+export function malaysianToDecimal(odds: number): number {
+  if (!Number.isFinite(odds) || odds === -1) {
+    throw new Error("Malaysian odds must be finite and cannot equal -1");
+  }
+  return odds >= 0 ? odds + 1 : 1 + 1 / Math.abs(odds);
+}
+
+/** Convert Hong Kong odds to decimal odds. */
+export function hongKongToDecimal(odds: number): number {
+  if (!Number.isFinite(odds) || odds < 0) {
+    throw new Error("Hong Kong odds must be a finite non-negative number");
+  }
+  return odds + 1;
+}
+
+/** Convert Indonesian odds to decimal odds. */
+export function indonesianToDecimal(odds: number): number {
+  if (!Number.isFinite(odds) || odds === 0) {
+    throw new Error("Indonesian odds must be a finite non-zero number");
+  }
+  return odds >= 0 ? odds + 1 : 1 + 1 / Math.abs(odds);
+}
+
+export type ArbitrageLeg = {
+  book: string;
+  odds: number;
+  format?: "american" | "decimal";
+};
+
+export type MultiwayArbitrage = {
+  isArbitrage: boolean;
+  impliedProbability: number;
+  profitPercent: number;
+  totalStake: number;
+  guaranteedPayout: number;
+  guaranteedProfit: number;
+  legs: Array<ArbitrageLeg & { stake: number; decimalOdds: number }>;
+};
+
+/**
+ * Calculate equal-payout stakes across a complete two-way or three-way market.
+ * This is analysis only: it never places, submits, or routes a bet.
+ */
+export function calculateMultiwayArbitrage(
+  legs: ArbitrageLeg[],
+  totalStake = 100
+): MultiwayArbitrage {
+  if (legs.length < 2) throw new Error("At least two arbitrage legs are required");
+  if (!Number.isFinite(totalStake) || totalStake <= 0) throw new Error("Total stake must be positive");
+
+  const priced = legs.map(leg => {
+    const decimalOdds = leg.format === "decimal" ? leg.odds : americanToDecimal(leg.odds);
+    if (!Number.isFinite(decimalOdds) || decimalOdds <= 1) throw new Error("Each leg must have valid odds");
+    return { ...leg, decimalOdds, implied: 1 / decimalOdds };
+  });
+  const impliedProbability = priced.reduce((sum, leg) => sum + leg.implied, 0);
+  const isArbitrage = impliedProbability < 1;
+  const guaranteedPayout = totalStake / impliedProbability;
+  const guaranteedProfit = guaranteedPayout - totalStake;
+
+  return {
+    isArbitrage,
+    impliedProbability,
+    profitPercent: (1 / impliedProbability - 1) * 100,
+    totalStake,
+    guaranteedPayout,
+    guaranteedProfit,
+    legs: priced.map(leg => ({
+      book: leg.book,
+      odds: leg.odds,
+      format: leg.format,
+      decimalOdds: leg.decimalOdds,
+      stake: (totalStake * leg.implied) / impliedProbability,
+    })),
+  };
 }

@@ -616,7 +616,7 @@ export default function Navbar() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.97 }}
                     transition={{ duration: 0.18, ease: [0.25, 0.4, 0.25, 1] }}
-                    className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[980px] rounded-2xl overflow-hidden"
+                    className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[min(980px,calc(100vw-2rem))] max-h-[calc(100dvh-120px)] rounded-2xl overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y"
                     style={{
                       background: "rgba(8, 8, 16, 0.97)",
                       border: "1px solid rgba(255, 255, 255, 0.08)",
@@ -799,7 +799,7 @@ export default function Navbar() {
                           duration: 0.18,
                           ease: [0.25, 0.4, 0.25, 1],
                         }}
-                        className="absolute top-full right-0 mt-2 w-64 rounded-2xl overflow-hidden"
+                        className="absolute top-full right-0 mt-2 w-64 max-h-[calc(100dvh-110px)] rounded-2xl overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y"
                         style={{
                           background: "rgba(8, 8, 16, 0.97)",
                           border: "1px solid rgba(255, 255, 255, 0.08)",
@@ -988,7 +988,7 @@ export default function Navbar() {
               transition={{ duration: 0.25, ease: [0.25, 0.4, 0.25, 1] }}
               className="lg:hidden overflow-hidden"
             >
-              <div className="py-4">
+              <div className="py-4 max-h-[calc(100dvh-120px)] overflow-y-auto overscroll-contain touch-pan-y" style={{ WebkitOverflowScrolling: "touch" }}>
                 <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent mb-3" />
 
                 {navGroups.map(group => (

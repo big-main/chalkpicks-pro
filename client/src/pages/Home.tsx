@@ -1019,12 +1019,45 @@ export default function Home() {
               </div>
             </div>
           </div>
+          <section
+            aria-label="Important legal and informational notice"
+            className="mb-8 rounded-xl border border-white/8 bg-white/[0.02] px-4 py-4 sm:px-5"
+          >
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-white/55 mb-2">
+              Important Information
+            </h4>
+            <p className="text-[11px] sm:text-xs leading-relaxed text-white/40">
+              ChalkPicks is an independent sports analytics and research
+              platform. We do not accept, place, transmit, or process wagers,
+              operate a sportsbook or betting exchange, or hold customer funds.
+              Our content, statistics, projections, picks, ratings, and tools
+              are provided for informational and educational purposes only and
+              are not financial, investment, legal, or gambling advice. Nothing
+              on this website is a promise or guarantee of accuracy, a winning
+              outcome, or profit. Sports data, odds, and other third-party
+              information may be delayed, incomplete, or inaccurate; always
+              verify current information independently before making decisions.
+              Past performance is not indicative of future results. If you
+              choose to wager with an independent third-party operator, you do
+              so at your own risk and are responsible for complying with all
+              applicable laws, age requirements, and location restrictions.
+              Please gamble responsibly.
+            </p>
+            <p className="text-[11px] sm:text-xs leading-relaxed text-white/40 mt-2">
+              ChalkPicks is not affiliated with, endorsed by, or sponsored by
+              Pinnacle, PrizePicks, Underdog, DraftKings, FanDuel, or any
+              professional sports league or governing body. All third-party
+              names, trademarks, and logos are the property of their respective
+              owners and are used only to identify their respective products
+              or organizations.
+            </p>
+          </section>
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-white/5">
             <div className="text-xs text-white/45">
               © 2026 ChalkPicks Pro. All rights reserved. Analyze responsibly.
             </div>
             <div className="text-xs text-white/45">
-              Predictive sports analysis involves variance. Past performance
+              Predictive sports analysis involves uncertainty. Past performance
               does not guarantee future results.
             </div>
           </div>

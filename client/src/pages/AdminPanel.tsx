@@ -219,17 +219,17 @@ export default function AdminPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen mobile-nav-page bg-background text-foreground">
       <Navbar />
 
-      <div className="container py-8">
+      <div className="page-top container py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
             <img
               src={LOGO_URL}
               alt="ChalkPicks"
-              className="h-12 w-auto"
+              className="h-10 w-auto shrink-0 sm:h-12"
               style={{
                 filter:
                   "drop-shadow(0 0 14px rgba(245, 158, 11, 0.55)) drop-shadow(0 0 6px rgba(239, 68, 68, 0.35))",
@@ -259,7 +259,7 @@ export default function AdminPanel() {
             </div>
           </div>
           <div
-            className="flex items-center gap-2 px-3 py-1.5"
+            className="flex max-w-full items-center gap-2 self-start px-3 py-1.5 sm:self-auto"
             style={{
               background: "rgba(57,255,20,0.1)",
               border: "1px solid rgba(57,255,20,0.3)",
@@ -268,6 +268,7 @@ export default function AdminPanel() {
           >
             <Shield className="w-4 h-4" style={{ color: "#39ff14" }} />
             <span
+              className="truncate"
               style={{ color: "#39ff14", fontSize: "0.8rem", fontWeight: 700 }}
             >
               ADMIN: {user?.name || user?.email}
@@ -277,11 +278,12 @@ export default function AdminPanel() {
 
         {/* Tab Navigation */}
         <div
-          className="flex gap-1 mb-8 p-1"
+          className="mb-8 flex max-w-full gap-1 overflow-x-auto p-1"
           style={{
             background: "rgba(0,0,0,0.4)",
             borderRadius: "8px",
             width: "fit-content",
+            minWidth: "100%",
           }}
         >
           {tabs.map(tab => {
@@ -291,7 +293,7 @@ export default function AdminPanel() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all"
+                className="flex min-h-11 shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-all sm:px-4"
                 style={{
                   background: active ? "rgba(57,255,20,0.15)" : "transparent",
                   border: active

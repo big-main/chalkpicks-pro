@@ -110,9 +110,9 @@ export default function EVFinder() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen mobile-nav-page bg-background text-foreground">
       <Navbar />
-      <div className="container pt-24 pb-16">
+      <div className="page-top container pb-16">
         {/* Header */}
         <div className="mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 mb-4 text-xs font-bold tracking-widest rounded-full bg-[rgba(57,255,20,0.06)] border border-[rgba(57,255,20,0.2)] text-[#39ff14]">
@@ -147,8 +147,8 @@ export default function EVFinder() {
         </NeonCard>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <div className="flex items-center gap-1 flex-wrap">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex flex-wrap items-center gap-1">
             {SPORTS.map(s => (
               <button
                 key={s.key}
@@ -167,7 +167,7 @@ export default function EVFinder() {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-1 ml-auto">
+          <div className="flex flex-wrap items-center gap-1 sm:ml-auto">
             {MIN_EV.map(m => (
               <button
                 key={m.value}

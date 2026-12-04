@@ -10,28 +10,6 @@
       ],
       "destination": "https://chalkpicks.pro/:path*",
       "permanent": true
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "chalkpicks.live"
-        }
-      ],
-      "destination": "https://chalkpicks.pro/:path*",
-      "statusCode": 301
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.chalkpicks.live"
-        }
-      ],
-      "destination": "https://chalkpicks.pro/:path*",
-      "statusCode": 301
     }
   ],
   "rewrites": [

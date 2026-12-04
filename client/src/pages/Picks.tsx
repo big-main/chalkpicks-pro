@@ -186,7 +186,10 @@ function PickCard({
   // Signal badges
   const signals: { label: string; className: string }[] = [];
   if (pick.confidenceScore >= 85)
-    signals.push({ label: "HIGH MODEL CONFIDENCE", className: "signal-high-roi" });
+    signals.push({
+      label: "HIGH MODEL CONFIDENCE",
+      className: "signal-high-roi",
+    });
   if (pick.edgeScore >= 7)
     signals.push({ label: "HIGH EDGE SCORE", className: "signal-sharp" });
   if (pick.edgeScore >= 5 && pick.confidenceScore >= 75)
@@ -1299,10 +1302,9 @@ export default function Picks() {
   }, [filteredAndSortedPicks, topPickIds, activeFilterCount, pickStreakMap]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen mobile-nav-page bg-background">
       <Navbar />
-      <div className="h-16" aria-hidden="true" />
-      <div className="container pt-4 pb-12">
+      <div className="page-top container pt-4 pb-12">
         {/* Push notification prompt */}
         <PushNotificationBanner />
         {/* Live game scores ticker (SharpAPI Game State) */}
@@ -1350,56 +1352,92 @@ export default function Picks() {
           {[
             {
               label: "Active picks",
-              value: isLoading ? "…" : (picksData?.picks ?? []).filter((pick: any) => pick.result === "pending" || !pick.result).length,
+              value: isLoading
+                ? "…"
+                : (picksData?.picks ?? []).filter(
+                    (pick: any) => pick.result === "pending" || !pick.result
+                  ).length,
               detail: "Upcoming and actionable",
             },
             {
               label: "Sports covered",
-              value: isLoading ? "…" : new Set((picksData?.picks ?? []).filter((pick: any) => pick.result === "pending" || !pick.result).map((pick: any) => pick.sportKey)).size,
+              value: isLoading
+                ? "…"
+                : new Set(
+                    (picksData?.picks ?? [])
+                      .filter(
+                        (pick: any) => pick.result === "pending" || !pick.result
+                      )
+                      .map((pick: any) => pick.sportKey)
+                  ).size,
               detail: "Across this board",
             },
             {
               label: "Average confidence",
               value: (() => {
-                const values = (picksData?.picks ?? []).filter((pick: any) =>
-                  (pick.result === "pending" || !pick.result) &&
-                  pick.confidenceScore !== null &&
-                  pick.confidenceScore !== undefined &&
-                  Number.isFinite(Number(pick.confidenceScore))
-                ).map((pick: any) => Number(pick.confidenceScore));
-                return isLoading ? "…" : values.length
-                  ? `${Math.round(values.reduce((sum: number, value: number) => sum + value, 0) / values.length)}%`
-                  : "—";
+                const values = (picksData?.picks ?? [])
+                  .filter(
+                    (pick: any) =>
+                      (pick.result === "pending" || !pick.result) &&
+                      pick.confidenceScore !== null &&
+                      pick.confidenceScore !== undefined &&
+                      Number.isFinite(Number(pick.confidenceScore))
+                  )
+                  .map((pick: any) => Number(pick.confidenceScore));
+                return isLoading
+                  ? "…"
+                  : values.length
+                    ? `${Math.round(values.reduce((sum: number, value: number) => sum + value, 0) / values.length)}%`
+                    : "—";
               })(),
               detail: "Model score, not win probability",
             },
             {
               label: "Average edge score",
               value: (() => {
-                const values = (picksData?.picks ?? []).filter((pick: any) =>
-                  (pick.result === "pending" || !pick.result) &&
-                  pick.edgeScore !== null &&
-                  pick.edgeScore !== undefined &&
-                  Number.isFinite(Number(pick.edgeScore))
-                ).map((pick: any) => Number(pick.edgeScore));
-                return isLoading ? "…" : values.length
-                  ? `${(values.reduce((sum: number, value: number) => sum + value, 0) / values.length).toFixed(1)}/10`
-                  : "—";
+                const values = (picksData?.picks ?? [])
+                  .filter(
+                    (pick: any) =>
+                      (pick.result === "pending" || !pick.result) &&
+                      pick.edgeScore !== null &&
+                      pick.edgeScore !== undefined &&
+                      Number.isFinite(Number(pick.edgeScore))
+                  )
+                  .map((pick: any) => Number(pick.edgeScore));
+                return isLoading
+                  ? "…"
+                  : values.length
+                    ? `${(values.reduce((sum: number, value: number) => sum + value, 0) / values.length).toFixed(1)}/10`
+                    : "—";
               })(),
               detail: "Only picks with an edge score",
             },
           ].map(metric => (
             <Card key={metric.label} className="border-border/70 bg-card/70">
               <CardContent className="p-4">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{metric.label}</div>
-                <div className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums">{metric.value}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{metric.detail}</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {metric.label}
+                </div>
+                <div className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums">
+                  {metric.value}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {metric.detail}
+                </div>
               </CardContent>
             </Card>
           ))}
         </div>
         <div className="mb-4 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>{isFetching ? "Updating live board…" : "Live board"} · Updated {dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "when data loads"}</span>
+          <span>
+            {isFetching ? "Updating live board…" : "Live board"} · Updated{" "}
+            {dataUpdatedAt
+              ? new Date(dataUpdatedAt).toLocaleTimeString([], {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })
+              : "when data loads"}
+          </span>
           <span>Settled picks are preserved in Backtesting</span>
         </div>
 

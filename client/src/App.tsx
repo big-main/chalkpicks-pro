@@ -19,7 +19,6 @@ import { usePageTracking } from "@/hooks/usePageTracking";
 
 import Home from "./pages/Home";
 import NotFound from "@/pages/NotFound";
-import { SwipeNavProvider } from "@/components/SwipeNavProvider";
 import { BackButton } from "@/components/BackButton";
 const DeferredGlobalWidgets = lazy(
   () => import("@/components/DeferredGlobalWidgets")
@@ -336,13 +335,11 @@ function App() {
       <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
           <Toaster richColors position="top-right" />
-          <SwipeNavProvider>
-            <BackButton />
-            <Router />
-            <Suspense fallback={null}>
-              <DeferredGlobalWidgets />
-            </Suspense>
-          </SwipeNavProvider>
+          <BackButton />
+          <Router />
+          <Suspense fallback={null}>
+            <DeferredGlobalWidgets />
+          </Suspense>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

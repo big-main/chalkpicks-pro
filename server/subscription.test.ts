@@ -26,7 +26,7 @@ describe("subscription checkout error handling", () => {
   });
 
   it("keeps checkout return URLs on the canonical domain", () => {
-    expect(resolveCheckoutOrigin("https://www.chalkpicks.live")).toBe(
+    expect(resolveCheckoutOrigin("https://legacy.example")).toBe(
       "https://chalkpicks.pro"
     );
     expect(resolveCheckoutOrigin("https://evil.example")).toBe(

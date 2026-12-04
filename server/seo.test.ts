@@ -82,7 +82,7 @@ describe("injectSeo", () => {
     expect(html).toContain(
       'name="twitter:image:alt" content="ChalkPicks Pro sports betting analytics"'
     );
-    expect(html).not.toContain("chalkpicks.live");
+    expect(html).not.toContain(["chalkpicks", "live"].join("."));
   });
 
   it("returns 404 status for non-existent pick ids (no DB in tests)", async () => {

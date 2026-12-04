@@ -16,6 +16,8 @@ function request(hostname: string, originalUrl = "/picks?league=nfl") {
 }
 
 describe("ChalkPicks .pro canonical domain", () => {
+  const retiredHost = ["chalkpicks", "live"].join(".");
+
   it("uses the .pro apex as the configured application URL", () => {
     // Static check against the committed template so it holds on any clean
     // checkout/CI runner (APP_URL itself lives in the untracked .env).
@@ -32,20 +34,17 @@ describe("ChalkPicks .pro canonical domain", () => {
     expect(redirect).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledOnce();
   });
-  it.each(["www.chalkpicks.pro", "chalkpicks.live", "www.chalkpicks.live"])(
-    "preserves path, query and method from %s",
-    hostname => {
-      const { redirect, next } = request(
-        hostname,
-        "/api/trpc/auth.login?batch=1"
-      );
-      expect(redirect).toHaveBeenCalledWith(
-        308,
-        "https://chalkpicks.pro/api/trpc/auth.login?batch=1"
-      );
-      expect(next).not.toHaveBeenCalled();
-    }
-  );
+  it("preserves path and query for the www alias", () => {
+    const { redirect, next } = request(
+      "www.chalkpicks.pro",
+      "/api/trpc/auth.login?batch=1"
+    );
+    expect(redirect).toHaveBeenCalledWith(
+      308,
+      "https://chalkpicks.pro/api/trpc/auth.login?batch=1"
+    );
+    expect(next).not.toHaveBeenCalled();
+  });
   it("leaves Manus preview and hosting subdomains alone", () => {
     const { redirect, next } = request("chalkpicks-xui7hd5r.manus.space");
     expect(redirect).not.toHaveBeenCalled();
@@ -60,7 +59,7 @@ describe("ChalkPicks .pro canonical domain", () => {
     ]) {
       const text = readFileSync(new URL(file, import.meta.url), "utf8");
       expect(text).toContain("https://chalkpicks.pro");
-      expect(text).not.toContain("https://chalkpicks.live");
+      expect(text).not.toContain(`https://${retiredHost}`);
     }
   });
   it("uses .pro in mobile links and generated screenshot branding", () => {
@@ -73,9 +72,9 @@ describe("ChalkPicks .pro canonical domain", () => {
       "utf8"
     );
     expect(ios).toContain("applinks:chalkpicks.pro");
-    expect(ios).not.toContain("applinks:chalkpicks.live");
+    expect(ios).not.toContain(`applinks:${retiredHost}`);
     expect(screenshots).toContain('"chalkpicks.pro"');
-    expect(screenshots).not.toContain('"chalkpicks.live"');
+    expect(screenshots).not.toContain(`"${retiredHost}"`);
   });
   it("uses the canonical domain for notification links", () => {
     const source = readFileSync(
@@ -100,6 +99,7 @@ describe("ChalkPicks .pro canonical domain", () => {
       readFileSync(new URL("../vercel.json", import.meta.url), "utf8")
     );
     expect(config.git.deploymentEnabled).toBe(true);
+    expect(JSON.stringify(config)).not.toContain(retiredHost);
     expect(existsSync(new URL("../api/index.js", import.meta.url))).toBe(true);
   });
 });

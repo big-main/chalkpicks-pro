@@ -3,6 +3,11 @@ import { publicProcedure, protectedProcedure, router, proProcedure, premiumProce
 import { invokeLLM } from "../_core/llm";
 import { fetchOdds, fetchPlayerProps, trackLineMovement } from "../services/dataService";
 import {
+  getOddsApiEventOdds,
+  getOddsApiEvents,
+  getOddsApiSports,
+} from "../services/readOnlySportsAdapters";
+import {
   devig,
   calculateEV,
   kellyFraction,
@@ -106,6 +111,38 @@ async function getRealOddsWithDevig(sport: string) {
 // ─── Router ──────────────────────────────────────────────────────────────────
 
 export const oddsRouter = router({
+  // Explicitly read-only Odds API catalog access. No bookmaker, wallet, or
+  // order execution is exposed through these procedures.
+  getReadOnlySports: publicProcedure.query(() => getOddsApiSports()),
+
+  getReadOnlyEvents: publicProcedure
+    .input(z.object({
+      sport: z.string().trim().min(1).max(80).optional(),
+      league: z.string().trim().min(1).max(80).optional(),
+      limit: z.number().int().min(1).max(100).default(50),
+    }))
+    .query(({ input }) => getOddsApiEvents(input)),
+
+  getReadOnlyEventOdds: publicProcedure
+    .input(z.object({
+      eventId: z.string().trim().min(1).max(200),
+      sport: z.string().trim().min(1).max(80).nullable().optional(),
+      league: z.string().trim().min(1).max(80).nullable().optional(),
+      startTime: z.number().nullable().optional(),
+      homeTeam: z.string().trim().min(1).max(200).nullable().optional(),
+      awayTeam: z.string().trim().min(1).max(200).nullable().optional(),
+      eventState: z.string().trim().max(80).nullable().optional(),
+    }))
+    .query(({ input }) => getOddsApiEventOdds({
+      event_id: input.eventId,
+      sport: input.sport ?? null,
+      league: input.league ?? null,
+      start_time: input.startTime ?? null,
+      home_team: input.homeTeam ?? null,
+      away_team: input.awayTeam ?? null,
+      event_state: input.eventState ?? null,
+    })),
+
   // +EV Opportunities (Pro only) — real data with proper devig
   getEVOpportunities: proProcedure
     .input(z.object({ sport: z.string().default("all"), minEV: z.number().default(0) }))

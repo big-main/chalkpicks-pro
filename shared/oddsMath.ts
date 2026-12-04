@@ -33,7 +33,9 @@ export function americanToDecimal(american: number): number {
  * e.g. 1.909 → -110, 2.500 → +150
  */
 export function decimalToAmerican(decimal: number): number {
-  if (decimal < 1) throw new Error("Decimal odds must be >= 1");
+  if (!Number.isFinite(decimal) || decimal <= 1) {
+    throw new Error("Decimal odds must be finite and greater than 1");
+  }
   if (decimal >= 2) return Math.round((decimal - 1) * 100);
   return Math.round(-100 / (decimal - 1));
 }
@@ -64,7 +66,9 @@ export function decimalToImplied(decimal: number): number {
  * Convert implied probability to American odds.
  */
 export function impliedToAmerican(prob: number): number {
-  if (prob <= 0 || prob >= 1) throw new Error("Probability must be between 0 and 1");
+  if (!Number.isFinite(prob) || prob <= 0 || prob >= 1) {
+    throw new Error("Probability must be finite and between 0 and 1");
+  }
   if (prob >= 0.5) return Math.round(-100 * prob / (1 - prob));
   return Math.round(100 * (1 - prob) / prob);
 }
@@ -73,7 +77,9 @@ export function impliedToAmerican(prob: number): number {
  * Convert implied probability to decimal odds.
  */
 export function impliedToDecimal(prob: number): number {
-  if (prob <= 0 || prob >= 1) throw new Error("Probability must be between 0 and 1");
+  if (!Number.isFinite(prob) || prob <= 0 || prob >= 1) {
+    throw new Error("Probability must be finite and between 0 and 1");
+  }
   return 1 / prob;
 }
 
@@ -97,6 +103,9 @@ export function formatOdds(american: number): string {
  * @returns Array of fair probabilities summing to 1.0
  */
 export function devig(americanOdds: number[]): number[] {
+  if (americanOdds.length < 2) {
+    throw new Error("At least two market outcomes are required to remove vig");
+  }
   const impliedProbs = americanOdds.map(americanToImplied);
   const totalImplied = impliedProbs.reduce((sum, p) => sum + p, 0);
   return impliedProbs.map(p => p / totalImplied);
@@ -107,6 +116,9 @@ export function devig(americanOdds: number[]): number[] {
  * e.g. [-110, -110] → 4.76% hold
  */
 export function calculateHold(americanOdds: number[]): number {
+  if (americanOdds.length < 2) {
+    throw new Error("At least two market outcomes are required to calculate hold");
+  }
   const impliedProbs = americanOdds.map(americanToImplied);
   const totalImplied = impliedProbs.reduce((sum, p) => sum + p, 0);
   return (totalImplied - 1) * 100;
@@ -133,6 +145,9 @@ export function fairOdds(americanOdds: number[]): number[] {
  * @returns EV as a percentage (e.g. 5.2 means +5.2% EV)
  */
 export function calculateEV(trueProb: number, americanOdds: number): number {
+  if (!Number.isFinite(trueProb) || trueProb < 0 || trueProb > 1) {
+    throw new Error("True probability must be finite and between 0 and 1");
+  }
   const decimal = americanToDecimal(americanOdds);
   const payout = decimal - 1; // profit per unit staked
   return (trueProb * payout - (1 - trueProb)) * 100;
@@ -211,6 +226,12 @@ export function findEVOpportunities(
  * @returns Kelly fraction (0-1), e.g. 0.05 = bet 5% of bankroll
  */
 export function kellyFraction(trueProb: number, americanOdds: number, fraction = 1): number {
+  if (!Number.isFinite(trueProb) || trueProb < 0 || trueProb > 1) {
+    throw new Error("True probability must be finite and between 0 and 1");
+  }
+  if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) {
+    throw new Error("Kelly fraction multiplier must be between 0 and 1");
+  }
   const decimal = americanToDecimal(americanOdds);
   const b = decimal - 1; // net odds (profit per unit)
   const q = 1 - trueProb;
@@ -241,6 +262,15 @@ export function recommendedBetSize(
   fraction = 0.25,
   maxPct = 0.05
 ): number {
+  if (!Number.isFinite(bankroll) || bankroll < 0) {
+    throw new Error("Bankroll must be a finite non-negative amount");
+  }
+  if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) {
+    throw new Error("Kelly fraction multiplier must be between 0 and 1");
+  }
+  if (!Number.isFinite(maxPct) || maxPct < 0 || maxPct > 1) {
+    throw new Error("Maximum bankroll percentage must be between 0 and 1");
+  }
   const kelly = kellyFraction(trueProb, americanOdds);
   const bet = bankroll * kelly * fraction;
   const maxBet = bankroll * maxPct;
@@ -270,6 +300,9 @@ export function checkArbitrage(
   book1: string;
   book2: string;
 } | null {
+  if (!Number.isFinite(stake) || stake <= 0) {
+    throw new Error("Arbitrage stake must be a finite positive amount");
+  }
   const implied1 = americanToImplied(side1.odds);
   const implied2 = americanToImplied(side2.odds);
   const totalImplied = implied1 + implied2;

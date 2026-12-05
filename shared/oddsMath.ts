@@ -33,7 +33,9 @@ export function americanToDecimal(american: number): number {
  * e.g. 1.909 → -110, 2.500 → +150
  */
 export function decimalToAmerican(decimal: number): number {
-  if (decimal < 1) throw new Error("Decimal odds must be >= 1");
+  if (!Number.isFinite(decimal) || decimal <= 1) {
+    throw new Error("Decimal odds must be finite and greater than 1");
+  }
   if (decimal >= 2) return Math.round((decimal - 1) * 100);
   return Math.round(-100 / (decimal - 1));
 }
@@ -64,16 +66,20 @@ export function decimalToImplied(decimal: number): number {
  * Convert implied probability to American odds.
  */
 export function impliedToAmerican(prob: number): number {
-  if (prob <= 0 || prob >= 1) throw new Error("Probability must be between 0 and 1");
-  if (prob >= 0.5) return Math.round(-100 * prob / (1 - prob));
-  return Math.round(100 * (1 - prob) / prob);
+  if (!Number.isFinite(prob) || prob <= 0 || prob >= 1) {
+    throw new Error("Probability must be finite and between 0 and 1");
+  }
+  if (prob >= 0.5) return Math.round((-100 * prob) / (1 - prob));
+  return Math.round((100 * (1 - prob)) / prob);
 }
 
 /**
  * Convert implied probability to decimal odds.
  */
 export function impliedToDecimal(prob: number): number {
-  if (prob <= 0 || prob >= 1) throw new Error("Probability must be between 0 and 1");
+  if (!Number.isFinite(prob) || prob <= 0 || prob >= 1) {
+    throw new Error("Probability must be finite and between 0 and 1");
+  }
   return 1 / prob;
 }
 
@@ -97,6 +103,9 @@ export function formatOdds(american: number): string {
  * @returns Array of fair probabilities summing to 1.0
  */
 export function devig(americanOdds: number[]): number[] {
+  if (americanOdds.length < 2) {
+    throw new Error("At least two market outcomes are required to remove vig");
+  }
   const impliedProbs = americanOdds.map(americanToImplied);
   const totalImplied = impliedProbs.reduce((sum, p) => sum + p, 0);
   return impliedProbs.map(p => p / totalImplied);
@@ -107,6 +116,11 @@ export function devig(americanOdds: number[]): number[] {
  * e.g. [-110, -110] → 4.76% hold
  */
 export function calculateHold(americanOdds: number[]): number {
+  if (americanOdds.length < 2) {
+    throw new Error(
+      "At least two market outcomes are required to calculate hold"
+    );
+  }
   const impliedProbs = americanOdds.map(americanToImplied);
   const totalImplied = impliedProbs.reduce((sum, p) => sum + p, 0);
   return (totalImplied - 1) * 100;
@@ -133,6 +147,9 @@ export function fairOdds(americanOdds: number[]): number[] {
  * @returns EV as a percentage (e.g. 5.2 means +5.2% EV)
  */
 export function calculateEV(trueProb: number, americanOdds: number): number {
+  if (!Number.isFinite(trueProb) || trueProb < 0 || trueProb > 1) {
+    throw new Error("True probability must be finite and between 0 and 1");
+  }
   const decimal = americanToDecimal(americanOdds);
   const payout = decimal - 1; // profit per unit staked
   return (trueProb * payout - (1 - trueProb)) * 100;
@@ -165,7 +182,10 @@ export function findEVOpportunities(
     hold: calculateHold([b.homeOdds, b.awayOdds]),
   }));
   const sharpest = booksWithHold.reduce((a, b) => (a.hold < b.hold ? a : b));
-  const [fairHomeProb, fairAwayProb] = devig([sharpest.homeOdds, sharpest.awayOdds]);
+  const [fairHomeProb, fairAwayProb] = devig([
+    sharpest.homeOdds,
+    sharpest.awayOdds,
+  ]);
 
   const results: ReturnType<typeof findEVOpportunities> = [];
 
@@ -210,7 +230,17 @@ export function findEVOpportunities(
  * @param americanOdds - Offered American odds
  * @returns Kelly fraction (0-1), e.g. 0.05 = bet 5% of bankroll
  */
-export function kellyFraction(trueProb: number, americanOdds: number, fraction = 1): number {
+export function kellyFraction(
+  trueProb: number,
+  americanOdds: number,
+  fraction = 1
+): number {
+  if (!Number.isFinite(trueProb) || trueProb < 0 || trueProb > 1) {
+    throw new Error("True probability must be finite and between 0 and 1");
+  }
+  if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) {
+    throw new Error("Kelly fraction multiplier must be between 0 and 1");
+  }
   const decimal = americanToDecimal(americanOdds);
   const b = decimal - 1; // net odds (profit per unit)
   const q = 1 - trueProb;
@@ -241,6 +271,15 @@ export function recommendedBetSize(
   fraction = 0.25,
   maxPct = 0.05
 ): number {
+  if (!Number.isFinite(bankroll) || bankroll < 0) {
+    throw new Error("Bankroll must be a finite non-negative amount");
+  }
+  if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) {
+    throw new Error("Kelly fraction multiplier must be between 0 and 1");
+  }
+  if (!Number.isFinite(maxPct) || maxPct < 0 || maxPct > 1) {
+    throw new Error("Maximum bankroll percentage must be between 0 and 1");
+  }
   const kelly = kellyFraction(trueProb, americanOdds);
   const bet = bankroll * kelly * fraction;
   const maxBet = bankroll * maxPct;
@@ -270,6 +309,9 @@ export function checkArbitrage(
   book1: string;
   book2: string;
 } | null {
+  if (!Number.isFinite(stake) || stake <= 0) {
+    throw new Error("Arbitrage stake must be a finite positive amount");
+  }
   const implied1 = americanToImplied(side1.odds);
   const implied2 = americanToImplied(side2.odds);
   const totalImplied = implied1 + implied2;
@@ -360,7 +402,9 @@ export function parlayOdds(legs: number[]): number {
  * Calculate true parlay probability (no vig).
  * @param legs - Array of { americanOdds, allBookOdds } for devigging each leg
  */
-export function trueParlayProb(legs: Array<{ odds: number; oppositeOdds: number }>): number {
+export function trueParlayProb(
+  legs: Array<{ odds: number; oppositeOdds: number }>
+): number {
   return legs.reduce((prob, leg) => {
     const [fairProb] = devig([leg.odds, leg.oppositeOdds]);
     return prob * fairProb;
@@ -431,7 +475,13 @@ export function detectSteamMove(
   direction: "toward" | "away" | "none";
 } {
   if (lineHistory.length < 2) {
-    return { isSteam: false, openingOdds: 0, currentOdds: 0, movementPoints: 0, direction: "none" };
+    return {
+      isSteam: false,
+      openingOdds: 0,
+      currentOdds: 0,
+      movementPoints: 0,
+      direction: "none",
+    };
   }
 
   const windowMs = windowMinutes * 60 * 1000;
@@ -439,7 +489,13 @@ export function detectSteamMove(
   const recent = lineHistory.filter(h => now - h.timestamp <= windowMs);
 
   if (recent.length < 2) {
-    return { isSteam: false, openingOdds: lineHistory[0].odds, currentOdds: lineHistory[lineHistory.length - 1].odds, movementPoints: 0, direction: "none" };
+    return {
+      isSteam: false,
+      openingOdds: lineHistory[0].odds,
+      currentOdds: lineHistory[lineHistory.length - 1].odds,
+      movementPoints: 0,
+      direction: "none",
+    };
   }
 
   const openingOdds = recent[0].odds;
@@ -449,8 +505,11 @@ export function detectSteamMove(
 
   // "toward" = line moving toward favorite (odds getting shorter = sharp action)
   const direction: "toward" | "away" | "none" =
-    movementPoints === 0 ? "none" :
-    currentOdds < openingOdds ? "toward" : "away";
+    movementPoints === 0
+      ? "none"
+      : currentOdds < openingOdds
+        ? "toward"
+        : "away";
 
   return { isSteam, openingOdds, currentOdds, movementPoints, direction };
 }
@@ -465,7 +524,10 @@ export function detectSteamMove(
  * @param publicBettingPct - % of public bets on the favored side (0-100)
  * @param lineMovement - How much the line moved (positive = moved toward favored side)
  */
-export function isReverseLineMovement(publicBettingPct: number, lineMovement: number): boolean {
+export function isReverseLineMovement(
+  publicBettingPct: number,
+  lineMovement: number
+): boolean {
   // RLM: public > 60% on one side but line moved against them
   return publicBettingPct > 60 && lineMovement < 0;
 }
@@ -479,7 +541,11 @@ export function isReverseLineMovement(publicBettingPct: number, lineMovement: nu
  * @param homeAdvantage - Home field advantage in Elo points (default 65 for NFL)
  * @returns Win probability for team A
  */
-export function eloProbability(eloA: number, eloB: number, homeAdvantage = 0): number {
+export function eloProbability(
+  eloA: number,
+  eloB: number,
+  homeAdvantage = 0
+): number {
   return 1 / (1 + Math.pow(10, (eloB - eloA - homeAdvantage) / 400));
 }
 
@@ -512,7 +578,9 @@ export function updateElo(
  * Calculate ROI from a series of bets.
  * @param bets - Array of { stake, profit } (profit is negative for losses)
  */
-export function calculateROI(bets: Array<{ stake: number; profit: number }>): number {
+export function calculateROI(
+  bets: Array<{ stake: number; profit: number }>
+): number {
   const totalStake = bets.reduce((sum, b) => sum + b.stake, 0);
   const totalProfit = bets.reduce((sum, b) => sum + b.profit, 0);
   if (totalStake === 0) return 0;
@@ -522,10 +590,14 @@ export function calculateROI(bets: Array<{ stake: number; profit: number }>): nu
 /**
  * Calculate win rate from bet results.
  */
-export function winRate(bets: Array<{ result: "win" | "loss" | "push" | "pending" }>): number {
+export function winRate(
+  bets: Array<{ result: "win" | "loss" | "push" | "pending" }>
+): number {
   const settled = bets.filter(b => b.result === "win" || b.result === "loss");
   if (settled.length === 0) return 0;
-  return (settled.filter(b => b.result === "win").length / settled.length) * 100;
+  return (
+    (settled.filter(b => b.result === "win").length / settled.length) * 100
+  );
 }
 
 /**
@@ -534,7 +606,6 @@ export function winRate(bets: Array<{ result: "win" | "loss" | "push" | "pending
 export function breakEvenWinRate(americanOdds: number): number {
   return americanToImplied(americanOdds) * 100;
 }
-
 
 // ─── Compatibility & Extended API ────────────────────────────────────────────
 // These exports satisfy both the oddsMath router and the oddsMath.test.ts file.
@@ -546,7 +617,10 @@ export function decimalToImpliedProb(decimal: number): number {
 }
 
 /** fractionalToDecimal: e.g. 3/1 → 4.0, 1/2 → 1.5 */
-export function fractionalToDecimal(numerator: number, denominator: number): number {
+export function fractionalToDecimal(
+  numerator: number,
+  denominator: number
+): number {
   if (denominator === 0) throw new Error("Denominator cannot be zero");
   return numerator / denominator + 1;
 }
@@ -561,7 +635,9 @@ export function decimalToFractional(decimal: number): [number, number] {
   const g = _gcd(num, den);
   return [num / g, den / g];
 }
-function _gcd(a: number, b: number): number { return b === 0 ? a : _gcd(b, a % b); }
+function _gcd(a: number, b: number): number {
+  return b === 0 ? a : _gcd(b, a % b);
+}
 
 /**
  * noVigProbabilities: throws if < 2 outcomes, returns fair probs summing to 1.
@@ -576,7 +652,10 @@ export function noVigProbabilities(americanOdds: number[]): number[] {
  * noVigProbability: fair prob for a single outcome given all market odds.
  * e.g. noVigProbability(-150, 130) → fair prob for the -150 side
  */
-export function noVigProbability(outcomeOdds: number, ...otherOdds: number[]): number {
+export function noVigProbability(
+  outcomeOdds: number,
+  ...otherOdds: number[]
+): number {
   const allOdds = [outcomeOdds, ...otherOdds];
   return devig(allOdds)[0];
 }
@@ -596,7 +675,8 @@ export function bookmakerHold(americanOdds: number[]): number {
  * Returns EV as a percentage (positive = +EV).
  */
 export function expectedValue(trueProb: number, americanOdds: number): number {
-  if (trueProb < 0 || trueProb > 1) throw new Error("Probability must be between 0 and 1");
+  if (trueProb < 0 || trueProb > 1)
+    throw new Error("Probability must be between 0 and 1");
   const decimal = americanToDecimal(americanOdds);
   const payout = decimal - 1;
   return (trueProb * payout - (1 - trueProb)) * 100;
@@ -616,25 +696,44 @@ export function edgeVsFairLine(sharpOdds: number, softOdds: number): number {
  * closingLineValue: positive when you beat the closing line (sharp).
  * Returns CLV in percentage points of implied probability.
  */
-export function closingLineValue(bettedOdds: number, closingOdds: number): number {
+export function closingLineValue(
+  bettedOdds: number,
+  closingOdds: number
+): number {
   return calculateCLV(bettedOdds, closingOdds);
 }
-
 
 // ─── Surebet-compatible conversions and multi-way arbitrage ───────────────────
 
 /** Convert fractional odds (numerator/denominator) to decimal odds. */
-export function fractionalOddsToDecimal(numerator: number, denominator: number): number {
-  if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator <= 0) {
-    throw new Error("Fractional odds require a finite numerator and positive denominator");
+export function fractionalOddsToDecimal(
+  numerator: number,
+  denominator: number
+): number {
+  if (
+    !Number.isFinite(numerator) ||
+    !Number.isFinite(denominator) ||
+    denominator <= 0
+  ) {
+    throw new Error(
+      "Fractional odds require a finite numerator and positive denominator"
+    );
   }
   return numerator / denominator + 1;
 }
 
 /** Convert a percentage probability (for example, 40) to decimal odds. */
-export function probabilityPercentToDecimal(probabilityPercent: number): number {
-  if (!Number.isFinite(probabilityPercent) || probabilityPercent <= 0 || probabilityPercent > 100) {
-    throw new Error("Probability percent must be greater than 0 and at most 100");
+export function probabilityPercentToDecimal(
+  probabilityPercent: number
+): number {
+  if (
+    !Number.isFinite(probabilityPercent) ||
+    probabilityPercent <= 0 ||
+    probabilityPercent > 100
+  ) {
+    throw new Error(
+      "Probability percent must be greater than 0 and at most 100"
+    );
   }
   return 100 / probabilityPercent;
 }
@@ -687,12 +786,16 @@ export function calculateMultiwayArbitrage(
   legs: ArbitrageLeg[],
   totalStake = 100
 ): MultiwayArbitrage {
-  if (legs.length < 2) throw new Error("At least two arbitrage legs are required");
-  if (!Number.isFinite(totalStake) || totalStake <= 0) throw new Error("Total stake must be positive");
+  if (legs.length < 2)
+    throw new Error("At least two arbitrage legs are required");
+  if (!Number.isFinite(totalStake) || totalStake <= 0)
+    throw new Error("Total stake must be positive");
 
   const priced = legs.map(leg => {
-    const decimalOdds = leg.format === "decimal" ? leg.odds : americanToDecimal(leg.odds);
-    if (!Number.isFinite(decimalOdds) || decimalOdds <= 1) throw new Error("Each leg must have valid odds");
+    const decimalOdds =
+      leg.format === "decimal" ? leg.odds : americanToDecimal(leg.odds);
+    if (!Number.isFinite(decimalOdds) || decimalOdds <= 1)
+      throw new Error("Each leg must have valid odds");
     return { ...leg, decimalOdds, implied: 1 / decimalOdds };
   });
   const impliedProbability = priced.reduce((sum, leg) => sum + leg.implied, 0);

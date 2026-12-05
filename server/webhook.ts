@@ -40,6 +40,14 @@ export function registerStripeWebhook(app: express.Application) {
       const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
       const stripe = getStripe();
 
+      // A request with no signature is a client error regardless of server
+      // config, so report it before the "not configured" server error.
+      if (!sig) {
+        return res
+          .status(400)
+          .json({ error: "Missing stripe-signature header" });
+      }
+
       // Fail closed: never process unverified webhook payloads. Accepting
       // unsigned events would let anyone grant themselves a subscription.
       if (!stripe || !webhookSecret) {
@@ -48,11 +56,6 @@ export function registerStripeWebhook(app: express.Application) {
             "Stripe will retry once secrets are set."
         );
         return res.status(500).json({ error: "Webhook not configured" });
-      }
-      if (!sig) {
-        return res
-          .status(400)
-          .json({ error: "Missing stripe-signature header" });
       }
 
       let event: Stripe.Event;

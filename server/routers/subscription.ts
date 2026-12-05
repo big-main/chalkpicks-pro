@@ -6,6 +6,10 @@ import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import Stripe from "stripe";
 import { SITE_URL } from "../../shared/seo-routes";
+import {
+  ensureStripeDiscount,
+  type StripeDiscount,
+} from "../services/checkoutHelpers";
 
 // Lazy Stripe client — constructing with an empty key throws at import time,
 // which would crash the whole server (and every test) when the env var is
@@ -140,39 +144,35 @@ export const subscriptionRouter = router({
       const plan = PLANS[input.tier];
       if (!plan) throw new TRPCError({ code: "BAD_REQUEST" });
 
-      // Look up Stripe promotion code if user provided one
-      let stripePromotionCodeId: string | undefined;
+      let discount: StripeDiscount | undefined;
       let promoCodeDbId: string = "";
 
       if (input.promoCode) {
-        // Validate against our DB first
         const { validatePromoCode, getPromoCodeByCode } = await import("../db");
         const validation = await validatePromoCode(input.promoCode, input.tier);
-
         if (!validation.valid) {
           throw new TRPCError({
             code: "BAD_REQUEST",
             message: validation.message || "Invalid promo code",
           });
         }
-
         const promo = await getPromoCodeByCode(input.promoCode);
-        if (promo) {
-          promoCodeDbId = promo.id.toString();
-        }
+        if (promo) promoCodeDbId = promo.id.toString();
 
-        // Find the Stripe promotion code by code string
+        // Reuse the Stripe promotion code, or self-heal with a coupon so a
+        // code that is valid in our DB always works at checkout.
         try {
-          const promoCodes = await requireStripe().promotionCodes.list({
-            code: input.promoCode.toUpperCase(),
-            active: true,
-            limit: 1,
-          });
-          if (promoCodes.data.length > 0) {
-            stripePromotionCodeId = promoCodes.data[0].id;
-          }
+          discount = await ensureStripeDiscount(
+            requireStripe(),
+            input.promoCode,
+            validation
+          );
         } catch (err) {
-          console.warn("[Checkout] Failed to look up Stripe promo code:", err);
+          console.error("[Checkout] Could not apply promo code:", err);
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "This promotion code could not be applied. Try again.",
+          });
         }
       }
 
@@ -209,18 +209,11 @@ export const subscriptionRouter = router({
           },
         };
 
-        // Apply the Stripe promotion code discount
-        if (stripePromotionCodeId) {
-          // When we have a matching Stripe promo code, apply it directly
-          sessionParams.discounts = [{ promotion_code: stripePromotionCodeId }];
-        } else if (!input.promoCode) {
-          // If no promo code provided, allow users to enter one at Stripe checkout
+        if (discount) {
+          sessionParams.discounts = [discount];
+        } else {
+          // No code supplied: let the buyer enter one at Stripe checkout.
           sessionParams.allow_promotion_codes = true;
-        } else if (input.promoCode) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "This promotion code is not available for checkout.",
-          });
         }
 
         const session =

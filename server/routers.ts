@@ -29,7 +29,7 @@ import { adminRouter } from "./routers/admin";
 import { betsExportPdfRouter } from "./routers/betsExportPdf";
 import { pushNotificationsRouter } from "./routers/pushNotifications";
 import { ogImageRouter } from "./routers/ogImage";
-import { newsletterRouter } from "./newsletter";
+import { newsletterRouter } from "./routers/newsletter";
 import { oddsComparisonRouter } from "./routers/oddsComparison";
 import { oddsMathRouter } from "./routers/oddsMath";
 import { assistantRouter } from "./routers/assistant";

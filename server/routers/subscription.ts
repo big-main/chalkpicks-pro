@@ -77,8 +77,8 @@ export function resolveCheckoutOrigin(requested: string | undefined): string {
 export const PLANS = {
   daily: {
     name: "Basic",
-    // Verified active live price for acct_1TovY5JXlShpHPhg.
-    priceId: "price_1TyE4dJXlShpHPhg9dzcCcI3",
+    // Allow the deployment to select a price from the same Stripe mode/account as its API key.
+    priceId: process.env.STRIPE_PRICE_DAILY || "price_1TyE4dJXlShpHPhg9dzcCcI3",
     amountCents: 999,
     interval: "month",
     description: "Essential picks for casual bettors",
@@ -93,7 +93,7 @@ export const PLANS = {
   monthly: {
     name: "Pro",
     // Verified active live price for acct_1TovY5JXlShpHPhg.
-    priceId: "price_1TyE4dJXlShpHPhgkvMuFmfz",
+    priceId: process.env.STRIPE_PRICE_MONTHLY || "price_1TyE4dJXlShpHPhgkvMuFmfz",
     amountCents: 1999,
     interval: "month",
     description: "Best value for serious bettors",
@@ -112,7 +112,7 @@ export const PLANS = {
   yearly: {
     name: "Elite",
     // Verified active live price for acct_1TovY5JXlShpHPhg.
-    priceId: "price_1TyE4dJXlShpHPhg8rAyn1VZ",
+    priceId: process.env.STRIPE_PRICE_YEARLY || "price_1TyE4dJXlShpHPhg8rAyn1VZ",
     amountCents: 5999,
     interval: "year",
     description: "Maximum savings for pros",

@@ -46,7 +46,7 @@ Current server/db.ts configures Drizzle with drizzle-orm/mysql2 and .env.example
 
 ## Operational rollout
 
-1. Configure keys in Vercel/Railway project secrets, never in GitHub files.
+1. Configure keys in the Manus project environment settings, never in GitHub files.
 2. Validate each provider individually with a server-side smoke test.
 3. Add adapters incrementally: CollegeFootballData and BALLDONTLIE are implemented behind admin-only procedures; esports/tennis remain candidates.
 4. Add persistent ingestion jobs with per-provider budgets, retries/backoff, idempotency and distributed locking.

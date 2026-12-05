@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AI_REVIEW_MODE_MAX_DURATION_MS,
   createReviewExpiry,
+  getReviewRejectionOutcome,
   isReviewGrantActive,
   sanitizeReviewPayload,
 } from "./aiReviewMode";
@@ -30,6 +31,28 @@ describe("AI review mode guardrails", () => {
     expect(
       isReviewGrantActive({ ...grant, revokedAt: new Date() }, createdAt)
     ).toBe(false);
+  });
+
+  it("classifies redacted audit outcomes for expired and revoked grants", () => {
+    const expiresAt = createReviewExpiry(createdAt);
+    expect(
+      getReviewRejectionOutcome(
+        { createdAt, expiresAt, revokedAt: null },
+        expiresAt
+      )
+    ).toBe("expired");
+    expect(
+      getReviewRejectionOutcome(
+        { createdAt, expiresAt, revokedAt: new Date("2026-12-04T11:00:00Z") },
+        createdAt
+      )
+    ).toBe("revoked");
+    expect(
+      getReviewRejectionOutcome(
+        { createdAt, expiresAt, revokedAt: null },
+        new Date("2026-12-04T12:00:00Z")
+      )
+    ).toBeNull();
   });
 
   it("drops secrets and action-oriented fields at the agent boundary", () => {

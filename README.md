@@ -23,7 +23,7 @@
   <img src="https://img.shields.io/badge/tRPC-11-2596be?logo=trpc" alt="tRPC" />
   <img src="https://img.shields.io/badge/Stripe-Subscriptions-635bff?logo=stripe" alt="Stripe" />
   <img src="https://img.shields.io/badge/AI-Grok--4%20%7C%20Claude%20%7C%20Gemini-ff6600" alt="AI Models" />
-  <img src="https://img.shields.io/badge/Tests-180%20passing-brightgreen" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-Vitest%20suite-brightgreen" alt="Tests" />
 </p>
 
 ---
@@ -66,7 +66,7 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 ├─────────────────────────────────────────────────────────────────┤
 │  Infrastructure                                                 │
 │  ├── TiDB Cloud (MySQL-compatible, serverless)                  │
-│  ├── Manus Autoscale (production hosting)                       │
+│  ├── Manus always-on application server                         │
 │  ├── Cloud Computer (GCE) — Ollama, Quant Sidecar, PM2          │
 │  ├── S3 — File storage                                          │
 │  └── GitLab CI/CD + k3s + Lighthouse CI                         │
@@ -117,15 +117,15 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 
 | Layer    | Technology                                                |
 | -------- | --------------------------------------------------------- |
-| Frontend | React 19, TypeScript 5, Vite 6, Tailwind CSS 4, shadcn/ui |
+| Frontend | React 19, TypeScript 5, Vite 7, Tailwind CSS 4, shadcn/ui |
 | Backend  | Node.js 22, tRPC 11, Express 4, Drizzle ORM               |
 | Database | TiDB Cloud (MySQL-compatible serverless)                  |
 | Payments | Stripe (subscriptions, webhooks, promo codes)             |
 | AI       | Grok-4 (xAI), Claude (Anthropic), Gemini (Google), Ollama |
 | Auth     | Manus OAuth + bcrypt session cookies                      |
 | Storage  | S3-compatible object storage                              |
-| CI/CD    | GitLab CI + Lighthouse CI + ESLint 9 + Husky              |
-| Infra    | Manus Autoscale + GCE Cloud Computer (PM2, nginx)         |
+| CI/CD    | GitHub Actions + ESLint 10 + Husky                        |
+| Infra    | Manus always-on server + GCE Cloud Computer (PM2, nginx)  |
 | Data     | The Odds API, ESPN, Kalshi, Open-Meteo, OddsHarvester     |
 
 ---
@@ -156,7 +156,7 @@ pnpm check
 # Lint (ESLint 9 flat config, 0 errors)
 pnpm lint
 
-# Run tests (180 specs passing)
+# Run tests
 pnpm test
 
 # Build for production
@@ -194,7 +194,7 @@ scripts/           ← Sitemap gen, snapshots, IndexNow, seed
 
 ## Deployment
 
-**Production:** Manus Autoscale (serverless, auto-publish on checkpoint)
+**Production:** Manus always-on Node application server. The Express server serves the Vite frontend and dynamic APIs together. Publication is explicit; checkpoints and GitHub pushes do not auto-publish.
 
 **Domains:**
 

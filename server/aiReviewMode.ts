@@ -29,6 +29,14 @@ export function createReviewExpiry(createdAt = new Date()): Date {
   return new Date(createdAt.getTime() + AI_REVIEW_MODE_MAX_DURATION_MS);
 }
 
+export function getReviewRejectionOutcome(
+  grant: ReviewGrant,
+  now = new Date()
+): "expired" | "revoked" | null {
+  if (grant.revokedAt !== null) return "revoked";
+  return grant.expiresAt.getTime() <= now.getTime() ? "expired" : null;
+}
+
 /** Only safe, non-secret fields may cross the agent boundary. */
 export function sanitizeReviewPayload(
   payload: Record<string, unknown>

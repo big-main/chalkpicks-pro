@@ -5,16 +5,10 @@ const source = (path: string) =>
   readFileSync(new URL(path, import.meta.url), "utf8");
 
 // Source guards intentionally avoid provider calls and preserve historical docs.
-// The active Manus -> GitHub -> Vercel path is covered by vercelDeployment.test.ts.
+// The active Manus application-server path is covered by the production build.
 describe("Historic Railway deployment runtime retirement", () => {
   it("does not import or register Railway controls in production API entrypoints", () => {
-    for (const path of [
-      "./routers.ts",
-      "./_core/app.ts",
-      "./_core/vercelHandler.ts",
-      "./_core/index.ts",
-      "../api/index.js",
-    ]) {
+    for (const path of ["./routers.ts", "./_core/app.ts", "./_core/index.ts"]) {
       expect(source(path), path).not.toMatch(/railway/i);
     }
   });

@@ -1,12 +1,13 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { aiReviewAudit, aiReviewGrants } from "../../drizzle/schema";
 import {
   AI_REVIEW_MODE_MAX_DURATION_MS,
   createReviewExpiry,
+  getReviewRejectionOutcome,
   isReviewGrantActive,
 } from "../aiReviewMode";
 
@@ -108,17 +109,33 @@ export const aiReviewRouter = router({
     const grants = await db
       .select()
       .from(aiReviewGrants)
-      .where(
-        and(
-          eq(aiReviewGrants.subjectUserId, ctx.user.id),
-          isNull(aiReviewGrants.revokedAt),
-          gt(aiReviewGrants.expiresAt, new Date())
-        )
-      )
+      .where(eq(aiReviewGrants.subjectUserId, ctx.user.id))
+      .orderBy(desc(aiReviewGrants.createdAt))
       .limit(10);
     const active = grants.find(grant => isReviewGrantActive(grant));
-    if (!active)
+    if (!active) {
+      const rejected = grants
+        .map(grant => ({ grant, outcome: getReviewRejectionOutcome(grant) }))
+        .find(entry => entry.outcome !== null);
+      if (rejected?.outcome) {
+        await db.insert(aiReviewAudit).values({
+          grantId: rejected.grant.id,
+          actorUserId: ctx.user.id,
+          procedure: "aiReview.status",
+          dataClass: rejected.grant.dataClass,
+          outcome: rejected.outcome,
+          redacted: true,
+        });
+        return {
+          active: false,
+          reason:
+            rejected.outcome === "revoked"
+              ? ("Review grant revoked" as const)
+              : ("Review grant expired" as const),
+        };
+      }
       return { active: false, reason: "No active review grant" as const };
+    }
     await db
       .update(aiReviewGrants)
       .set({

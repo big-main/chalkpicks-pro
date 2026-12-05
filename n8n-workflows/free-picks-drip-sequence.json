@@ -106,60 +106,6 @@
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [1580, 200]
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "railway-deploy",
-        "responseMode": "onReceived",
-        "responseData": "firstEntryJson",
-        "options": {}
-      },
-      "id": "railway-webhook",
-      "name": "Webhook: Railway Deploy",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [240, 600],
-      "webhookId": "railway-deploy"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
-            {
-              "id": "status-check",
-              "leftValue": "={{ $json.status }}",
-              "rightValue": "SUCCESS",
-              "operator": { "type": "string", "operation": "notEquals" }
-            }
-          ],
-          "combinator": "and"
-        }
-      },
-      "id": "check-deploy-status",
-      "name": "Deploy Failed/Crashed?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [460, 600]
-    },
-    {
-      "parameters": {
-        "fromEmail": "alerts@chalkpicks.pro",
-        "toEmail": "bigmain@chalkpicks.pro",
-        "subject": "🚨 Railway Deploy Alert: {{ $json.status }}",
-        "emailType": "html",
-        "message": "<!DOCTYPE html><html><body style='font-family:Arial,sans-serif;padding:20px'><h2 style='color:#ef4444'>🚨 Railway Deployment Alert</h2><p><strong>Status:</strong> {{ $json.status }}</p><p><strong>Event:</strong> {{ $json.type }}</p><p><strong>Deployment ID:</strong> {{ $json.deployment.id }}</p><p><strong>URL:</strong> {{ $json.deployment.url }}</p><p><a href='https://railway.app/project/c13dde22-2ed9-4e8e-b1c1-9c63b727f2e1'>View on Railway →</a></p></body></html>"
-      },
-      "id": "email-deploy-alert",
-      "name": "Alert: Deploy Failed",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
-      "position": [700, 520]
     }
   ],
   "connections": {
@@ -187,17 +133,6 @@
       "main": [
         [{ "node": "Day 5: Final Offer (EXIT15)", "type": "main", "index": 0 }]
       ]
-    },
-    "Webhook: Railway Deploy": {
-      "main": [
-        [{ "node": "Deploy Failed/Crashed?", "type": "main", "index": 0 }]
-      ]
-    },
-    "Deploy Failed/Crashed?": {
-      "main": [
-        [{ "node": "Alert: Deploy Failed", "type": "main", "index": 0 }],
-        []
-      ]
     }
   },
   "settings": {
@@ -207,8 +142,8 @@
     "errorWorkflow": ""
   },
   "staticData": null,
-  "tags": ["chalkpicks", "email", "drip", "railway"],
-  "triggerCount": 2,
+  "tags": ["chalkpicks", "email", "drip"],
+  "triggerCount": 1,
   "updatedAt": "2026-07-29T00:00:00.000Z",
   "versionId": "1"
 }

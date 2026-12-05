@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import type { Request, Response, NextFunction } from "express";
 import { canonicalDomainRedirect } from "./middleware/canonicalDomain";
 import { SITE_URL } from "../shared/seo-routes";
@@ -94,12 +94,13 @@ describe("ChalkPicks .pro canonical domain", () => {
     },
     15_000
   );
-  it("enables the tested backend deployment path", () => {
-    const config = JSON.parse(
-      readFileSync(new URL("../vercel.json", import.meta.url), "utf8")
+  it("keeps the Manus application-server contract in the repository", () => {
+    const dockerfile = readFileSync(
+      new URL("../Dockerfile", import.meta.url),
+      "utf8"
     );
-    expect(config.git.deploymentEnabled).toBe(true);
-    expect(JSON.stringify(config)).not.toContain(retiredHost);
-    expect(existsSync(new URL("../api/index.js", import.meta.url))).toBe(true);
+    expect(dockerfile).toContain("pnpm@10.34.5");
+    expect(dockerfile).toContain('CMD ["pnpm", "start"]');
+    expect(dockerfile).not.toContain(".env");
   });
 });

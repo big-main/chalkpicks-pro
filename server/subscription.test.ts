@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-import { resolveCheckoutOrigin, toCheckoutError } from "./routers/subscription";
+import {
+  PLANS,
+  resolveCheckoutOrigin,
+  toCheckoutError,
+} from "./routers/subscription";
 
 describe("subscription checkout error handling", () => {
+  it("uses the verified live recurring price IDs for every plan", () => {
+    expect(PLANS.daily.priceId).toBe("price_1TyE4dJXlShpHPhg9dzcCcI3");
+    expect(PLANS.monthly.priceId).toBe("price_1TyE4dJXlShpHPhgkvMuFmfz");
+    expect(PLANS.yearly.priceId).toBe("price_1TyE4dJXlShpHPhg8rAyn1VZ");
+  });
+
   it("preserves expected tRPC errors for the client", () => {
     const error = new TRPCError({
       code: "BAD_REQUEST",

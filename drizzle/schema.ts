@@ -938,6 +938,66 @@ export const apiKeys = mysqlTable(
 export type ApiKey = typeof apiKeys.$inferSelect;
 export type InsertApiKey = typeof apiKeys.$inferInsert;
 
+// ─── AI review grants ────────────────────────────────────────────────────────
+// Time-boxed, read-only grants for internal agent review. These do not alter
+// subscription, admin, billing, wallet, or betting permissions.
+export const aiReviewGrants = mysqlTable(
+  "ai_review_grants",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    grantId: varchar("grantId", { length: 64 }).notNull().unique(),
+    subjectUserId: int("subjectUserId").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    issuedBy: int("issuedBy")
+      .notNull()
+      .references(() => users.id),
+    reason: text("reason").notNull(),
+    dataClass: mysqlEnum("dataClass", ["synthetic", "sanitized"])
+      .notNull()
+      .default("synthetic"),
+    scopesJson: text("scopesJson").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    expiresAt: timestamp("expiresAt").notNull(),
+    revokedAt: timestamp("revokedAt"),
+    revokedBy: int("revokedBy").references(() => users.id),
+    lastUsedAt: timestamp("lastUsedAt"),
+    useCount: int("useCount").notNull().default(0),
+  },
+  table => [
+    index("idx_ai_review_subject").on(table.subjectUserId),
+    index("idx_ai_review_expiry").on(table.expiresAt),
+  ]
+);
+export type AiReviewGrant = typeof aiReviewGrants.$inferSelect;
+export type InsertAiReviewGrant = typeof aiReviewGrants.$inferInsert;
+
+export const aiReviewAudit = mysqlTable(
+  "ai_review_audit",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    grantId: int("grantId")
+      .notNull()
+      .references(() => aiReviewGrants.id, { onDelete: "cascade" }),
+    actorUserId: int("actorUserId").references(() => users.id),
+    procedure: varchar("procedure", { length: 128 }).notNull(),
+    dataClass: mysqlEnum("dataClass", ["synthetic", "sanitized"])
+      .notNull()
+      .default("synthetic"),
+    outcome: mysqlEnum("outcome", [
+      "allowed",
+      "denied",
+      "expired",
+      "revoked",
+    ]).notNull(),
+    redacted: boolean("redacted").notNull().default(true),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => [index("idx_ai_review_audit_grant").on(table.grantId)]
+);
+export type AiReviewAudit = typeof aiReviewAudit.$inferSelect;
+export type InsertAiReviewAudit = typeof aiReviewAudit.$inferInsert;
+
 // ─── Announcements ────────────────────────────────────────────────────────────
 export const announcements = mysqlTable(
   "announcements",

@@ -477,6 +477,15 @@ export const routeSEO: RouteSEOEntry[] = [
     priority: 0.85,
   },
   {
+    path: "/research",
+    title: "AI Sports Analytics Research Library | ChalkPicks Pro",
+    description:
+      "Read cited research on statistical arbitrage, Bayesian models, simulations, player projections, CLV, liquidity, injuries, line movement, parlays, and prediction markets.",
+    sitemap: true,
+    changefreq: "monthly",
+    priority: 0.8,
+  },
+  {
     path: "/how-it-works",
     title: "How ChalkPicks Works — From Data to Profitable Picks | ChalkPicks",
     description:

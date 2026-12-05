@@ -29,10 +29,10 @@ import {
 function useCountdown() {
   // Offer expires 72 hours from the user's first visit (stored in localStorage)
   const [endTime] = useState(() => {
-    const stored = safeStorageGet("bf50_expires");
+    const stored = safeStorageGet("promo_offer_expires");
     if (stored) return parseInt(stored);
     const expires = Date.now() + 72 * 60 * 60 * 1000; // 72 hours
-    safeStorageSet("bf50_expires", expires.toString());
+    safeStorageSet("promo_offer_expires", expires.toString());
     return expires;
   });
 
@@ -107,11 +107,7 @@ function PromoBanner({ onApply }: { onApply: () => void }) {
                 </span>
               </div>
               <p className="text-xs text-white/50 mt-0.5">
-                Use code{" "}
-                <span className="font-mono font-bold text-brand-green">
-                  BF50
-                </span>{" "}
-                at checkout when the promotion is active
+                Enter an active promotion code at checkout when one is available
               </p>
             </div>
           </div>
@@ -377,6 +373,9 @@ export default function Pricing() {
   const [showComparison, setShowComparison] = useState(false);
   const [promoCode, setPromoCode] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
+  const [promoValidatedTier, setPromoValidatedTier] = useState<
+    "monthly" | null
+  >(null);
   const [promoError, setPromoError] = useState("");
   const [promoDiscount, setPromoDiscount] = useState(0);
   const [promoDiscountType, setPromoDiscountType] = useState<
@@ -398,25 +397,6 @@ export default function Pricing() {
   const [promoValidating, setPromoValidating] = useState(false);
   const [promoQueryCode, setPromoQueryCode] = useState("");
 
-  // Do not advertise a campaign after its application/Stripe promotion has
-  // expired or been deactivated. Users can still check a code manually and
-  // receive the exact validation reason.
-  const { data: bf50Status } = trpc.promoCode.validate.useQuery(
-    { code: "BF50", tier: "monthly" },
-    { retry: false }
-  );
-
-  // Only auto-apply the currently intended campaign code from URL params.
-  React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const urlPromo = params.get("promo");
-    if (urlPromo?.toUpperCase() === "BF50" && !promoApplied && !promoCode) {
-      setPromoCode("BF50");
-      setPromoQueryCode("BF50");
-      setPromoValidating(true);
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   const { data: promoResult, error: promoQueryError } =
     trpc.promoCode.validate.useQuery(
       { code: promoQueryCode, tier: "monthly" },
@@ -430,6 +410,7 @@ export default function Pricing() {
     if (!promoValidating) return;
     if (promoResult) {
       setPromoApplied(true);
+      setPromoValidatedTier("monthly");
       setPromoError("");
       setPromoDiscount(promoResult.discount ?? 0);
       setPromoDiscountType(
@@ -443,6 +424,7 @@ export default function Pricing() {
     if (!promoValidating) return;
     if (promoQueryError) {
       setPromoApplied(false);
+      setPromoValidatedTier(null);
       setPromoError(promoQueryError.message || "Invalid promo code");
       setPromoValidating(false);
     }
@@ -465,16 +447,9 @@ export default function Pricing() {
     if (!promoCode.trim()) return;
     setPromoError("");
     setPromoApplied(false);
+    setPromoValidatedTier(null);
     setPromoValidating(true);
     setPromoQueryCode(promoCode.trim());
-  };
-
-  const applyCampaignPromo = () => {
-    setPromoCode("BF50");
-    setPromoError("");
-    setPromoApplied(false);
-    setPromoValidating(true);
-    setPromoQueryCode("BF50");
   };
 
   const handleSubscribe = (tier: "daily" | "monthly" | "yearly") => {
@@ -482,6 +457,12 @@ export default function Pricing() {
       // Send new visitors to sign up, then bring them straight back to pricing
       // so they don't lose their place in the checkout funnel.
       window.location.href = "/signup?redirect=/pricing";
+      return;
+    }
+    if (promoApplied && promoValidatedTier !== tier) {
+      setPromoError(
+        "This promo code is currently available for the Pro plan only. Select Pro or remove the code to continue."
+      );
       return;
     }
     setLoadingTier(tier);
@@ -492,8 +473,8 @@ export default function Pricing() {
     });
   };
 
-  const getDiscountedPrice = (amountCents: number) => {
-    if (!promoApplied) return amountCents;
+  const getDiscountedPrice = (amountCents: number, tier: string) => {
+    if (!promoApplied || promoValidatedTier !== tier) return amountCents;
     if (promoDiscountType === "percentage") {
       return Math.max(
         0,
@@ -649,11 +630,6 @@ export default function Pricing() {
             PROMO CODE SECTION — Prominent banner + input
             ═══════════════════════════════════════════════════════════════════════ */}
         <div className="max-w-2xl mx-auto mb-14">
-          {/* Promo banner callout with countdown */}
-          {!promoApplied && bf50Status && (
-            <PromoBanner onApply={applyCampaignPromo} />
-          )}
-
           {/* Promo code input card */}
           <NeonCard
             className="p-6"
@@ -681,7 +657,7 @@ export default function Pricing() {
                 </span>
                 <p className="text-xs text-white/40">
                   {promoApplied
-                    ? `${promoDiscountType === "percentage" ? `${promoDiscount}%` : `$${promoDiscount}`} off applied to all plans below`
+                    ? `${promoDiscountType === "percentage" ? `${promoDiscount}%` : `$${promoDiscount}`} off applied to the validated Pro plan below`
                     : "Enter your code below to unlock exclusive savings"}
                 </p>
               </div>
@@ -697,7 +673,7 @@ export default function Pricing() {
                     setPromoApplied(false);
                     setPromoError("");
                   }}
-                  placeholder="BF50"
+                  placeholder="Enter promo code"
                   className="w-full px-4 py-3 text-sm font-mono font-semibold tracking-wider rounded-xl bg-white/5 border text-white placeholder:text-white/25 outline-none transition-all"
                   style={{
                     borderColor: promoApplied
@@ -771,7 +747,7 @@ export default function Pricing() {
                   {promoDiscountType === "percentage"
                     ? `${promoDiscount}% off`
                     : `$${promoDiscount} off`}{" "}
-                  all plans! Discount reflected in prices below.
+                  the Pro plan. Discount reflected in the Pro price below.
                 </p>
               </div>
             )}
@@ -796,7 +772,10 @@ export default function Pricing() {
         {/* Pricing cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-5xl mx-auto mb-14">
           {plans.map(plan => {
-            const discountedCents = getDiscountedPrice(plan.amountCents);
+            const discountedCents = getDiscountedPrice(
+              plan.amountCents,
+              plan.key
+            );
             const hasDiscount =
               promoApplied && discountedCents < plan.amountCents;
             const isCurrent = isActive && currentTier === plan.key;

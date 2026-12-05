@@ -132,6 +132,7 @@ const VerifyIndex = lazy(() => import("@/pages/VerifyIndex"));
 const Methodology = lazy(() => import("@/pages/Methodology"));
 const HowItWorks = lazy(() => import("@/pages/HowItWorks"));
 const AppLinkTest = lazy(() => import("@/pages/AppLinkTest"));
+const AIResearchLibrary = lazy(() => import("@/pages/AIResearchLibrary"));
 
 function PageLoader() {
   return (
@@ -181,6 +182,7 @@ function Router() {
                 component={LeaderboardProfile}
               />
               <Route path="/pricing" component={Pricing} />
+              <Route path="/research" component={AIResearchLibrary} />
               <Route path="/payment/success" component={PaymentSuccess} />
               <Route path="/matchup-analysis" component={MatchupAnalysis} />
               <Route

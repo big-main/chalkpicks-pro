@@ -807,7 +807,7 @@ export async function createApp({ serverless = false } = {}) {
           post: {
             summary: "Create Stripe Checkout Session",
             description:
-              "Creates a Stripe Checkout Session for the selected plan. Supports configured promotion codes such as BF50 when active in both the application and Stripe. Requires authentication.",
+              "Creates a Stripe Checkout Session for the selected plan. Supports promotion codes when active in both the application and Stripe. Requires authentication.",
             tags: ["Subscriptions"],
             security: [{ cookieAuth: [] }],
             requestBody: {
@@ -827,7 +827,7 @@ export async function createApp({ serverless = false } = {}) {
                           },
                           promoCode: {
                             type: "string",
-                            example: "BF50",
+                            example: "PROMO2026",
                             description: "Optional promo code for discount",
                           },
                           successUrl: {

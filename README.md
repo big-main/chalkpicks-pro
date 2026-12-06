@@ -30,7 +30,7 @@
 
 ## Overview
 
-ChalkPicks is a production SaaS platform that gives sports bettors a mathematical edge through multi-model AI analysis, real-time odds from 10+ sportsbooks, and professional-grade tools. The platform processes live market data 24/7 and generates picks with calculated edge scores, confidence ratings, and closing-line value tracking.
+ChalkPicks is a sports betting analytics platform combining odds comparison, probability and expected-value tools, AI-assisted analysis, pick tracking, and performance reporting. Data freshness and feature availability depend on the configured providers and their current service status. Confidence and edge scores are model outputs, not guarantees of results.
 
 **Live at:** [chalkpicks.pro](https://chalkpicks.pro)
 
@@ -51,11 +51,9 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 │  └── n8n webhook integration for automation                     │
 ├─────────────────────────────────────────────────────────────────┤
 │  AI Engine                                                      │
-│  ├── Grok-4 (xAI) — Strategy analysis + deep reasoning         │
-│  ├── Claude (Anthropic) — Pick analysis + qualitative insights  │
-│  ├── Gemini (Google) — Blog content + structured output         │
-│  ├── Ollama (local) — Free-tier volume processing               │
-│  └── OpenRouter — Fallback routing                              │
+│  ├── Provider adapters configured through environment          │
+│  ├── Optional hosted and local model integrations               │
+│  └── Model availability depends on valid provider credentials   │
 ├─────────────────────────────────────────────────────────────────┤
 │  Data Sources                                                   │
 │  ├── The Odds API — 10+ sportsbook lines (live)                 │
@@ -66,10 +64,10 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 ├─────────────────────────────────────────────────────────────────┤
 │  Infrastructure                                                 │
 │  ├── TiDB Cloud (MySQL-compatible, serverless)                  │
-│  ├── Manus Autoscale (production hosting)                       │
-│  ├── Cloud Computer (GCE) — Ollama, Quant Sidecar, PM2          │
-│  ├── S3 — File storage                                          │
-│  └── GitLab CI/CD + k3s + Lighthouse CI                         │
+│  ├── Vercel — production web and API deployment                 │
+│  ├── TiDB Cloud — MySQL-compatible database                     │
+│  ├── Railway — separate service/status integration              │
+│  └── Optional cloud-computer / quant sidecar integrations       │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -103,7 +101,7 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 
 ### Platform
 
-- Stripe subscriptions (Daily $9.99 / Monthly $29.99 / Yearly $199.99)
+- Stripe subscriptions (Basic $9.99/month, Pro $19.99/month, Elite $59.99/year)
 - Tier-gated access with paywall enforcement
 - Real-time WebSocket live scores and odds streaming
 - PWA with offline support and push notifications
@@ -122,10 +120,10 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 | Database | TiDB Cloud (MySQL-compatible serverless)                  |
 | Payments | Stripe (subscriptions, webhooks, promo codes)             |
 | AI       | Grok-4 (xAI), Claude (Anthropic), Gemini (Google), Ollama |
-| Auth     | Manus OAuth + bcrypt session cookies                      |
+| Auth     | Signed JWT session cookies + bcrypt                         |
 | Storage  | S3-compatible object storage                              |
-| CI/CD    | GitLab CI + Lighthouse CI + ESLint 9 + Husky              |
-| Infra    | Manus Autoscale + GCE Cloud Computer (PM2, nginx)         |
+| CI/CD    | GitHub + Vercel deployments; ESLint + Vitest                 |
+| Infra    | Vercel production + TiDB; optional Railway/worker services  |
 | Data     | The Odds API, ESPN, Kalshi, Open-Meteo, OddsHarvester     |
 
 ---
@@ -135,9 +133,9 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 | Plan        | Price   | Billing   | Access                          |
 | ----------- | ------- | --------- | ------------------------------- |
 | Free        | $0      | —         | Limited picks, blurred analysis |
-| Daily Pass  | $9.99   | Per day   | Full access for 24h             |
-| Monthly Pro | $29.99  | Per month | All tools + priority picks      |
-| Yearly Pro  | $199.99 | Per year  | Everything + 2 months free      |
+| Basic       | $9.99   | Per month | Essential premium picks and analysis |
+| Pro         | $19.99  | Per month | Premium tools, backtesting and analytics |
+| Elite       | $59.99  | Per year  | Elite features and advanced access |
 
 ---
 
@@ -194,7 +192,7 @@ scripts/           ← Sitemap gen, snapshots, IndexNow, seed
 
 ## Deployment
 
-**Production:** Manus Autoscale (serverless, auto-publish on checkpoint)
+**Production:** Vercel project `chalkpicks-pro-free` (GitHub `main` deploys to production)
 
 **Domains:**
 
@@ -202,7 +200,7 @@ scripts/           ← Sitemap gen, snapshots, IndexNow, seed
 - [www.chalkpicks.pro](https://www.chalkpicks.pro)
 - [bet.chalkpicks.pro](https://bet.chalkpicks.pro)
 
-**Cloud Computer Mirror:** GCE VM with nginx, PM2, Ollama, Quant Sidecar
+**Auxiliary services:** Railway integration and cloud-computer/quant sidecar are separate from the canonical Vercel web deployment. Verify their health before relying on them.
 
 ---
 

@@ -19,13 +19,16 @@ interface ConfidenceBarProps {
 }
 
 function getTooltipText(score: number): string {
-  if (score >= 90)
-    return `Elite confidence (${score}%) — Our model's strongest signal. Historical win rate on 90%+ picks exceeds 72%. High-conviction play.`;
-  if (score >= 80)
-    return `High confidence (${score}%) — Strong model agreement across multiple data sources. Recommended unit size: 2–3 units.`;
-  if (score >= 65)
-    return `Moderate confidence (${score}%) — Positive edge detected but with some uncertainty. Recommended unit size: 1–2 units.`;
-  return `Lower confidence (${score}%) — Marginal edge. Proceed with reduced stake or skip. Recommended unit size: 0.5–1 unit.`;
+  const band =
+    score >= 90
+      ? "Very strong"
+      : score >= 80
+        ? "Strong"
+        : score >= 65
+          ? "Moderate"
+          : "Lower";
+
+  return `${band} model signal (${score}/100). This is a model-generated confidence score, not a verified probability of winning or a guarantee. It does not determine stake size. Review the current odds, data freshness, and supporting analysis before making a decision.`;
 }
 
 /**
@@ -44,38 +47,41 @@ export default function ConfidenceBar({
   const [width, setWidth] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isElite = score >= 90;
+  const normalizedScore = Number.isFinite(score)
+    ? Math.min(100, Math.max(0, score))
+    : 0;
+  const isElite = normalizedScore >= 90;
 
   const color =
-    score >= 80
+    normalizedScore >= 80
       ? "var(--cp-green, #22c55e)"
-      : score >= 65
-      ? "var(--cp-gold, #f59e0b)"
-      : "var(--cp-red, #ef4444)";
+      : normalizedScore >= 65
+        ? "var(--cp-gold, #f59e0b)"
+        : "var(--cp-red, #ef4444)";
 
   const textColor =
-    score >= 80
+    normalizedScore >= 80
       ? "text-green-400"
-      : score >= 65
-      ? "text-amber-400"
-      : "text-red-400";
+      : normalizedScore >= 65
+        ? "text-amber-400"
+        : "text-red-400";
 
   const glowColor =
-    score >= 80
+    normalizedScore >= 80
       ? "rgba(34,197,94,0.45)"
-      : score >= 65
-      ? "rgba(245,158,11,0.45)"
-      : "rgba(239,68,68,0.45)";
+      : normalizedScore >= 65
+        ? "rgba(245,158,11,0.45)"
+        : "rgba(239,68,68,0.45)";
 
   useEffect(() => {
     setWidth(0);
     timerRef.current = setTimeout(() => {
-      setWidth(score);
+      setWidth(normalizedScore);
     }, delay);
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [score, delay]);
+  }, [normalizedScore, delay]);
 
   return (
     <div className={`space-y-1 ${className}`}>
@@ -92,11 +98,11 @@ export default function ConfidenceBar({
               side="top"
               className="max-w-xs text-xs leading-relaxed"
             >
-              {getTooltipText(score)}
+              {getTooltipText(normalizedScore)}
             </TooltipContent>
           </Tooltip>
           <span className={`font-bold ${textColor}`}>
-            {score}%
+            {normalizedScore}%
             {isElite && (
               <span className="ml-1 text-[10px] font-black tracking-wider text-green-400 animate-pulse">
                 ★ TOP PICK

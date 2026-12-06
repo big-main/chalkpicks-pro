@@ -9,9 +9,13 @@ describe("quant sidecar configuration", () => {
   it("supports an optional Railway service URL without a retired VM fallback", () => {
     const quant = source("server/routers/quant.ts");
     const backtest = source("server/routers/backtest.ts");
+    const env = source("server/_core/env.ts");
 
-    expect(quant).toContain("RAILWAY_QUANT_SERVICE_URL");
-    expect(backtest).toContain("RAILWAY_QUANT_SERVICE_URL");
+    expect(env).toContain("RAILWAY_QUANT_SERVICE_URL");
+    expect(env).toContain("QUANT_SIDECAR_URL");
+    expect(env).toContain("QUANT_SIDECAR_TOKEN");
+    expect(quant).toContain("ENV.quantSidecarToken");
+    expect(backtest).toContain("ENV.quantSidecarToken");
     expect(quant).not.toContain("35.237.81.82:8091");
     expect(backtest).not.toContain("35.237.81.82:8091");
   });
@@ -22,5 +26,11 @@ describe("quant sidecar configuration", () => {
       'throw new Error("Quant sidecar URL is not configured")'
     );
     expect(quant).toContain("online: false");
+  });
+
+  it("documents the token as an optional server-only environment value", () => {
+    const template = source(".env.example");
+    expect(template).toContain("QUANT_SIDECAR_TOKEN=");
+    expect(template).toContain("Authorization: Bearer");
   });
 });

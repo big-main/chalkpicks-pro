@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 import { getDb } from "../db";
 import { backtests, picks } from "../../drizzle/schema";
 import { eq, and, gte, lte, inArray, desc } from "drizzle-orm";
+import { ENV } from "../_core/env";
 
 export const backtestRouter = router({
   run: proProcedure
@@ -28,16 +29,17 @@ export const backtestRouter = router({
       // ── Quant sidecar for Kelly/quarter-Kelly strategies ──────────────────
       if (input.strategy === "kelly" || input.strategy === "quarter_kelly") {
         try {
-          const QUANT_URL = (
-            process.env.RAILWAY_QUANT_SERVICE_URL ||
-            process.env.QUANT_SIDECAR_URL ||
-            ""
-          ).replace(/\/$/, "");
+          const QUANT_URL = ENV.quantSidecarUrl;
           if (!QUANT_URL)
             throw new Error("Quant sidecar URL is not configured");
           const resp = await fetch(`${QUANT_URL}/backtest/run`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              ...(ENV.quantSidecarToken
+                ? { Authorization: `Bearer ${ENV.quantSidecarToken}` }
+                : {}),
+            },
             body: JSON.stringify({
               sport: input.sportKey ?? "nfl",
               strategy: input.strategy,

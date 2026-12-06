@@ -6,15 +6,12 @@ import {
 } from "../_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
+import { ENV } from "../_core/env";
 
 // Optional sidecar runtime. Railway can supply RAILWAY_QUANT_SERVICE_URL when
 // connected, while Manus remains the canonical website host. Never fall back
 // to the retired VM address: an unset URL should produce an honest offline UI.
-const QUANT_SIDECAR_URL = (
-  process.env.RAILWAY_QUANT_SERVICE_URL ||
-  process.env.QUANT_SIDECAR_URL ||
-  ""
-).replace(/\/$/, "");
+const QUANT_SIDECAR_URL = ENV.quantSidecarUrl;
 const QUANT_TIMEOUT_MS = 8_000;
 
 async function quantFetch<T>(path: string, options?: RequestInit): Promise<T> {
@@ -26,6 +23,9 @@ async function quantFetch<T>(path: string, options?: RequestInit): Promise<T> {
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...(ENV.quantSidecarToken
+        ? { Authorization: `Bearer ${ENV.quantSidecarToken}` }
+        : {}),
       ...(options?.headers ?? {}),
     },
     signal: AbortSignal.timeout(QUANT_TIMEOUT_MS),

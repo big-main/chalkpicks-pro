@@ -35,6 +35,13 @@ export const ENV = {
   n8nDripWebhookUrl: process.env.N8N_DRIP_WEBHOOK_URL ?? "",
   n8nPicksWebhookUrl: process.env.N8N_PICKS_WEBHOOK_URL ?? "",
   n8nWebhookSecret: process.env.N8N_WEBHOOK_SECRET ?? "",
+  // Optional quant sidecar — URL and token remain server-only.
+  quantSidecarUrl: (
+    process.env.RAILWAY_QUANT_SERVICE_URL ||
+    process.env.QUANT_SIDECAR_URL ||
+    ""
+  ).replace(/\/$/, ""),
+  quantSidecarToken: process.env.QUANT_SIDECAR_TOKEN ?? "",
   sharpApiKey: process.env.SHARPAPI_KEY ?? "",
   hasOddsApiKey: Boolean(
     process.env.SHARPAPI_KEY ||

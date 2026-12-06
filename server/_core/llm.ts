@@ -74,6 +74,10 @@ export type InvokeParams = {
   tool_choice?: ToolChoice;
   maxTokens?: number;
   max_tokens?: number;
+  maxCompletionTokens?: number;
+  max_completion_tokens?: number;
+  reasoning?: Record<string, unknown>;
+  thinking?: Record<string, unknown>;
   outputSchema?: OutputSchema;
   output_schema?: OutputSchema;
   responseFormat?: ResponseFormat;
@@ -386,6 +390,16 @@ async function resolveProvider(
   );
   const hasTools = !!(params.tools && params.tools.length > 0);
 
+  // ChalkPal explicitly uses the Manus built-in model. Do not let an optional
+  // external gateway silently replace that requested model.
+  if (params.model === "gpt-5-mini") {
+    return {
+      apiUrl: resolveApiUrl(),
+      apiKey: ENV.forgeApiKey,
+      model: params.model,
+    };
+  }
+
   // Optional production control plane. When configured, all invokeLLM calls
   // use the private gateway, including legacy explicit model requests. The
   // gateway owns provider fallback/routing; the website keeps auth, billing,
@@ -463,6 +477,12 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     output_schema,
     responseFormat,
     response_format,
+    maxTokens,
+    max_tokens,
+    maxCompletionTokens,
+    max_completion_tokens,
+    reasoning,
+    thinking,
   } = params;
 
   const { apiUrl, apiKey, model } = await resolveProvider(params);
@@ -485,9 +505,16 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.tool_choice = normalizedToolChoice;
   }
 
-  // Non-Ollama params (max_tokens for GPT-4o-mini and Forge)
+  // GPT reasoning models require max_completion_tokens. Older providers use
+  // max_tokens; keep that path for Gemini, LiteLLM and legacy integrations.
   if (!isOllama) {
-    payload.max_tokens = 16384;
+    const outputLimit =
+      maxCompletionTokens ?? max_completion_tokens ?? maxTokens ?? max_tokens;
+    const isGptModel = model.startsWith("gpt-");
+    payload[isGptModel ? "max_completion_tokens" : "max_tokens"] =
+      outputLimit ?? 16384;
+    if (reasoning) payload.reasoning = reasoning;
+    if (thinking) payload.thinking = thinking;
   }
 
   const normalizedResponseFormat = normalizeResponseFormat({

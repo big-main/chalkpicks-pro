@@ -10,13 +10,14 @@ interface ChatMsg {
 const GREETING: ChatMsg = {
   role: "assistant",
   content:
-    "Hey! I'm ChalkPal 👋 Ask me anything about ChalkPicks — how the +EV finder works, what CLV means, pricing, or where to find a tool.",
+    "I'm ChalkPal, the ChalkPicks analytics guide. Ask about +EV, CLV, odds, tools, or plans. I explain the data — I never place bets or promise results.",
 };
 
 const SUGGESTIONS = [
   "What is a +EV bet?",
-  "What plans do you offer?",
+  "Which tool compares sportsbook odds?",
   "Explain closing line value",
+  "What plans do you offer?",
 ];
 
 /**
@@ -60,7 +61,7 @@ export function AiChatWidget() {
 
   const send = (text: string) => {
     const content = text.trim();
-    if (!content || ask.isPending) return;
+    if (!content || content.length > 1000 || ask.isPending) return;
     const next: ChatMsg[] = [...messages, { role: "user", content }];
     setMessages(next);
     setInput("");
@@ -107,7 +108,12 @@ export function AiChatWidget() {
       >
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4" style={{ color: "#39ff14" }} />
-          <span className="font-semibold text-white text-sm">ChalkPal</span>
+          <div>
+            <span className="font-semibold text-white text-sm">ChalkPal</span>
+            <span className="block text-[10px] text-white/40">
+              Sports analytics assistant
+            </span>
+          </div>
           <span
             className="text-[10px] px-1.5 py-0.5 rounded-full"
             style={{ background: "rgba(57,255,20,0.12)", color: "#39ff14" }}
@@ -220,6 +226,7 @@ export function AiChatWidget() {
           onChange={e => setInput(e.target.value)}
           placeholder="Ask about tools, EV, pricing…"
           maxLength={1000}
+          aria-label="Ask ChalkPal a question"
           className="flex-1 bg-transparent text-sm text-white placeholder:text-white/35 outline-none px-3 py-2 rounded-xl"
           style={{
             background: "rgba(255,255,255,0.05)",
@@ -243,7 +250,8 @@ export function AiChatWidget() {
         className="px-3 pb-2 text-center text-[10px]"
         style={{ color: "rgba(255,255,255,0.3)" }}
       >
-        Analytics & education — not betting advice. 21+ · 1-800-GAMBLER
+        Built-in Manus AI · analytics & education, not betting advice · 21+ ·
+        1-800-GAMBLER
       </div>
     </div>
   );

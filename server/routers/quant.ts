@@ -7,11 +7,20 @@ import {
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 
-const QUANT_SIDECAR_URL =
-  process.env.QUANT_SIDECAR_URL || "http://35.237.81.82:8091";
+// Optional sidecar runtime. Railway can supply RAILWAY_QUANT_SERVICE_URL when
+// connected, while Manus remains the canonical website host. Never fall back
+// to the retired VM address: an unset URL should produce an honest offline UI.
+const QUANT_SIDECAR_URL = (
+  process.env.RAILWAY_QUANT_SERVICE_URL ||
+  process.env.QUANT_SIDECAR_URL ||
+  ""
+).replace(/\/$/, "");
 const QUANT_TIMEOUT_MS = 8_000;
 
 async function quantFetch<T>(path: string, options?: RequestInit): Promise<T> {
+  if (!QUANT_SIDECAR_URL) {
+    throw new Error("Quant sidecar URL is not configured");
+  }
   const url = `${QUANT_SIDECAR_URL}${path}`;
   const res = await fetch(url, {
     ...options,

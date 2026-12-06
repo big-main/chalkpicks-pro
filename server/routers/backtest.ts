@@ -28,8 +28,13 @@ export const backtestRouter = router({
       // ── Quant sidecar for Kelly/quarter-Kelly strategies ──────────────────
       if (input.strategy === "kelly" || input.strategy === "quarter_kelly") {
         try {
-          const QUANT_URL =
-            process.env.QUANT_SIDECAR_URL ?? "http://35.237.81.82:8091";
+          const QUANT_URL = (
+            process.env.RAILWAY_QUANT_SERVICE_URL ||
+            process.env.QUANT_SIDECAR_URL ||
+            ""
+          ).replace(/\/$/, "");
+          if (!QUANT_URL)
+            throw new Error("Quant sidecar URL is not configured");
           const resp = await fetch(`${QUANT_URL}/backtest/run`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },

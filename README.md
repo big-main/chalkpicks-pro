@@ -119,12 +119,12 @@ ChalkPicks is a sports betting analytics platform combining odds comparison, pro
 | Backend  | Node.js 22, tRPC 11, Express 4, Drizzle ORM               |
 | Database | TiDB Cloud (MySQL-compatible serverless)                  |
 | Payments | Stripe (subscriptions, webhooks, promo codes)             |
-| AI       | Grok-4 (xAI), Claude (Anthropic), Gemini (Google), Ollama |
+| AI       | Configurable model routing (LiteLLM, xAI, OpenRouter, Ollama) |
 | Auth     | Signed JWT session cookies + bcrypt                         |
 | Storage  | S3-compatible object storage                              |
 | CI/CD    | GitHub + Vercel deployments; ESLint + Vitest                 |
 | Infra    | Vercel production + TiDB; optional Railway/worker services  |
-| Data     | The Odds API, ESPN, Kalshi, Open-Meteo, OddsHarvester     |
+| Data     | Configured odds providers, ESPN, Kalshi, Open-Meteo            |
 
 ---
 
@@ -198,7 +198,6 @@ scripts/           ← Sitemap gen, snapshots, IndexNow, seed
 
 - [chalkpicks.pro](https://chalkpicks.pro)
 - [www.chalkpicks.pro](https://www.chalkpicks.pro)
-- [bet.chalkpicks.pro](https://bet.chalkpicks.pro)
 
 **Auxiliary services:** Railway integration and cloud-computer/quant sidecar are separate from the canonical Vercel web deployment. Verify their health before relying on them.
 

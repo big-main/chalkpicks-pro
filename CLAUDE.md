@@ -14,6 +14,7 @@ pnpm dev              # start dev server (tsx watch) on :3000, falls back to nex
 pnpm build            # vite build (client) + esbuild bundle (server) -> dist/
 pnpm start            # run production build (dist/index.js)
 pnpm check            # tsc --noEmit — run this after any non-trivial change
+pnpm lint             # eslint .
 pnpm test             # vitest run, all *.test.ts under server/
 pnpm format           # prettier --write .
 pnpm db:push          # drizzle-kit generate && drizzle-kit migrate
@@ -22,7 +23,7 @@ pnpm db:push          # drizzle-kit generate && drizzle-kit migrate
 Run a single test file: `pnpm vitest run server/kalshi.test.ts`
 Run tests matching a name: `pnpm vitest run -t "arbitrage"`
 
-There is no separate lint script; `pnpm check` (TypeScript, `strict: true`) and `pnpm format` (Prettier) are the two static gates. Vitest config only picks up `server/**/*.test.ts` — client code has no test runner configured.
+`pnpm check`, `pnpm lint`, and `pnpm test` are the primary static and automated checks. `pnpm format` writes formatting changes; do not run it repo-wide as a validation-only command. Vitest currently targets server tests; client behavior still needs browser/preview smoke testing.
 
 ## Architecture
 
@@ -51,7 +52,7 @@ There is no separate lint script; `pnpm check` (TypeScript, `strict: true`) and 
 ## Notes
 
 - `JWT_SECRET` is required at boot — the server throws immediately in `startServer()` if it's unset.
-- Session auth uses a signed JWT in a cookie (`server/_core/sdk.ts`, `jose` for signing), not a third-party auth provider, despite the README's "Manus OAuth" mention in places — check `sdk.ts` and `routers.ts`'s `auth` router for the actual current implementation before assuming OAuth is live.
+- Session auth uses a signed JWT in a cookie (`server/_core/sdk.ts`, `jose` for signing), not a third-party auth provider, the README must describe this implementation rather than legacy Manus OAuth — check `sdk.ts` and `routers.ts`'s `auth` router for the actual current implementation before assuming OAuth is live.
 - `pnpm.overrides` and `pnpm.patchedDependencies` in `package.json` pin `tailwindcss`'s nested `nanoid` and patch `wouter@3.7.1`, and the `overrides` also force security-patched versions of several transitive deps (`fast-xml-parser`, `tar`, `form-data`, `lodash`/`lodash-es`, express's `path-to-regexp`) — be aware these exist if you touch those deps.
-- **Deployment**: production is hosted on **Manus** (`chalkpicks.pro`), with a Manus-provided cloud computer attached for background/data workloads. Railway is also in active use — `server/routers/railway.ts` and `client/src/components/RailwayStatusWidget.tsx` talk to a real Railway project via `RAILWAY_API_TOKEN` — so Railway deploy checks on PRs are real signal, not noise to ignore.
+- **Deployment**: the canonical production site is `https://chalkpicks.pro`, deployed by the Vercel project `chalkpicks-pro-free` from GitHub `main`. The serverless entry is `server/_core/vercelHandler.ts`; `server/_core/index.ts` remains the Express application entry used for local/standalone builds. Railway is a separate connected service/status integration (`server/routers/railway.ts`, `RailwayStatusWidget.tsx`), not the canonical website host. Do not migrate DNS, webhooks, or production traffic to Railway without an explicit infrastructure decision. The auxiliary cloud-computer/quant sidecar is separate and its availability must be checked before use.
 - **AEO/SEO surface**: `client/public/robots.txt` explicitly allows the major AI crawlers (GPTBot, ClaudeBot, PerplexityBot, etc.); `client/public/llms.txt` is the AI-assistant index of key pages/definitions. Both `.txt` files (plus `sitemap*.xml`) are served via an explicit route list in `server/_core/index.ts` so the SPA catch-all can't intercept them — add new root SEO files to that `xmlFiles` array.

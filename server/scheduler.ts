@@ -318,6 +318,9 @@ export async function runDailyPicksJob() {
             pickDate: (pick as any).commenceTime
               ? new Date((pick as any).commenceTime).toISOString().slice(0, 10)
               : pick.pickDate,
+            gameStartAt: (pick as any).commenceTime
+              ? new Date((pick as any).commenceTime).toISOString()
+              : null,
             tier: pick.tier,
           }).catch(e => console.warn("[Scheduler] ledger lock failed:", e));
         }

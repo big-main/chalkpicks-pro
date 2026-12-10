@@ -73,23 +73,20 @@ export async function runClosingLineJob(): Promise<{ updated: number }> {
         });
         if (!event?.bookmakers?.length) continue;
 
-        const orderedBooks = marketSource
-          ? [...event.bookmakers].sort((left: any, right: any) => Number(String(right.title ?? right.key) === marketSource) - Number(String(left.title ?? left.key) === marketSource))
-          : event.bookmakers;
-        let closingOdds: number | null = null;
-        for (const book of orderedBooks) {
-          const market = book.markets?.find((candidate: any) => candidate.key === marketKey);
-          const outcome = market?.outcomes?.find((candidate: any) =>
-            normalizeTeam(candidate.name) === normalizeTeam(selection) &&
-            (marketPoint == null ? candidate.point == null : Number(candidate.point) === marketPoint)
-          );
-          const price = Number(outcome?.price);
-          if (outcome && Number.isFinite(price) && price !== 0) {
-            closingOdds = price;
-            break;
-          }
-        }
-        if (closingOdds === null) continue;
+        if (!marketSource) continue;
+        const sourceBook = event.bookmakers.find((book: any) => {
+          const title = normalizeTeam(book.title ?? book.key);
+          const target = normalizeTeam(marketSource);
+          return title === target || title.includes(target) || target.includes(title);
+        });
+        if (!sourceBook) continue;
+        const market = sourceBook.markets?.find((candidate: any) => candidate.key === marketKey);
+        const outcome = market?.outcomes?.find((candidate: any) =>
+          normalizeTeam(candidate.name) === normalizeTeam(selection) &&
+          (marketPoint == null ? candidate.point == null : Number(candidate.point) === marketPoint)
+        );
+        const closingOdds = Number(outcome?.price);
+        if (!outcome || !Number.isFinite(closingOdds) || closingOdds === 0) continue;
 
         const clv = estimateClvFromAmericanOdds(oddsAtLock, closingOdds);
         await db.execute(sql`

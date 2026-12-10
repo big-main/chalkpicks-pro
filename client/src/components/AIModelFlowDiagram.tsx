@@ -809,7 +809,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
   },
   {
     id: "profit",
-    label: "Profit",
+    label: "Performance Review",
     description:
       "Review settled results, ROI methodology, and CLV from recorded data. Past performance does not guarantee future results.",
     icon: "💎",
@@ -823,9 +823,10 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
         "Discipline and bankroll management",
       ],
       outputs: [
-        "Compounding returns",
-        "Growing bankroll",
-        "Verifiable track record",
+        "Settled performance summary",
+        "ROI methodology and sample size",
+        "CLV and source timestamps",
+        "Verifiable pick history",
       ],
       algorithm:
         "Performance metrics must be calculated from recorded ledger rows with disclosed sample size, date range, stake convention, and assumptions. No profit or outcome is guaranteed.",
@@ -846,5 +847,5 @@ export const PLATFORM_FLOW_EDGES: FlowEdge[] = [
   { from: "strategy", to: "backtest", label: "planned evaluation" },
   { from: "backtest", to: "track", label: "review outcomes" },
   { from: "alerts", to: "track", label: "bet placed" },
-  { from: "track", to: "profit", label: "compound" },
+  { from: "track", to: "profit", label: "review results" },
 ];

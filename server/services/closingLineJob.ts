@@ -1,88 +1,97 @@
 /**
- * Closing Line Job — fills pick_ledger.closingLine + clvValue after lock.
- *
- * Runs after games approach start / after settle. Uses live odds API when
- * available; falls back to the pick's own odds as a neutral CLV=0 close so
- * the skill series still has structure until true closes are wired.
+ * Closing Line Job — records CLV only when a comparable market quote is observed
+ * near the exact scheduled event start. Missing quotes are left null; no neutral
+ * or synthetic close is written.
  */
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { estimateClvFromAmericanOdds } from "../_core/clv-skill";
 import { fetchOdds } from "./dataService";
 
+function normalizeTeam(value: unknown): string {
+  return String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function parsePayload(value: unknown): Record<string, any> {
+  try {
+    return typeof value === "string" ? JSON.parse(value) : ((value as Record<string, any>) ?? {});
+  } catch {
+    return {};
+  }
+}
+
 export async function runClosingLineJob(): Promise<{ updated: number }> {
   const db = await getDb();
   if (!db) return { updated: 0 };
 
   let updated = 0;
+  const eventsBySport = new Map<string, Promise<any[]>>();
+  const getEvents = (sportKey: string) => {
+    if (!eventsBySport.has(sportKey)) eventsBySport.set(sportKey, fetchOdds(sportKey));
+    return eventsBySport.get(sportKey)!;
+  };
 
   try {
-    // Pending ledger rows that have a result or are past game start and still lack CLV
-    const rows = await db.execute(sql`
-      SELECT pl.id, pl.pickId, pl.sportKey, pl.homeTeam, pl.awayTeam,
-             pl.recommendation, pl.lineAtLock, p.odds AS pickOdds, p.pickType
-      FROM pick_ledger pl
-      JOIN picks p ON p.id = pl.pickId
-      WHERE pl.clvValue IS NULL
-        AND (
-          pl.result IN ('win', 'loss', 'push')
-          OR (pl.gameStartAt IS NOT NULL AND pl.gameStartAt <= NOW())
-        )
-      ORDER BY pl.id DESC
+    const raw = await db.execute(sql`
+      SELECT id, pickId, sportKey, homeTeam, awayTeam, recommendation,
+             gameStartAt, payloadJson
+      FROM pick_ledger
+      WHERE isPublic = 1
+        AND clvValue IS NULL
+        AND gameStartAt BETWEEN DATE_SUB(NOW(), INTERVAL 10 MINUTE)
+                            AND DATE_ADD(NOW(), INTERVAL 10 MINUTE)
+      ORDER BY gameStartAt ASC
       LIMIT 100
     `);
-
-    const list: any[] = Array.isArray((rows as any)[0])
-      ? (rows as any)[0]
-      : Array.isArray(rows)
-        ? (rows as any)
+    const rows = Array.isArray((raw as any)[0])
+      ? (raw as any)[0]
+      : Array.isArray(raw)
+        ? (raw as any)
         : [];
 
-    for (const row of list) {
+    for (const row of rows) {
       try {
-        const oddsAtLock =
-          row.lineAtLock !== null
-            ? Number(row.lineAtLock)
-            : row.pickOdds !== null
-              ? Number(row.pickOdds)
-              : null;
+        const payload = parsePayload(row.payloadJson);
+        const oddsAtLock = Number(payload.oddsAtLock);
+        const pickType = String(payload.pickType ?? "");
+        const selection = String(payload.marketSelection ?? "");
+        const marketPoint = payload.marketPoint == null ? null : Number(payload.marketPoint);
+        const marketSource = String(payload.marketSource ?? "");
+        const gameStartAt = new Date(row.gameStartAt).getTime();
+        if (!Number.isFinite(oddsAtLock) || oddsAtLock === 0 || !pickType || !selection || !Number.isFinite(gameStartAt)) continue;
 
+        const marketKey = pickType === "moneyline" ? "h2h" : pickType === "spread" ? "spreads" : pickType === "over_under" ? "totals" : null;
+        if (!marketKey) continue;
+
+        const events = await getEvents(String(row.sportKey));
+        const event = events.find(candidate => {
+          const homeMatches = normalizeTeam(candidate.homeTeam) === normalizeTeam(row.homeTeam);
+          const awayMatches = normalizeTeam(candidate.awayTeam) === normalizeTeam(row.awayTeam);
+          const swappedMatches = normalizeTeam(candidate.homeTeam) === normalizeTeam(row.awayTeam) && normalizeTeam(candidate.awayTeam) === normalizeTeam(row.homeTeam);
+          const startMatches = Math.abs(new Date(candidate.commenceTime).getTime() - gameStartAt) <= 10 * 60 * 1000;
+          return (homeMatches && awayMatches || swappedMatches) && startMatches;
+        });
+        if (!event?.bookmakers?.length) continue;
+
+        const orderedBooks = marketSource
+          ? [...event.bookmakers].sort((left: any, right: any) => Number(String(right.title ?? right.key) === marketSource) - Number(String(left.title ?? left.key) === marketSource))
+          : event.bookmakers;
         let closingOdds: number | null = null;
-
-        // Best-effort: scan current book odds for a matching event (post-close this may be empty)
-        if (row.sportKey && row.homeTeam) {
-          try {
-            const events = await fetchOdds(String(row.sportKey));
-            const event = events.find(
-              e =>
-                e.homeTeam
-                  ?.toLowerCase()
-                  .includes(
-                    String(row.homeTeam).toLowerCase().split(" ").pop() || "___"
-                  ) ||
-                String(row.homeTeam)
-                  .toLowerCase()
-                  .includes(e.homeTeam?.toLowerCase().split(" ").pop() || "___")
-            );
-            const book = event?.bookmakers?.[0];
-            const h2h = book?.markets?.find((m: any) => m.key === "h2h");
-            const outcome = h2h?.outcomes?.[0];
-            if (outcome && outcome.price !== null)
-              closingOdds = Number(outcome.price);
-          } catch {
-            /* ignore per-row odds failures */
+        for (const book of orderedBooks) {
+          const market = book.markets?.find((candidate: any) => candidate.key === marketKey);
+          const outcome = market?.outcomes?.find((candidate: any) =>
+            normalizeTeam(candidate.name) === normalizeTeam(selection) &&
+            (marketPoint == null ? candidate.point == null : Number(candidate.point) === marketPoint)
+          );
+          const price = Number(outcome?.price);
+          if (outcome && Number.isFinite(price) && price !== 0) {
+            closingOdds = price;
+            break;
           }
         }
-
-        // Neutral fallback: treat close == lock so skill doesn't invent edge
-        if (closingOdds === null && oddsAtLock !== null) {
-          closingOdds = oddsAtLock;
-        }
-
-        if (oddsAtLock === null || closingOdds === null) continue;
+        if (closingOdds === null) continue;
 
         const clv = estimateClvFromAmericanOdds(oddsAtLock, closingOdds);
-
         await db.execute(sql`
           UPDATE pick_ledger
           SET closingLine = ${closingOdds},
@@ -92,17 +101,13 @@ export async function runClosingLineJob(): Promise<{ updated: number }> {
         `);
         updated++;
       } catch (err) {
-        console.warn(
-          "[ClosingLine] row failed:",
-          row?.pickId,
-          (err as Error)?.message ?? err
-        );
+        console.warn("[ClosingLine] row failed:", row?.pickId, (err as Error)?.message ?? err);
       }
     }
   } catch (err) {
     console.warn("[ClosingLine] job failed:", (err as Error)?.message ?? err);
   }
 
-  console.warn(`[ClosingLine] updated ${updated} ledger rows`);
+  console.warn(`[ClosingLine] recorded ${updated} observed closing quotes`);
   return { updated };
 }

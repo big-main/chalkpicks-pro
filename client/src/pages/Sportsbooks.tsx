@@ -169,15 +169,7 @@ export default function Sportsbooks() {
                 (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
               }}
             >
-              {/* Rank badge */}
-              <div
-                className="absolute top-4 left-4 w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold"
-                style={{ background: `${book.color}20`, border: `1px solid ${book.color}40`, color: book.color }}
-              >
-                {idx + 1}
-              </div>
-
-              <div className="p-6 pl-14">
+              <div className="p-6">
                 <div className="flex flex-col md:flex-row md:items-center gap-4">
                   {/* Logo + name */}
                   <div className="flex items-center gap-4 md:w-48 flex-shrink-0">

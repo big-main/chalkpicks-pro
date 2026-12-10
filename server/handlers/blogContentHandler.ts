@@ -139,9 +139,7 @@ Requirements:
 6. Use ## H2 headings for each section
 7. Naturally include: "${sport} picks today", "${matchup} prediction", "betting odds", "+EV bet"
 8. Confident, analytical tone — not salesy
-9. Do NOT include gambling-risk disclaimers
-
-Return ONLY the markdown article body — no title, no frontmatter.`;
+9. Add an ## FAQ section with exactly 3 search-phrased **Q:** / **A:** pairs.\n10. Include contextual Markdown links to /clv-tracker, /line-movement, and /bet-calculator.\n11. Never invent odds movement, injury news, source citations, or statistics; use only supplied facts.\n12. Do not claim guaranteed outcomes or unverified historical performance.\n\nReturn ONLY the markdown article body — no title, no frontmatter.`;
 
   try {
     const response = await invokeLLM({

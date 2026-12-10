@@ -1,7 +1,7 @@
 import { getDb } from "./db";
 import { picks } from "../drizzle/schema";
 import { invokeLLM } from "./_core/llm";
-import { and, gte, lte } from "drizzle-orm";
+import { and, eq, gte, lte } from "drizzle-orm";
 import {
   sendDailyPicksToAllUsers,
   sendDailyDigestToAllUsers,
@@ -322,7 +322,15 @@ export async function runDailyPicksJob() {
               ? new Date((pick as any).commenceTime).toISOString()
               : null,
             tier: pick.tier,
-          }).catch(e => console.warn("[Scheduler] ledger lock failed:", e));
+          }).then(ledgerLock => {
+            if (!ledgerLock) {
+              return db.update(picks).set({ isActive: false }).where(eq(picks.id, pickId));
+            }
+            return undefined;
+          }).catch(e => {
+            console.warn("[Scheduler] ledger lock failed; deactivating unverified pick:", e);
+            return db.update(picks).set({ isActive: false }).where(eq(picks.id, pickId));
+          });
         }
 
         const edgeNum = parseFloat(pick.edgeScore);

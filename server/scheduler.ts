@@ -330,7 +330,8 @@ export async function runDailyPicksJob() {
             return undefined;
           }).catch(e => {
             console.warn("[Scheduler] ledger lock failed; deactivating unverified pick:", e);
-            return db.update(picks).set({ isActive: false }).where(eq(picks.id, pickId));
+            return db.update(picks).set({ isActive: false }).where(eq(picks.id, pickId))
+              .catch(disableError => console.warn("[Scheduler] failed to deactivate unverified pick:", disableError));
           });
         }
 

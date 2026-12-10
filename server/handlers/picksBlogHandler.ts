@@ -17,9 +17,10 @@ import { picks, blogPosts } from "../../drizzle/schema";
 import { and, eq, gte, isNull, notInArray } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
+import { pingIndexNow } from "../_core/indexnow";
+import { invalidateSitemapCache } from "../_core/sitemap";
+import { ensureResponsibleGamingDisclosure } from "../_core/contentCompliance";
 
-const INDEXNOW_KEY = "chalkpicks2026indexnow";
-const INDEXNOW_HOST = "chalkpicks.live";
 
 const SPORT_LABELS: Record<string, string> = {
   americanfootball_nfl: "NFL",
@@ -42,27 +43,6 @@ function slugify(text: string): string {
     .slice(0, 80);
 }
 
-async function pingIndexNow(urls: string[]): Promise<void> {
-  try {
-    await fetch(
-      `https://api.indexnow.org/indexnow?url=${encodeURIComponent(urls[0])}&key=${INDEXNOW_KEY}`,
-      { method: "GET" }
-    );
-    if (urls.length > 1) {
-      await fetch("https://api.indexnow.org/indexnow", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          host: INDEXNOW_HOST,
-          key: INDEXNOW_KEY,
-          urlList: urls,
-        }),
-      });
-    }
-  } catch (e) {
-    console.warn("[PicksBlog] IndexNow ping failed:", e);
-  }
-}
 
 async function generatePickArticle(pick: {
   sportKey: string;
@@ -238,7 +218,7 @@ export async function picksBlogHandler(req: Request, res: Response) {
         title: article.title,
         slug: article.slug,
         excerpt: article.excerpt,
-        content: article.content,
+        content: ensureResponsibleGamingDisclosure(article.content),
         seoDescription: article.seoDescription,
         tags: article.tags,
         source: "ai-generated",
@@ -246,7 +226,8 @@ export async function picksBlogHandler(req: Request, res: Response) {
         publishedAt: new Date(),
       });
 
-      newUrls.push(`https://${INDEXNOW_HOST}/blog/${article.slug}`);
+      newUrls.push("/blog/" + article.slug);
+      invalidateSitemapCache();
       existingSlugSet.add(article.slug);
       generated++;
 
@@ -256,7 +237,7 @@ export async function picksBlogHandler(req: Request, res: Response) {
 
     // Ping IndexNow for all new URLs
     if (newUrls.length > 0) {
-      await pingIndexNow(newUrls);
+      pingIndexNow(newUrls);
       console.warn(`[PicksBlog] Pinged IndexNow for ${newUrls.length} URLs`);
     }
 

@@ -278,7 +278,7 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
       }
       const ledgerPickId = await afterPickCreated(inserted, {
         sportKey: input.sportKey, homeTeam, awayTeam, recommendation: parsed.recommendation,
-        pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, pickDate,
+        pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, edgeScore, pickDate,
         gameStartAt, tier: "premium",
       });
       if (ledgerPickId === null) {

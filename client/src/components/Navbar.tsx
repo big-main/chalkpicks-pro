@@ -82,7 +82,11 @@ function LlmStatusBadge() {
       title: "Gemini Flash (Forge)",
     },
   };
-  const cfg = providerConfig[data.provider] ?? providerConfig.gemini;
+  const cfg = providerConfig[data.provider] ?? {
+    label: String(data.provider || "Unknown").replace(/[-_]/g, " "),
+    color: "#94a3b8",
+    title: `AI provider status reported as ${String(data.provider || "unknown")}`,
+  };
   return (
     <div
       className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase"

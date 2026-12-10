@@ -10,7 +10,7 @@ export type PickDedupeInput = {
 };
 
 function normalize(value: string): string {
-  return value.normalize("NFKC").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+  return value.normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
 }
 
 /** Stable identity for a published selection, independent of odds/book source. */

@@ -406,25 +406,34 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
       const limit = input?.limit ?? 10;
       const db = await getDb();
       if (!db) return { picks: [] };
-      const recent = await db
-        .select({
-          id: picks.id,
-          sportKey: picks.sportKey,
-          pickType: picks.pickType,
-          homeTeam: picks.homeTeam,
-          awayTeam: picks.awayTeam,
-          recommendation: picks.recommendation,
-          odds: picks.odds,
-          confidenceScore: picks.confidenceScore,
-          edgeScore: picks.edgeScore,
-          result: picks.result,
-          tier: picks.tier,
-          createdAt: picks.createdAt,
-        })
-        .from(picks)
-        .where(and(eq(picks.isActive, true), sql`${picks.result} != 'pending'`))
-        .orderBy(desc(picks.createdAt))
-        .limit(limit);
+      const raw = await db.execute(sql`
+        SELECT pickId, sportKey, homeTeam, awayTeam, recommendation, result,
+               lockedAt, gradedAt, contentHash,
+               JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.pickType')) AS pickType,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.oddsAtLock')) AS SIGNED) AS odds,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.confidenceScore')) AS SIGNED) AS confidenceScore,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.edgeScore')) AS DECIMAL(10,2)) AS edgeScore
+        FROM pick_ledger
+        WHERE isPublic = 1 AND result IN ('win', 'loss', 'push', 'void')
+        ORDER BY COALESCE(gradedAt, lockedAt) DESC
+        LIMIT ${limit}
+      `);
+      const resultSet = (raw as any)[0] ?? raw;
+      const recent = (Array.isArray(resultSet) ? resultSet : []).map((row: any) => ({
+        id: Number(row.pickId),
+        sportKey: String(row.sportKey ?? "unknown"),
+        pickType: String(row.pickType ?? "unknown"),
+        homeTeam: row.homeTeam ?? null,
+        awayTeam: row.awayTeam ?? null,
+        recommendation: String(row.recommendation ?? ""),
+        odds: row.odds == null ? null : Number(row.odds),
+        confidenceScore: row.confidenceScore == null ? null : Number(row.confidenceScore),
+        edgeScore: row.edgeScore == null ? null : Number(row.edgeScore),
+        result: String(row.result),
+        tier: "public",
+        createdAt: row.lockedAt,
+        contentHash: row.contentHash,
+      }));
       return { picks: recent };
     }),
 

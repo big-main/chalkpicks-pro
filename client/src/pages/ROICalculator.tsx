@@ -57,8 +57,6 @@ export default function ROICalculator() {
     ]
   );
 
-  const profitIsPositive = (metrics?.currentBankroll ?? 0) >= numberFromInput(startingBankroll);
-
   return (
     <div className="min-h-screen bg-background">
       <PageMeta pathname="/tools/roi-calculator" />

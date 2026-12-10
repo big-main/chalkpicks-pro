@@ -235,7 +235,7 @@ export const blogRouter = router({
         complexity: "high", // Force Forge (Gemini) — long-form articles too slow for Ollama on CPU
         messages: [
           { role: "system", content: "You are a professional sports betting analyst. Write detailed, SEO-optimized betting analysis articles in markdown format." },
-          { role: "user", content: `Write a 650-750 word SEO article about: ${matchup} | ${pick.sportKey} | ${pick.pickType} | Rec: ${pick.recommendation} | Confidence: ${pick.confidenceScore}% | Odds: ${oddsStr} | Date: ${pick.pickDate}. Use ## H2 headings. Include sections: Why We Like This Pick, Key Factors, Betting Strategy. Return ONLY markdown body.` },
+          { role: "user", content: `Write a 650-750 word SEO article about: ${matchup} | ${pick.sportKey} | ${pick.pickType} | Rec: ${pick.recommendation} | Confidence: ${pick.confidenceScore}% | Odds: ${oddsStr} | Date: ${pick.pickDate}. Use ## H2 headings. Include sections: Why We Like This Pick, Key Factors, Betting Strategy, and an FAQ with 3 search-phrased **Q:** / **A:** pairs. Include contextual Markdown links to /clv-tracker, /line-movement, and /bet-calculator. Never invent line movement, injury news, sources, or statistics; use only supplied facts. Do not claim guaranteed outcomes or unverified historical performance. Return ONLY markdown body.` },
         ],
       });
 

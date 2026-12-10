@@ -167,14 +167,14 @@ const CURATED_PAGES: CuratedPage[] = [
     path: "/clv-tracker",
     title: "Closing Line Value (CLV) Tracker — ChalkPicks",
     description:
-      "Track your closing line value to measure betting sharpness. CLV is the #1 predictor of long-term profitability in sports betting.",
+      "Compare recorded entry prices with closing market prices. CLV is one process metric, not a guarantee; accurate timestamps and comparable markets matter.",
     breadcrumb: [{ name: "CLV Tracker", path: "/clv-tracker" }],
   },
   {
     path: "/line-movement",
     title: "Line Movement Tracker & Steam Moves — ChalkPicks",
     description:
-      "Track real-time line movement, steam moves, and reverse line movement (RLM) across all major sportsbooks. Follow the sharp money.",
+      "Review supported price movement, possible steam signals, and reverse line movement (RLM). Coverage and freshness vary by sport, market, and provider; movement alone does not prove sharp action.",
     breadcrumb: [{ name: "Line Movement", path: "/line-movement" }],
   },
   {

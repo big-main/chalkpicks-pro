@@ -409,7 +409,7 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
       algorithm:
         "Shin's model assumes a fraction z of bettors are insiders. We solve the cubic equation iteratively (bisection method, 50 iterations) to find z, then derive true probabilities that sum to 1.0. Superior to multiplicative/additive devig for favorites.",
       keyMetrics: [
-        "Convergence in <50 iterations",
+        "Iterative numerical convergence with safeguards",
         "Handles 2-way and 3-way markets",
         "z typically ranges 0.02–0.08 in liquid markets",
       ],
@@ -626,7 +626,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
       algorithm:
         "Secure OAuth 2.0 authentication with bcrypt password hashing. Free tier unlocks odds comparison, community picks, and basic tools. No credit card required.",
       keyMetrics: [
-        "Account creation in <10 seconds",
+        "Email/password sign-up and supported OAuth options",
         "Free tier includes 3 daily picks",
         "Upgrade anytime from dashboard",
       ],
@@ -652,7 +652,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
       algorithm:
         "Real-time aggregation of all user activity. Cumulative P&L chart, win/loss breakdown by sport, Monte Carlo simulation of future outcomes, and personalized pick recommendations based on betting history.",
       keyMetrics: [
-        "Updates every 60 seconds",
+        "Refresh cadence varies by provider and service",
         "Tracks unlimited bets",
         "CSV/PDF export available",
       ],

@@ -1242,7 +1242,10 @@ export default function Picks() {
 
   // Client-side filtering and sorting
   const filteredAndSortedPicks = useMemo(
-    () => dedupePickBoardRows(filterAndSortPickBoard(picksData?.picks ?? [], filters)),
+    () =>
+      dedupePickBoardRows(
+        filterAndSortPickBoard(picksData?.picks ?? [], filters)
+      ),
     [picksData?.picks, filters]
   );
 

@@ -593,9 +593,7 @@ export default function BetCalculator() {
             Want AI to find the +EV bets for you?
           </h2>
           <p className="text-gray-400 mb-6">
-            ChalkPicks scans 15+ sportsbooks in real time to surface the
-            highest-edge picks with confidence scores, edge analysis, and line
-            movement alerts.
+            ChalkPicks compares current prices from supported sportsbook feeds when matching markets are available, with edge context and source timestamps.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link href="/pricing">

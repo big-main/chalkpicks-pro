@@ -453,7 +453,7 @@ export default function Performance() {
                       "Matchup",
                       "Pick",
                       "Odds",
-                      "Confidence",
+                      "Model score",
                       "Result",
                     ].map(h => (
                       <th

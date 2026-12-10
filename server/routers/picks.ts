@@ -268,7 +268,7 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
           aiAnalysis: parsed.aiAnalysis,
           keyFactors: [...(parsed.keyFactors ?? []), `Market snapshot updated ${dataUpdatedAt.toISOString()}`, `Event starts ${gameStartAt.toISOString()}`, `No-vig market probability ${(selectedNoVig * 100).toFixed(2)}%`],
           result: "pending",
-          isActive: true,
+          isActive: false,
           isFeatured: confidenceScore >= 80,
         });
       } catch (error) {
@@ -288,6 +288,7 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         await db.update(picks).set({ isActive: false }).where(eq(picks.id, Number((inserted as any).insertId)));
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The pick could not be locked to the public pre-game ledger, so it was not published." });
       }
+      await db.update(picks).set({ isActive: true }).where(eq(picks.id, Number((inserted as any).insertId)));
       const n8nPicksUrl = process.env.N8N_PICKS_WEBHOOK_URL;
       if (n8nPicksUrl) {
         fetch(n8nPicksUrl, {

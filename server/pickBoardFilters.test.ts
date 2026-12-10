@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_FILTERS,
+  DEFAULT_FILTERS,\n  dedupePickBoardRows,
   americanOddsToDecimal,
   filterAndSortPickBoard,
   getPickBoardDateRange,
@@ -34,6 +34,29 @@ const pick = (id: number, overrides: Partial<PickBoardPick> = {}) => ({
 const ids = (picks: ReturnType<typeof pick>[]) => picks.map(p => p.id);
 
 // Fixtures test filtering only; none are injected into the live board.
+describe("pick board display deduplication", () => {
+  it("collapses duplicate book rows for the same fully identified selection", () => {
+    const rows = [
+      pick(1, { bookmakerName: "DraftKings" }),
+      pick(2, { bookmakerName: "FanDuel", recommendation: "  Lakers   ML " }),
+    ];
+    expect(ids(dedupePickBoardRows(rows))).toEqual([1]);
+  });
+
+  it("preserves different selections, prop lines, events, and incomplete identities", () => {
+    const rows = [
+      pick(1, { recommendation: "Lakers ML" }),
+      pick(2, { recommendation: "Celtics ML" }),
+      pick(3, { pickType: "player_prop", recommendation: "Player A Over 20.5 Points" }),
+      pick(4, { pickType: "player_prop", recommendation: "Player A Over 21.5 Points" }),
+      pick(5, { homeTeam: null }),
+      pick(6, { homeTeam: null }),
+      pick(7, { gameTime: new Date(2026, 10, 14, 20) }),
+    ];
+    expect(ids(dedupePickBoardRows(rows))).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+});
+
 describe("pick board local-calendar ranges", () => {
   it.each([
     ["today", "2026-11-13", "2026-11-13"],

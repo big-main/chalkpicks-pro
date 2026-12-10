@@ -353,8 +353,8 @@ export default function EVCalculator() {
                       className={`text-xs ${result.isPositiveEV ? "text-green-300" : "text-red-300"}`}
                     >
                       {result.isPositiveEV
-                        ? `This is a +EV bet. Over time, you'd expect to profit $${result.ev.toFixed(2)} per bet at this stake. The market is offering better odds than the true probability suggests.`
-                        : `This is a -EV bet. The implied probability from the odds is higher than your estimated true probability. Consider passing on this bet.`}
+                        ? `Under the probability estimate you entered, this price has modeled positive expected value of ${result.ev.toFixed(2)} per bet at this stake. This is conditional on the estimate being well calibrated and the displayed odds remaining available.`
+                        : `Under the probability estimate you entered, this price does not show positive expected value. The conclusion can change if the estimated probability or available price changes.`}
                     </span>
                   </div>
                 </div>

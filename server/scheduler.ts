@@ -240,8 +240,7 @@ export async function runDailyPicksJob() {
   const hasOddsKey = Boolean(
     process.env.ODDS_API_IO_KEY || process.env.ODDS_API_KEY
   );
-  const isProd = process.env.NODE_ENV === "production";
-
+  
   let slate: SlateEntry[];
   if (hasOddsKey) {
     slate = await buildDailySlate();

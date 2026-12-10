@@ -45,6 +45,17 @@ describe("ChalkPicks .live canonical domain", () => {
     );
     expect(next).not.toHaveBeenCalled();
   });
+  it.each(["chalkpicks.pro", "www.chalkpicks.pro"])(
+    "permanently redirects retired host %s to the .live apex",
+    host => {
+      const { redirect, next } = request(host, "/picks?league=nfl");
+      expect(redirect).toHaveBeenCalledWith(
+        308,
+        "https://chalkpicks.live/picks?league=nfl"
+      );
+      expect(next).not.toHaveBeenCalled();
+    }
+  );
   it("leaves Manus preview and hosting subdomains alone", () => {
     const { redirect, next } = request("chalkpicks-xui7hd5r.manus.space");
     expect(redirect).not.toHaveBeenCalled();

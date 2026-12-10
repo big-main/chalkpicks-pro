@@ -452,8 +452,7 @@ export default function Pricing() {
           </h1>
           <p className="mt-4 text-lg max-w-xl mx-auto text-white/45">
             Join {siteStats ? siteStats.totalMembers.toLocaleString() : "other"}{" "}
-            sharp bettors using AI-powered analytics, real-time odds, and
-            professional tools to beat the books.
+            sports fans and market researchers using AI-assisted analytics, supported odds data, and professional tools to compare markets.
           </p>
           {/* Live social proof pills */}
           <div className="flex flex-wrap items-center justify-center gap-3 mt-5">

@@ -100,7 +100,7 @@ This document contains the n8n workflow JSON template and content calendar for C
 | Fri | 6AM  | All       | Picks Preview | "Independence Day Special: 5 Hot Picks for July 4th Weekend" |
 | Fri | 9PM  | Instagram | Story         | Results recap with win/loss badges                           |
 | Sat | 6AM  | All       | Picks Preview | Weekend slate preview                                        |
-| Sat | 4PM  | Twitter   | Thread        | "How our AI model analyzes 18+ sportsbooks"                  |
+| Sat | 4PM  | Twitter   | Thread        | "How our AI model analyzes 10+ sportsbooks where current provider coverage is available"                  |
 | Sun | 6AM  | All       | Picks Preview | Sunday NFL/NBA picks                                         |
 | Sun | 9PM  | All       | Results       | Weekend recap + ROI summary                                  |
 | Mon | 6AM  | All       | Educational   | "What is Expected Value in Sports Betting?"                  |
@@ -112,7 +112,7 @@ This document contains the n8n workflow JSON template and content calendar for C
 | Mon | 6AM  | All      | Picks Preview | Monday slate                                                          |
 | Tue | 11AM | Twitter  | Engagement    | Poll: "Which sport has the most predictable outcomes?"                |
 | Wed | 6AM  | All      | Educational   | "Bankroll Management 101: The Kelly Criterion"                        |
-| Thu | 4PM  | Reddit   | Value Post    | "I built an AI that analyzes 18+ sportsbooks - here's what I learned" |
+| Thu | 4PM  | Reddit   | Value Post    | "I built an AI that analyzes 10+ sportsbooks where current provider coverage is available - here's what I learned" |
 | Fri | 6AM  | All      | Picks Preview | Weekend preview                                                       |
 | Sat | 6AM  | All      | Picks Preview | Saturday slate                                                        |
 | Sun | 9PM  | All      | Results       | Weekly performance recap                                              |

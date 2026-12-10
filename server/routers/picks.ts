@@ -5,7 +5,7 @@ import { sendEVAlert } from "../pushSender";
 import { z } from "zod/v4";
 import { getDb } from "../db";
 import { picks } from "../../drizzle/schema";
-import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
+import { eq, desc, and, gte, lte, or, sql } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { afterPickCreated } from "../_core/after-pick-created";
 import { buildPickDedupeKey } from "../_core/pick-dedupe";
@@ -150,18 +150,61 @@ export const picksRouter = router({
       })
     )
     .mutation(async ({ input }) => {
-      const sport = SPORTS_LIST.find(s => s.key === input.sportKey);
-      const today = new Date().toISOString().split("T")[0];
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Market data is unavailable." });
+      const teams = input.matchup.split(/\\s+vs\\.?\\s+/i).map(team => team.trim()).filter(Boolean);
+      if (teams.length !== 2) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a matchup as Team A vs Team B." });
+      const now = new Date();
+      const matchingGames = await db.select().from(organizerGames).where(and(
+        eq(organizerGames.sportKey, input.sportKey),
+        gte(organizerGames.gameTime, now),
+        or(
+          and(eq(organizerGames.homeTeamName, teams[0]), eq(organizerGames.awayTeamName, teams[1])),
+          and(eq(organizerGames.homeTeamName, teams[1]), eq(organizerGames.awayTeamName, teams[0]))
+        )
+      )).limit(10);
+      const game = matchingGames.sort((left, right) => new Date(left.gameTime).getTime() - new Date(right.gameTime).getTime())
+        .find(candidate => candidate.homeMoneyline != null && candidate.awayMoneyline != null);
+      if (!game) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "No upcoming matchup with a complete moneyline snapshot was found. No pick was published." });
+      const gameStartAt = new Date(game.gameTime);
+      const dataUpdatedAt = new Date(game.updatedAt);
+      if (Number.isNaN(gameStartAt.getTime()) || gameStartAt.getTime() <= Date.now()) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The event has already started or has an invalid start time." });
+      }
+      if (Number.isNaN(dataUpdatedAt.getTime()) || Date.now() - dataUpdatedAt.getTime() > 30 * 60 * 1000) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The available market snapshot is older than 30 minutes. Refresh data before generating a pick." });
+      }
+      const homeOdds = Number(game.homeMoneyline);
+      const awayOdds = Number(game.awayMoneyline);
+      if (!Number.isFinite(homeOdds) || !Number.isFinite(awayOdds) || homeOdds === 0 || awayOdds === 0) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The current moneyline snapshot is incomplete or invalid." });
+      }
+      const impliedProbability = (americanOdds: number) => americanOdds < 0
+        ? Math.abs(americanOdds) / (Math.abs(americanOdds) + 100)
+        : 100 / (americanOdds + 100);
+      const homeRawImplied = impliedProbability(homeOdds);
+      const awayRawImplied = impliedProbability(awayOdds);
+      const noVigHome = homeRawImplied / (homeRawImplied + awayRawImplied);
+      const noVigAway = awayRawImplied / (homeRawImplied + awayRawImplied);
+      const sport = SPORTS_LIST.find(item => item.key === input.sportKey);
+      const prompt = `Analyze only the current, supplied moneyline market. Do not invent or alter prices, event details, injuries, or statistics.
 
-      const prompt = `You are an expert sports betting analyst with 20+ years of experience. Analyze the following ${sport?.name ?? input.sportKey} matchup and provide a detailed betting recommendation.\n\nMatchup: ${input.matchup}\nDate: ${today}\nAdditional Context: ${input.context ?? "None provided"}\n\nProvide your analysis in the following JSON format:\n{\n  "recommendation": "specific bet recommendation (e.g., 'Chiefs -7.5', 'Over 224.5', 'Lakers ML')",\n  "pickType": "moneyline|spread|over_under|player_prop",\n  "odds": -110,\n  "confidenceScore": 75,\n  "edgeScore": 3.5,\n  "aiAnalysis": "detailed 2-3 sentence analysis explaining the reasoning",\n  "keyFactors": ["factor 1", "factor 2", "factor 3", "factor 4"]\n}\n\nBe specific, data-driven, and concise. Confidence score should be 60-95 based on signal strength. Edge score represents the % edge over the market (1-10).`;
+Sport: ${sport?.name ?? input.sportKey}
+Matchup: ${game.awayTeamName} vs ${game.homeTeamName}
+Event start (UTC): ${gameStartAt.toISOString()}
+Market snapshot updated (UTC): ${dataUpdatedAt.toISOString()}
+Home moneyline: ${homeOdds}
+Away moneyline: ${awayOdds}
+Home no-vig market probability: ${(noVigHome * 100).toFixed(2)}%
+Away no-vig market probability: ${(noVigAway * 100).toFixed(2)}%
+Additional context supplied by the user: ${input.context ?? "None"}
 
+Choose exactly one side only if you can explain a plausible probability difference. Return the exact team name followed by 'Moneyline' as recommendation. Return modelProbability as a decimal from 0 to 1. This is an estimate, not a guarantee. Do not return odds or an edge score; the application calculates both from the supplied market snapshot.
+
+Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyFactors must not introduce unsupported facts.`;
       const response = await invokeLLM({
         messages: [
-          {
-            role: "system",
-            content:
-              "You are a professional sports betting analyst. Always respond with valid JSON only.",
-          },
+          { role: "system", content: "You are a sports-market analysis assistant. Use only the supplied market data and clearly label uncertainty. Return valid JSON only." },
           { role: "user", content: prompt },
         ],
         response_format: {
@@ -173,329 +216,196 @@ export const picksRouter = router({
               type: "object",
               properties: {
                 recommendation: { type: "string" },
-                pickType: {
-                  type: "string",
-                  enum: ["moneyline", "spread", "over_under", "player_prop"],
-                },
-                odds: { type: "number" },
-                confidenceScore: { type: "number" },
-                edgeScore: { type: "number" },
+                modelProbability: { type: "number" },
                 aiAnalysis: { type: "string" },
                 keyFactors: { type: "array", items: { type: "string" } },
               },
-              required: [
-                "recommendation",
-                "pickType",
-                "odds",
-                "confidenceScore",
-                "edgeScore",
-                "aiAnalysis",
-                "keyFactors",
-              ],
+              required: ["recommendation", "modelProbability", "aiAnalysis", "keyFactors"],
               additionalProperties: false,
             },
           },
         },
       });
-
       const rawContent = response.choices[0]?.message?.content;
       const content = typeof rawContent === "string" ? rawContent : null;
-      if (!content)
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "AI generation failed",
-        });
-
-      let parsed: any;
+      if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI generation failed." });
+      let parsed: { recommendation: string; modelProbability: number; aiAnalysis: string; keyFactors: string[] };
+      try { parsed = JSON.parse(content); }
+      catch { throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI response parsing failed." }); }
+      const selected = parsed.recommendation.trim().toLowerCase();
+      const selectsHome = selected.includes(String(game.homeTeamName).toLowerCase());
+      const selectsAway = selected.includes(String(game.awayTeamName).toLowerCase());
+      if (selectsHome === selectsAway) throw new TRPCError({ code: "BAD_REQUEST", message: "The model did not select exactly one team from the supplied market." });
+      const chosenOdds = selectsHome ? homeOdds : awayOdds;
+      const selectedNoVig = selectsHome ? noVigHome : noVigAway;
+      const modelProbability = Number(parsed.modelProbability);
+      if (!Number.isFinite(modelProbability) || modelProbability <= 0 || modelProbability >= 1) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "The model returned an invalid probability estimate." });
+      }
+      const confidenceScore = Math.round(modelProbability * 100);
+      const probabilityEdge = modelProbability - selectedNoVig;
+      const profitPerUnit = chosenOdds > 0 ? chosenOdds / 100 : 100 / Math.abs(chosenOdds);
+      const edgeScore = Math.round((modelProbability * profitPerUnit - (1 - modelProbability)) * 10000) / 100;
+      if (probabilityEdge <= 0 || edgeScore <= 0) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The model did not identify positive expected value against the current market price. No pick was published." });
+      const pickDate = gameStartAt.toISOString().slice(0, 10);
+      const homeTeam = String(game.homeTeamName);
+      const awayTeam = String(game.awayTeamName);
+      let inserted: any;
       try {
-        parsed = JSON.parse(content);
-      } catch {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "AI response parsing failed — invalid JSON returned",
-        });
-      }
-      const [homeTeam, awayTeam] = input.matchup
-        .split(" vs ")
-        .map(s => s.trim());
-
-      const db = await getDb();
-      if (db) {
-        let inserted: any;
-        try {
-          [inserted] = await db.insert(picks).values({
+        [inserted] = await db.insert(picks).values({
+          gameId: game.id,
           sportKey: input.sportKey,
-          pickDate: today,
-          pickType: parsed.pickType,
+          pickDate,
+          pickType: "moneyline",
           tier: "premium",
-          homeTeam: homeTeam ?? input.matchup,
-          awayTeam: awayTeam ?? "",
+          homeTeam,
+          awayTeam,
           recommendation: parsed.recommendation,
-          dedupeKey: buildPickDedupeKey({
-            sportKey: input.sportKey,
-            pickDate: today,
-            homeTeam: homeTeam ?? input.matchup,
-            awayTeam: awayTeam ?? "",
-            pickType: parsed.pickType,
-            recommendation: parsed.recommendation,
-          }),
-          odds: Math.round(parsed.odds),
-          confidenceScore: Math.min(
-            95,
-            Math.max(50, Math.round(parsed.confidenceScore))
-          ),
-          edgeScore: String(Math.min(10, Math.max(0, parsed.edgeScore))),
+          dedupeKey: buildPickDedupeKey({ sportKey: input.sportKey, pickDate, homeTeam, awayTeam, pickType: "moneyline", recommendation: parsed.recommendation }),
+          odds: Math.round(chosenOdds),
+          confidenceScore,
+          edgeScore: String(edgeScore),
           aiAnalysis: parsed.aiAnalysis,
-          keyFactors: parsed.keyFactors,
+          keyFactors: [...(parsed.keyFactors ?? []), `Market snapshot updated ${dataUpdatedAt.toISOString()}`, `Event starts ${gameStartAt.toISOString()}`, `No-vig market probability ${(selectedNoVig * 100).toFixed(2)}%`],
           result: "pending",
-          isActive: true,
-          isFeatured: parsed.confidenceScore >= 80,
-          });
-        } catch (error) {
-          const dbError = error as { code?: string; errno?: number };
-          if (dbError.code === "ER_DUP_ENTRY" || dbError.errno === 1062) {
-            throw new TRPCError({
-              code: "CONFLICT",
-              message: "This exact pick has already been published.",
-            });
-          }
-          throw error;
-        }
-
-        // Immutable Pick Ledger lock (parity with scheduler publish path)
-        await afterPickCreated(inserted, {
-          sportKey: input.sportKey,
-          homeTeam: homeTeam ?? input.matchup,
-          awayTeam: awayTeam ?? "",
-          recommendation: parsed.recommendation,
-          pickType: parsed.pickType,
-          odds: Math.round(parsed.odds),
-          confidenceScore: Math.min(
-            95,
-            Math.max(50, Math.round(parsed.confidenceScore))
-          ),
-          pickDate: today,
-          tier: "premium",
+          isActive: false,
+          isFeatured: confidenceScore >= 80,
         });
-
-        const n8nPicksUrl = process.env.N8N_PICKS_WEBHOOK_URL;
-        if (n8nPicksUrl) {
-          fetch(n8nPicksUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              event_type: "pick.created",
-              pick_id: (inserted as any).insertId,
-              sport_key: input.sportKey,
-              secret: process.env.N8N_WEBHOOK_SECRET,
-            }),
-            signal: AbortSignal.timeout(5000),
-          }).catch(e => console.warn("[n8n] picks webhook failed:", e));
+      } catch (error) {
+        const dbError = error as { code?: string; errno?: number };
+        if (dbError.code === "ER_DUP_ENTRY" || dbError.errno === 1062) {
+          throw new TRPCError({ code: "CONFLICT", message: "This exact pick has already been published." });
         }
-        const confidence = Math.min(
-          95,
-          Math.max(50, Math.round(parsed.confidenceScore))
-        );
-        if (confidence >= 80) {
-          sendEVAlert({
-            sport: input.sportKey,
-            team: parsed.recommendation ?? input.matchup,
-            betType: parsed.pickType ?? "pick",
-            ev: parsed.edgeScore ? Number(parsed.edgeScore) * 2 : 5,
-            odds: Math.round(parsed.odds),
-            confidence,
-          }).catch(err => console.warn("[picks] EV push alert failed:", err));
-        }
-        return {
-          success: true,
-          pick: { ...parsed, id: (inserted as any).insertId },
-        };
+        throw error;
       }
-
-      return { success: true, pick: parsed };
+      const ledgerPickId = await afterPickCreated(inserted, {
+        sportKey: input.sportKey, homeTeam, awayTeam, recommendation: parsed.recommendation,
+        pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, edgeScore,
+        marketSource: "games-table", marketSnapshotAt: dataUpdatedAt.toISOString(),
+        marketSelection: selectsHome ? homeTeam : awayTeam, marketPoint: null,
+        pickDate, gameStartAt, tier: "premium",
+      });
+      if (ledgerPickId === null) {
+        await db.update(picks).set({ isActive: false }).where(eq(picks.id, Number((inserted as any).insertId)));
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The pick could not be locked to the public pre-game ledger, so it was not published." });
+      }
+      await db.update(picks).set({ isActive: true }).where(eq(picks.id, Number((inserted as any).insertId)));
+      const n8nPicksUrl = process.env.N8N_PICKS_WEBHOOK_URL;
+      if (n8nPicksUrl) {
+        fetch(n8nPicksUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event_type: "pick.created", pick_id: (inserted as any).insertId, sport_key: input.sportKey, secret: process.env.N8N_WEBHOOK_SECRET }),
+          signal: AbortSignal.timeout(5000),
+        }).catch(error => console.warn("[n8n] picks webhook failed:", error));
+      }
+      if (confidenceScore >= 80) {
+        sendEVAlert({ sport: input.sportKey, team: parsed.recommendation, betType: "moneyline", ev: edgeScore, odds: Math.round(chosenOdds), confidence: confidenceScore })
+          .catch(error => console.warn("[picks] EV push alert failed:", error));
+      }
+      return {
+        success: true,
+        pick: { ...parsed, id: (inserted as any).insertId, pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, edgeScore, gameStartAt: gameStartAt.toISOString() },
+      };
     }),
-
   performance: publicProcedure.query(async () => {
     const db = await getDb();
-    if (!db) {
-      return {
-        overall: {
-          wins: 0,
-          losses: 0,
-          pushes: 0,
-          winRate: 0,
-          roi: 0,
-          totalPicks: 0,
-          currentStreak: 0,
-          longestStreak: 0,
-        },
-        bySport: [],
-        monthlyTrend: [],
-        byPickType: [],
-      };
-    }
-    const allPicks = await db
-      .select({
-        result: picks.result,
-        sportKey: picks.sportKey,
-        pickType: picks.pickType,
-        odds: picks.odds,
-        createdAt: picks.createdAt,
-      })
-      .from(picks)
-      .where(eq(picks.isActive, true));
-    const settled = allPicks.filter(p => p.result !== "pending");
-    const wins = settled.filter(p => p.result === "win").length;
-    const losses = settled.filter(p => p.result === "loss").length;
-    const pushes = settled.filter(p => p.result === "push").length;
-    const total = wins + losses;
-    const winRate = total > 0 ? Math.round((wins / total) * 1000) / 10 : 0;
-
-    const totalStaked = total * 100;
-    let totalProfit = 0;
-    for (const p of settled) {
-      if (p.result === "push") continue;
-      const o = p.odds ?? -110;
-      const profit = o > 0 ? o : 10000 / Math.abs(o);
-      if (p.result === "win") totalProfit += profit;
-      else totalProfit -= 100;
-    }
-    const roi =
-      totalStaked > 0
-        ? Math.round((totalProfit / totalStaked) * 10000) / 100
-        : 0;
-
-    const sportMap: Record<
-      string,
-      {
-        wins: number;
-        losses: number;
-        pushes: number;
-        profit: number;
-        staked: number;
-      }
-    > = {};
-    for (const p of settled) {
-      const s = p.sportKey.toUpperCase();
-      if (!sportMap[s])
-        sportMap[s] = { wins: 0, losses: 0, pushes: 0, profit: 0, staked: 0 };
-      if (p.result === "push") {
-        sportMap[s].pushes++;
-        continue;
-      }
-      const o = p.odds ?? -110;
-      const payout = o > 0 ? o : 10000 / Math.abs(o);
-      if (p.result === "win") {
-        sportMap[s].wins++;
-        sportMap[s].profit += payout;
-        sportMap[s].staked += 100;
-      } else {
-        sportMap[s].losses++;
-        sportMap[s].profit -= 100;
-        sportMap[s].staked += 100;
-      }
-    }
-    const bySport = Object.entries(sportMap).map(([sport, s]) => ({
-      sport,
-      wins: s.wins,
-      losses: s.losses,
-      pushes: s.pushes,
-      winRate:
-        s.wins + s.losses > 0
-          ? Math.round((s.wins / (s.wins + s.losses)) * 1000) / 10
-          : 0,
-      roi: s.staked > 0 ? Math.round((s.profit / s.staked) * 10000) / 100 : 0,
-    }));
-
-    const typeMap: Record<string, { wins: number; losses: number }> = {};
-    for (const p of settled) {
-      const t = p.pickType ?? "moneyline";
-      if (!typeMap[t]) typeMap[t] = { wins: 0, losses: 0 };
-      if (p.result === "win") typeMap[t].wins++;
-      else if (p.result === "loss") typeMap[t].losses++;
-    }
-    const byPickType = Object.entries(typeMap).map(([type, t]) => ({
-      type: type.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
-      wins: t.wins,
-      losses: t.losses,
-      winRate:
-        t.wins + t.losses > 0
-          ? Math.round((t.wins / (t.wins + t.losses)) * 1000) / 10
-          : 0,
-    }));
-
-    const monthMap: Record<
-      string,
-      { wins: number; losses: number; profit: number; staked: number }
-    > = {};
-    for (const p of settled) {
-      const d = new Date(p.createdAt);
-      const key = d.toLocaleString("en-US", {
-        month: "short",
-        year: "2-digit",
-      });
-      if (!monthMap[key])
-        monthMap[key] = { wins: 0, losses: 0, profit: 0, staked: 0 };
-      if (p.result === "push") continue;
-      const o = p.odds ?? -110;
-      const payout = o > 0 ? o : 10000 / Math.abs(o);
-      if (p.result === "win") {
-        monthMap[key].wins++;
-        monthMap[key].profit += payout;
-        monthMap[key].staked += 100;
-      } else {
-        monthMap[key].losses++;
-        monthMap[key].profit -= 100;
-        monthMap[key].staked += 100;
-      }
-    }
-    const monthlyTrend = Object.entries(monthMap)
-      .slice(-12)
-      .map(([month, m]) => ({
-        month: month.split(" ")[0],
-        winRate:
-          m.wins + m.losses > 0
-            ? Math.round((m.wins / (m.wins + m.losses)) * 1000) / 10
-            : 0,
-        roi: m.staked > 0 ? Math.round((m.profit / m.staked) * 10000) / 100 : 0,
-        picks: m.wins + m.losses,
-      }));
-
-    const sorted = [...settled].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-    let currentStreak = 0;
-    for (const p of sorted) {
-      if (p.result === "win") currentStreak++;
-      else if (p.result === "loss") break;
-    }
-    let longestStreak = 0;
-    let runStreak = 0;
-    for (const p of [...sorted].reverse()) {
-      if (p.result === "win") {
-        runStreak++;
-        longestStreak = Math.max(longestStreak, runStreak);
-      } else if (p.result === "loss") runStreak = 0;
-    }
-
-    return {
-      overall: {
-        wins,
-        losses,
-        pushes,
-        winRate,
-        roi,
-        totalPicks: allPicks.length,
-        currentStreak,
-        longestStreak,
-      },
-      bySport: bySport.length > 0 ? bySport : [],
-      monthlyTrend: monthlyTrend.length > 0 ? monthlyTrend : [],
-      byPickType: byPickType.length > 0 ? byPickType : [],
+    const empty = {
+      overall: { wins: 0, losses: 0, pushes: 0, winRate: 0, roi: null as number | null, roiSample: 0, clvAverage: null as number | null, clvSample: 0, totalPicks: 0, currentStreak: 0, longestStreak: 0 },
+      bySport: [] as Array<{ sport: string; wins: number; losses: number; pushes: number; winRate: number; roi: number | null; roiSample: number; clvAverage: number | null; clvSample: number }>,
+      monthlyTrend: [] as Array<{ month: string; winRate: number; roi: number | null; roiSample: number; clvAverage: number | null; clvSample: number; picks: number }>,
+      byPickType: [] as Array<{ type: string; wins: number; losses: number; winRate: number }>,
     };
+    if (!db) return empty;
+    try {
+      const raw = await db.execute(sql`
+        SELECT pickId, sportKey, homeTeam, awayTeam, recommendation, result,
+               lockedAt, gradedAt, clvValue, contentHash, payloadJson,
+               JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.pickType')) AS pickType,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.oddsAtLock')) AS SIGNED) AS oddsAtLock,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.confidenceScore')) AS SIGNED) AS confidenceScore,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.edgeScore')) AS DECIMAL(10,2)) AS edgeScore
+        FROM pick_ledger
+        WHERE isPublic = 1
+        ORDER BY COALESCE(gradedAt, lockedAt) DESC
+      `);
+      const resultSet = (raw as any)[0] ?? raw;
+      const rows = (Array.isArray(resultSet) ? resultSet : []) as Array<Record<string, any>>;
+      const settled = rows.filter(row => ['win', 'loss', 'push', 'void'].includes(String(row.result)));
+      const wins = settled.filter(row => row.result === 'win').length;
+      const losses = settled.filter(row => row.result === 'loss').length;
+      const pushes = settled.filter(row => row.result === 'push').length;
+      const decisionCount = wins + losses;
+      const winRate = decisionCount ? Math.round((wins / decisionCount) * 1000) / 10 : 0;
+      const validOddsRows = settled.filter(row => ['win', 'loss'].includes(String(row.result)) && Number.isFinite(Number(row.oddsAtLock)) && Number(row.oddsAtLock) !== 0);
+      const totalStaked = validOddsRows.length * 100;
+      const totalProfit = validOddsRows.reduce((sum, row) => {
+        const odds = Number(row.oddsAtLock);
+        if (row.result === 'loss') return sum - 100;
+        return sum + (odds > 0 ? odds : 10000 / Math.abs(odds));
+      }, 0);
+      const roi = totalStaked ? Math.round((totalProfit / totalStaked) * 10000) / 100 : null;
+      const clvValues = settled.filter(row => row.clvValue != null).map(row => Number(row.clvValue)).filter(Number.isFinite);
+      const clvAverage = clvValues.length ? Math.round((clvValues.reduce((sum, value) => sum + value, 0) / clvValues.length) * 100) / 100 : null;
+      const summarize = (group: Array<Record<string, any>>) => {
+        const groupWins = group.filter(row => row.result === 'win').length;
+        const groupLosses = group.filter(row => row.result === 'loss').length;
+        const groupPushes = group.filter(row => row.result === 'push').length;
+        const groupOddsRows = group.filter(row => ['win', 'loss'].includes(String(row.result)) && Number.isFinite(Number(row.oddsAtLock)) && Number(row.oddsAtLock) !== 0);
+        const groupProfit = groupOddsRows.reduce((sum, row) => {
+          const odds = Number(row.oddsAtLock);
+          return sum + (row.result === 'loss' ? -100 : odds > 0 ? odds : 10000 / Math.abs(odds));
+        }, 0);
+        const groupClv = group.filter(row => row.clvValue != null).map(row => Number(row.clvValue)).filter(Number.isFinite);
+        const decisions = groupWins + groupLosses;
+        return {
+          wins: groupWins, losses: groupLosses, pushes: groupPushes,
+          winRate: decisions ? Math.round((groupWins / decisions) * 1000) / 10 : 0,
+          roi: groupOddsRows.length ? Math.round((groupProfit / (groupOddsRows.length * 100)) * 10000) / 100 : null,
+          roiSample: groupOddsRows.length,
+          clvAverage: groupClv.length ? Math.round((groupClv.reduce((sum, value) => sum + value, 0) / groupClv.length) * 100) / 100 : null,
+          clvSample: groupClv.length,
+        };
+      };
+      const sportGroups = new Map<string, Array<Record<string, any>>>();
+      const typeGroups = new Map<string, Array<Record<string, any>>>();
+      const monthGroups = new Map<string, Array<Record<string, any>>>();
+      for (const row of settled) {
+        const sport = String(row.sportKey ?? 'Unknown').toUpperCase();
+        const type = String(row.pickType ?? 'unknown').replace(/_/g, ' ');
+        const date = new Date(row.gradedAt ?? row.lockedAt);
+        const month = Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString('en-US', { month: 'short', year: '2-digit' });
+        sportGroups.set(sport, [...(sportGroups.get(sport) ?? []), row]);
+        typeGroups.set(type, [...(typeGroups.get(type) ?? []), row]);
+        monthGroups.set(month, [...(monthGroups.get(month) ?? []), row]);
+      }
+      const bySport = Array.from(sportGroups.entries()).map(([sport, group]) => ({ sport, ...summarize(group) }));
+      const byPickType = Array.from(typeGroups.entries()).map(([type, group]) => {
+        const metrics = summarize(group);
+        return { type: type.replace(/\\b\\w/g, character => character.toUpperCase()), wins: metrics.wins, losses: metrics.losses, winRate: metrics.winRate };
+      });
+      const monthlyTrend = Array.from(monthGroups.entries()).sort((left, right) =>
+        new Date(left[1][0].gradedAt ?? left[1][0].lockedAt).getTime() -
+        new Date(right[1][0].gradedAt ?? right[1][0].lockedAt).getTime()
+      ).slice(-12).map(([month, group]) => {
+        const metrics = summarize(group);
+        return { month: month.split(' ')[0], winRate: metrics.winRate, roi: metrics.roi, roiSample: metrics.roiSample, clvAverage: metrics.clvAverage, clvSample: metrics.clvSample, picks: metrics.wins + metrics.losses };
+      });
+      const streakRows = settled.filter(row => row.result === 'win' || row.result === 'loss').sort((left, right) => new Date(right.gradedAt ?? right.lockedAt).getTime() - new Date(left.gradedAt ?? left.lockedAt).getTime());
+      let currentStreak = 0;
+      for (const row of streakRows) { if (row.result === 'win') currentStreak++; else break; }
+      let longestStreak = 0;
+      let runningStreak = 0;
+      for (const row of [...streakRows].reverse()) { if (row.result === 'win') { runningStreak++; longestStreak = Math.max(longestStreak, runningStreak); } else { runningStreak = 0; } }
+      return {
+        overall: { wins, losses, pushes, winRate, roi, roiSample: validOddsRows.length, clvAverage, clvSample: clvValues.length, totalPicks: rows.length, currentStreak, longestStreak },
+        bySport, monthlyTrend, byPickType,
+      };
+    } catch (error) {
+      console.warn('[Picks] public ledger performance query failed:', error);
+      return empty;
+    }
   }),
-
   recentSettled: publicProcedure
     .input(
       z.object({ limit: z.number().min(1).max(20).default(10) }).optional()
@@ -504,25 +414,34 @@ export const picksRouter = router({
       const limit = input?.limit ?? 10;
       const db = await getDb();
       if (!db) return { picks: [] };
-      const recent = await db
-        .select({
-          id: picks.id,
-          sportKey: picks.sportKey,
-          pickType: picks.pickType,
-          homeTeam: picks.homeTeam,
-          awayTeam: picks.awayTeam,
-          recommendation: picks.recommendation,
-          odds: picks.odds,
-          confidenceScore: picks.confidenceScore,
-          edgeScore: picks.edgeScore,
-          result: picks.result,
-          tier: picks.tier,
-          createdAt: picks.createdAt,
-        })
-        .from(picks)
-        .where(and(eq(picks.isActive, true), sql`${picks.result} != 'pending'`))
-        .orderBy(desc(picks.createdAt))
-        .limit(limit);
+      const raw = await db.execute(sql`
+        SELECT pickId, sportKey, homeTeam, awayTeam, recommendation, result,
+               lockedAt, gradedAt, contentHash,
+               JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.pickType')) AS pickType,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.oddsAtLock')) AS SIGNED) AS odds,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.confidenceScore')) AS SIGNED) AS confidenceScore,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.edgeScore')) AS DECIMAL(10,2)) AS edgeScore
+        FROM pick_ledger
+        WHERE isPublic = 1 AND result IN ('win', 'loss', 'push', 'void')
+        ORDER BY COALESCE(gradedAt, lockedAt) DESC
+        LIMIT ${limit}
+      `);
+      const resultSet = (raw as any)[0] ?? raw;
+      const recent = (Array.isArray(resultSet) ? resultSet : []).map((row: any) => ({
+        id: Number(row.pickId),
+        sportKey: String(row.sportKey ?? "unknown"),
+        pickType: String(row.pickType ?? "unknown"),
+        homeTeam: row.homeTeam ?? null,
+        awayTeam: row.awayTeam ?? null,
+        recommendation: String(row.recommendation ?? ""),
+        odds: row.odds == null ? null : Number(row.odds),
+        confidenceScore: row.confidenceScore == null ? null : Number(row.confidenceScore),
+        edgeScore: row.edgeScore == null ? null : Number(row.edgeScore),
+        result: String(row.result),
+        tier: "public",
+        createdAt: row.lockedAt,
+        contentHash: row.contentHash,
+      }));
       return { picks: recent };
     }),
 

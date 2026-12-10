@@ -5,8 +5,8 @@
 ChalkPicks uses machine learning and statistical modeling to identify positive expected value (+EV) betting opportunities across major US sportsbooks. The platform serves recreational and professional sports bettors with data-driven tools and transparent performance tracking.
 
 ## Core Features
-- **AI Daily Picks**: Algorithmically generated picks with confidence scores (70-95%) and edge analysis
-- **+EV Finder**: Real-time positive expected value scanner using proportional devig across 15+ sportsbooks
+- **AI Daily Picks**: Algorithmically generated picks with model confidence scores, edge context, and analysis
+- **+EV Finder**: Real-time positive expected value scanner using proportional devig across supported sportsbook feeds
 - **CLV Tracker**: Closing Line Value tracking to measure betting sharpness over time
 - **Arbitrage Finder**: Cross-book arbitrage detection with optimal stake allocation
 - **Steam Moves Alerts**: Sharp money detection and reverse line movement (RLM) identification
@@ -26,15 +26,16 @@ ChalkPicks uses machine learning and statistical modeling to identify positive e
 - Bet Calculator: https://chalkpicks.live/bet-calculator
 
 ## Pricing
-- Free: Limited daily picks, basic tools
-- Pro ($19.99/month): Full AI picks, +EV finder, arbitrage alerts, CLV tracking
-- Elite ($59.99/year): All Pro features plus priority support and annual billing
+- Free: Public tools and limited free features
+- Basic ($9.99/month): Entry paid plan
+- Pro ($19.99/month): Expanded analytics and premium tools
+- Elite ($59.99/year): Annual plan; verify current included features on /pricing
 
 ## Sports Covered
 NFL, NBA, MLB, NHL, NCAAF, NCAAB, MMA, Soccer (EPL, MLS, La Liga), Tennis
 
 ## Technical Details
-- Odds data refreshed every 60 seconds from The Odds API
+- Odds refresh cadence varies by provider and market; source timestamps and freshness should be checked in the relevant tool
 - Devigging method: Proportional normalization (sharpest book as reference)
 - Kelly Criterion: Quarter-Kelly recommended, capped at 5% bankroll per bet
 - Historical performance tracked transparently at https://chalkpicks.live/performance

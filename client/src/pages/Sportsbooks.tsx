@@ -1,114 +1,106 @@
 import Navbar from "@/components/Navbar";
-import { ExternalLink, Star, Shield, Zap, Gift, TrendingUp, DollarSign } from "lucide-react";
+import { ExternalLink, Shield, Gift } from "lucide-react";
 
 const SPORTSBOOKS = [
   {
     name: "DraftKings",
     logo: "DK",
     color: "#f0b800",
-    bonus: "Bet $5, Get $200 in Bonus Bets",
-    rating: 4.9,
-    features: ["Best mobile app", "Same-game parlays", "Live betting", "Fast payouts"],
+    bonus: "Check current promotions and terms on the operator’s official website.",
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.draftkings.com/r/sb/ChalkPicks",
-    badge: "EDITOR'S PICK",
+    badge: "OPERATOR LISTING",
     badgeColor: "#39ff14",
-    description: "The #1 rated sportsbook in the US. Exceptional app, deep markets, and the best same-game parlay builder.",
-    states: "Available in 20+ states",
+    description: "Review current markets, account terms, promotions, and eligibility directly with the operator.",
+    states: "Availability varies by state and jurisdiction. Confirm directly with the operator.",
   },
   {
     name: "FanDuel",
     logo: "FD",
     color: "#39ff14",
-    bonus: "Bet $5, Get $200 in Bonus Bets",
-    rating: 4.8,
-    features: ["Fastest withdrawals", "No-sweat first bet", "Live streaming", "Great promos"],
+    bonus: "Check current promotions and terms on the operator’s official website.",
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.fanduel.com/join/sportsbook?referral=ChalkPicks",
-    badge: "TOP RATED",
+    badge: "OPERATOR LISTING",
     badgeColor: "#f0b800",
-    description: "Lightning-fast withdrawals and the most generous welcome bonus. Perfect for new bettors.",
-    states: "Available in 18+ states",
+    description: "Review current markets, account terms, promotions, and eligibility directly with the operator.",
+    states: "Availability varies by state and jurisdiction. Confirm directly with the operator.",
   },
   {
     name: "BetMGM",
     logo: "MGM",
     color: "#d4a017",
-    bonus: "First Bet Offer Up to $1,500",
-    rating: 4.7,
-    features: ["Huge welcome offer", "One Game Parlay", "Early cash out", "Loyalty rewards"],
+    bonus: "Check current promotions and terms on the operator’s official website.",
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://sports.betmgm.com/en/sports?referral=chalkpicks",
-    badge: "BEST BONUS",
+    badge: "OPERATOR LISTING",
     badgeColor: "#d4a017",
-    description: "The King of Sportsbooks. Largest first-bet insurance offer and a robust loyalty program.",
-    states: "Available in 22+ states",
+    description: "Review current markets, account terms, promotions, and eligibility directly with the operator.",
+    states: "Availability varies by state and jurisdiction. Confirm directly with the operator.",
   },
   {
     name: "Caesars Sportsbook",
     logo: "CZR",
     color: "#fbbf24",
-    bonus: "First Bet on Caesars Up to $1,000",
-    rating: 4.6,
-    features: ["Caesars Rewards", "Odds boosts daily", "Live betting", "VIP perks"],
+    bonus: "Check current promotions and terms on the operator’s official website.",
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.caesars.com/sportsbook-and-casino?referral=chalkpicks",
-    badge: "VIP PERKS",
+    badge: "OPERATOR LISTING",
     badgeColor: "#fbbf24",
-    description: "Earn Caesars Rewards points on every bet. The best loyalty program in sports betting.",
-    states: "Available in 20+ states",
+    description: "Review current markets, account terms, promotions, and eligibility directly with the operator.",
+    states: "Availability varies by state and jurisdiction. Confirm directly with the operator.",
   },
   {
     name: "BetRivers",
     logo: "BR",
     color: "#f97316",
-    bonus: "2nd Chance Bet Up to $500",
-    rating: 4.4,
-    features: ["iRush Rewards", "Live in-play", "Competitive odds", "Fast signup"],
+    bonus: "Check current promotions and terms on the operator’s official website.",
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.betrivers.com/?page=sportsbook&referral=chalkpicks",
-    badge: "GREAT VALUE",
+    badge: "OPERATOR LISTING",
     badgeColor: "#f97316",
-    description: "Excellent odds and a top-tier loyalty program. Ideal for value bettors.",
-    states: "Available in 15+ states",
+    description: "Review current markets, account terms, promotions, and eligibility directly with the operator.",
+    states: "Availability varies by state and jurisdiction. Confirm directly with the operator.",
   },
   {
     name: "PointsBet",
     logo: "PB",
     color: "#ef4444",
-    bonus: "Up to $500 in Second Chance Bets",
-    rating: 4.3,
-    features: ["PointsBetting", "Unique bet types", "Daily promos", "Great NFL odds"],
+    bonus: "Check current promotions and terms on the operator’s official website.",
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://pointsbet.com/sports/?referral=chalkpicks",
-    badge: "UNIQUE BETS",
+    badge: "OPERATOR LISTING",
     badgeColor: "#ef4444",
-    description: "Home of PointsBetting — a unique format where your winnings scale with how right you are.",
-    states: "Available in 12+ states",
+    description: "Review current markets, account terms, promotions, and eligibility directly with the operator.",
+    states: "Availability varies by state and jurisdiction. Confirm directly with the operator.",
   },
   {
     name: "ESPN BET",
     logo: "ESPN",
     color: "#ff6b35",
-    bonus: "First Bet Reset Up to $1,000",
-    rating: 4.5,
-    features: ["ESPN integration", "Sports news", "Live scores", "Parlay builder"],
+    bonus: "Check current promotions and terms on the operator’s official website.",
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://espnbet.com/?referral=chalkpicks",
-    badge: "NEW",
+    badge: "OPERATOR LISTING",
     badgeColor: "#ff6b35",
-    description: "Powered by ESPN — seamlessly integrated with scores, news, and analytics you already use.",
-    states: "Available in 17+ states",
+    description: "Review current markets, account terms, promotions, and eligibility directly with the operator.",
+    states: "Availability varies by state and jurisdiction. Confirm directly with the operator.",
   },
   {
     name: "Bet365",
     logo: "B365",
     color: "#00b04f",
-    bonus: "Bet $1, Get $365 in Bonus Bets",
-    rating: 4.7,
-    features: ["Best live betting", "Huge market depth", "Cash out", "Streaming"],
+    bonus: "Check current promotions and terms on the operator’s official website.",
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.bet365.com/?referral=chalkpicks",
-    badge: "GLOBAL #1",
+    badge: "OPERATOR LISTING",
     badgeColor: "#00b04f",
-    description: "The world's largest sportsbook. Unmatched live betting markets and real-time streaming.",
-    states: "Available in select states",
+    description: "Review current markets, account terms, promotions, and eligibility directly with the operator.",
+    states: "Availability varies by state and jurisdiction. Confirm directly with the operator.",
   },
 ];
 
-const DISCLAIMER = "ChalkPicks may earn a commission when you sign up through our links. This helps support the platform at no extra cost to you. Always gamble responsibly. Must be 21+ and in an eligible state. Terms and conditions apply.";
+const DISCLAIMER = "ChalkPicks may earn a commission when you sign up through our links. This helps support the platform at no extra cost to you. Always gamble responsibly. Must be 21+ or the legal age in your jurisdiction, and located where the operator is authorized. Terms and conditions apply.";
 
 export default function Sportsbooks() {
   return (
@@ -135,7 +127,7 @@ export default function Sportsbooks() {
             className="inline-flex items-center gap-2 px-3 py-1 mb-4 text-xs font-bold tracking-widest"
             style={{ background: "rgba(57,255,20,0.08)", border: "1px solid rgba(57,255,20,0.25)", borderRadius: "4px", color: "#39ff14" }}
           >
-            <Shield className="w-3 h-3" /> TRUSTED SPORTSBOOK PARTNERS
+            <Shield className="w-3 h-3" /> OPERATOR DIRECTORY
           </div>
           <h1
             style={{
@@ -146,37 +138,19 @@ export default function Sportsbooks() {
               lineHeight: 1.1,
             }}
           >
-            BEST{" "}
-            <span style={{ color: "#39ff14", textShadow: "0 0 20px rgba(57,255,20,0.5)" }}>SPORTSBOOKS</span>
-            {" "}2024
+            <span style={{ color: "#39ff14", textShadow: "0 0 20px rgba(57,255,20,0.5)" }}>SPORTSBOOK</span>
+            {" "}DIRECTORY
           </h1>
           <p className="mt-3 text-base max-w-2xl mx-auto" style={{ color: "rgba(180,180,210,0.65)" }}>
-            Our team has vetted every major sportsbook so you don't have to. Sign up through our links to claim exclusive welcome bonuses and support ChalkPicks.
+            Compare operator information and visit each official website for current offers, account terms, and location eligibility. ChalkPicks may earn a commission from qualifying links.
           </p>
         </div>
 
-        {/* Stats bar */}
-        <div className="grid grid-cols-3 gap-4 max-w-2xl mx-auto mb-12">
-          {[
-            { icon: DollarSign, label: "Total Bonuses", value: "$5,000+" },
-            { icon: Star, label: "Books Reviewed", value: "25+" },
-            { icon: Shield, label: "Licensed & Safe", value: "100%" },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="text-center p-4 rounded"
-              style={{ background: "rgba(57,255,20,0.04)", border: "1px solid rgba(57,255,20,0.1)" }}
-            >
-              <stat.icon className="w-5 h-5 mx-auto mb-1" style={{ color: "#39ff14" }} />
-              <div style={{ fontWeight: 700, fontSize: "1.3rem", color: "#39ff14" }}>{stat.value}</div>
-              <div className="text-xs" style={{ color: "rgba(140,140,170,0.6)" }}>{stat.label}</div>
-            </div>
-          ))}
-        </div>
+        <div className="max-w-3xl mx-auto mb-12 rounded-lg border border-border p-4 text-center text-sm text-muted-foreground">This is an informational directory, not a ranking or endorsement. Promotions, odds, licensing, and availability change by operator and jurisdiction; verify current details on the operator’s official website.</div>
 
         {/* Sportsbook cards */}
         <div className="space-y-4 max-w-4xl mx-auto">
-          {SPORTSBOOKS.map((book, idx) => (
+          {SPORTSBOOKS.map((book) => (
             <div
               key={book.name}
               className="relative rounded-lg overflow-hidden"
@@ -195,15 +169,7 @@ export default function Sportsbooks() {
                 (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
               }}
             >
-              {/* Rank badge */}
-              <div
-                className="absolute top-4 left-4 w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold"
-                style={{ background: `${book.color}20`, border: `1px solid ${book.color}40`, color: book.color }}
-              >
-                {idx + 1}
-              </div>
-
-              <div className="p-6 pl-14">
+              <div className="p-6">
                 <div className="flex flex-col md:flex-row md:items-center gap-4">
                   {/* Logo + name */}
                   <div className="flex items-center gap-4 md:w-48 flex-shrink-0">
@@ -217,13 +183,7 @@ export default function Sportsbooks() {
                       <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "white" }}>
                         {book.name}
                       </div>
-                      <div className="flex items-center gap-1 mt-0.5">
-                        {[...Array(5)].map((_, i) => (
-                          <Star key={i} className="w-3 h-3" style={{ color: i < Math.floor(book.rating) ? "#fbbf24" : "rgba(100,100,130,0.3)", fill: i < Math.floor(book.rating) ? "#fbbf24" : "none" }} />
-                        ))}
-                        <span className="text-xs ml-1" style={{ color: "rgba(140,140,170,0.7)" }}>{book.rating}</span>
-                      </div>
-                    </div>
+                   </div>
                   </div>
 
                   {/* Bonus */}

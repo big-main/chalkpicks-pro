@@ -496,8 +496,7 @@ export default function MiddlesFinder() {
               Find line movement opportunities in real time
             </p>
             <p className="text-muted-foreground text-sm mb-4">
-              ChalkPicks tracks line movement across 15+ sportsbooks to alert
-              you to middle opportunities
+              ChalkPicks compares line movement across supported sportsbook feeds when matching markets are available.
             </p>
             <Link href="/line-movement">
               <Button className="bg-[#39ff14] hover:bg-[#32e012] text-black font-bold px-8">

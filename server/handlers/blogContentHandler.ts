@@ -22,9 +22,10 @@ import { picks, blogPosts } from "../../drizzle/schema";
 import { and, eq, gte } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { notifyOwner } from "../_core/notification";
+import { pingIndexNow } from "../_core/indexnow";
+import { invalidateSitemapCache } from "../_core/sitemap";
+import { ensureResponsibleGamingDisclosure } from "../_core/contentCompliance";
 
-const INDEXNOW_KEY = "chalkpicks2026indexnow";
-const INDEXNOW_HOST = "chalkpicks.live";
 
 const SPORT_LABELS: Record<string, string> = {
   americanfootball_nfl: "NFL",
@@ -83,39 +84,6 @@ function extractTags(title: string, content: string): string {
   return matched.join(",");
 }
 
-async function pingIndexNow(slugs: string[]): Promise<void> {
-  if (slugs.length === 0) return;
-  const urls = slugs.map(s => `https://${INDEXNOW_HOST}/blog/${s}`);
-  try {
-    await fetch("https://api.indexnow.org/indexnow", {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({
-        host: INDEXNOW_HOST,
-        key: INDEXNOW_KEY,
-        keyLocation: `https://${INDEXNOW_HOST}/${INDEXNOW_KEY}.txt`,
-        urlList: urls,
-      }),
-    });
-    console.warn(`[BlogContent] IndexNow pinged ${urls.length} URL(s)`);
-  } catch (e: any) {
-    console.warn("[BlogContent] IndexNow ping failed:", e.message);
-  }
-}
-
-async function pingGoogleSitemap(): Promise<void> {
-  for (const sm of ["/sitemap.xml", "/sitemap-blog.xml"]) {
-    try {
-      await fetch(
-        `https://www.google.com/ping?sitemap=${encodeURIComponent(`https://${INDEXNOW_HOST}${sm}`)}`,
-        { method: "GET" }
-      );
-    } catch (_) {
-      /* non-fatal */
-    }
-  }
-}
-
 async function generateArticle(pick: {
   sportKey: string;
   homeTeam: string | null;
@@ -171,9 +139,7 @@ Requirements:
 6. Use ## H2 headings for each section
 7. Naturally include: "${sport} picks today", "${matchup} prediction", "betting odds", "+EV bet"
 8. Confident, analytical tone — not salesy
-9. Do NOT include gambling-risk disclaimers
-
-Return ONLY the markdown article body — no title, no frontmatter.`;
+9. Add an ## FAQ section with exactly 3 search-phrased **Q:** / **A:** pairs.\n10. Include contextual Markdown links to /clv-tracker, /line-movement, and /bet-calculator.\n11. Never invent odds movement, injury news, source citations, or statistics; use only supplied facts.\n12. Do not claim guaranteed outcomes or unverified historical performance.\n\nReturn ONLY the markdown article body — no title, no frontmatter.`;
 
   try {
     const response = await invokeLLM({
@@ -298,7 +264,7 @@ export async function blogContentHandler(req: Request, res: Response) {
           title: article.title,
           slug: article.slug,
           excerpt: article.excerpt,
-          content: article.content,
+          content: ensureResponsibleGamingDisclosure(article.content),
           seoDescription: article.seoDescription,
           tags: article.tags,
           source: "ai-generated",
@@ -308,6 +274,7 @@ export async function blogContentHandler(req: Request, res: Response) {
 
         existingSlugs.add(article.slug);
         publishedSlugs.push(article.slug);
+        invalidateSitemapCache();
         imported++;
         published++;
         console.warn(`[BlogContent] Published: ${article.slug}`);
@@ -321,8 +288,7 @@ export async function blogContentHandler(req: Request, res: Response) {
     }
 
     if (publishedSlugs.length > 0) {
-      await pingIndexNow(publishedSlugs);
-      await pingGoogleSitemap();
+      pingIndexNow(publishedSlugs.map(slug => "/blog/" + slug));
     }
 
     const summary = `Blog content sync completed:\n- Imported: ${imported}\n- Published: ${published}\n- Errors: ${errors}`;

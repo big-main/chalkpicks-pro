@@ -983,12 +983,13 @@ export async function createApp({ serverless = false } = {}) {
     try {
       const { getDb } = await import("../db");
       const { blogPosts } = await import("../../drizzle/schema");
-      const { desc } = await import("drizzle-orm");
+      const { desc, eq } = await import("drizzle-orm");
       const db = await getDb();
       if (!db) throw new Error("DB unavailable");
       const posts = await db
         .select({ slug: blogPosts.slug, updatedAt: blogPosts.updatedAt })
         .from(blogPosts)
+        .where(eq(blogPosts.status, "published"))
         .orderBy(desc(blogPosts.updatedAt))
         .limit(500);
       const urls = posts
@@ -1008,11 +1009,11 @@ export async function createApp({ serverless = false } = {}) {
     }
   });
 
-  // IndexNow ownership-proof route (GET /<key>.txt) — must come before SPA catch-all
+  // Register the IndexNow ownership proof route before the SPA catch-all.
   registerIndexNowKeyRoute(app);
 
   // Explicit routes for SEO/verification XML files — must come before SPA catch-all
-  // (chalkpicks2026indexnow.txt is served by registerIndexNowKeyRoute above)
+  // The current INDEXNOW_KEY.txt proof route is registered above.
   const xmlFiles = [
     "BingSiteAuth.xml",
     "sitemap.xsl",

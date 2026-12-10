@@ -19,12 +19,12 @@ const faqs = [
   {
     question: "What data sources does ChalkPicks use?",
     answer:
-      "ChalkPicks ingests real-time odds from 15+ regulated sportsbooks via The Odds API, historical game data from ESPN and league APIs, player statistics, weather data, injury reports, and public betting percentages.",
+      "ChalkPicks ingests real-time odds from supported sportsbook feeds with provider timestamps, historical game data from ESPN and league APIs, player statistics, weather data, injury reports, and public betting percentages.",
   },
   {
     question: "How often are models retrained?",
     answer:
-      "Our ensemble models are retrained weekly with the latest game outcomes. Feature weights and confidence thresholds are adjusted daily based on CLV performance feedback loops.",
+      "Model review and recalibration depend on the sport, model version, and availability of validated settled data. We do not claim a fixed retraining schedule; published model changes should be versioned and documented.",
   },
   {
     question: "What is Closing Line Value (CLV)?",
@@ -34,7 +34,7 @@ const faqs = [
   {
     question: "How does the Elo rating system work?",
     answer:
-      "Our Elo system assigns dynamic power ratings to every team, updated after each game. The K-factor adapts by sport and season stage. Elo differences are converted to win probabilities and compared against market odds to find edges.",
+      "The Elo component estimates relative team strength from available historical results. Ratings update as new results are ingested, with sport-specific settings; outputs are treated as one model input rather than a standalone prediction.",
   },
 ];
 
@@ -89,7 +89,7 @@ export default function Methodology() {
               {[
                 {
                   title: "Odds-Based Model",
-                  desc: "Detects mispriced lines by comparing real-time odds across 15+ books against no-vig fair probabilities.",
+                  desc: "Detects mispriced lines by comparing real-time odds across supported sportsbook prices against no-vig fair probabilities.",
                 },
                 {
                   title: "Elo Power Rating",
@@ -166,8 +166,7 @@ export default function Methodology() {
           </p>
           <div className="p-4 rounded-lg border border-green-500/20 bg-green-500/5">
             <p className="text-sm font-medium text-green-400">
-              Our 90-day rolling CLV average: +2.8 cents per dollar wagered —
-              meaning our picks consistently beat the closing line by nearly 3%.
+              Aggregate CLV is reported only when comparable, timestamped ledger records and a disclosed sample are available.
             </p>
           </div>
         </section>
@@ -183,7 +182,7 @@ export default function Methodology() {
           <p className="text-muted-foreground leading-relaxed mb-4">
             For complex multi-leg bets and game totals, we run{" "}
             <strong className="text-foreground">
-              10,000+ Monte Carlo simulations
+              Monte Carlo simulations
             </strong>{" "}
             per event. Each simulation draws from probability distributions
             fitted to historical performance data, accounting for variance,
@@ -213,7 +212,7 @@ export default function Methodology() {
             <strong className="text-foreground">
               expected edge exceeds our minimum threshold
             </strong>{" "}
-            (typically 3%+ EV). The confidence score (0-100) reflects:
+            (the configured positive-EV threshold). The confidence score (0-100) reflects:
           </p>
           <ul className="space-y-2 text-muted-foreground ml-4">
             <li className="flex items-start gap-2">

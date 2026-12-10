@@ -132,7 +132,7 @@ export const routeSEO: RouteSEOEntry[] = [
     title:
       "+EV Bet Finder — Real-Time Positive Expected Value Bets | ChalkPicks",
     description:
-      "Scan real-time odds across 10+ sportsbooks to find positive expected value (+EV) bets instantly. The math-first way to bet profitably.",
+      "Compare available odds across supported sportsbook feeds with estimated fair probabilities to evaluate potential positive expected value (+EV) opportunities.",
     sitemap: true,
     changefreq: "hourly",
     priority: 0.9,
@@ -230,9 +230,9 @@ export const routeSEO: RouteSEOEntry[] = [
   },
   {
     path: "/sportsbooks",
-    title: "Best Sportsbooks Compared — Bonuses & Odds Quality | ChalkPicks",
+    title: "Sportsbook Directory — Operator Terms & Availability | ChalkPicks",
     description:
-      "Compare top sportsbooks on odds quality, bonuses, and limits. Find the best books for +EV betting and arbitrage.",
+      "Review operator information and compare available markets. Promotions, licensing, odds, and eligibility vary by jurisdiction; verify current details with each operator.",
     sitemap: true,
     changefreq: "weekly",
     priority: 0.6,
@@ -509,7 +509,7 @@ export const blogSlugs: { slug: string; title: string; description: string }[] =
       slug: "what-is-plus-ev-betting",
       title: "What is +EV Betting and How to Find +EV Bets | ChalkPicks Blog",
       description:
-        "Master the concept of Positive Expected Value (+EV) betting. Learn how to calculate EV, beat the closing line, and use tools to find profitable bets.",
+        "Learn how positive expected value (+EV) works, how to compare prices with estimated probabilities, and how to evaluate market quality.",
     },
     {
       slug: "how-to-find-arbitrage-bets",
@@ -535,13 +535,13 @@ export const blogSlugs: { slug: string; title: string; description: string }[] =
       title:
         "Edge Score Explained: A Bettor's Complete Guide | ChalkPicks Blog",
       description:
-        "Learn what edge score means in sports betting, how to calculate it, and how to use it to find profitable bets with AI-powered tools.",
+        "Learn what edge score means, how to calculate it, and how to use it to evaluate potential value with AI-assisted tools.",
     },
     {
       slug: "prop-bet-sites-5-alternatives",
-      title: "Top 5 Prop Bet Sites Alternatives 2026 | ChalkPicks Blog",
+      title: "Prop Bet Platform Alternatives | ChalkPicks Blog",
       description:
-        "Discover the best prop bet site alternatives in 2026. Compare features, odds, and bonuses to find the right platform for player prop betting.",
+        "Compare player prop platform features and available markets. Check current odds, offers, terms, and eligibility directly with each operator.",
     },
     {
       slug: "public-betting-percentages-a-complete-bettors-guide",

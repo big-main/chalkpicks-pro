@@ -365,15 +365,15 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
     id: "odds-api",
     label: "Odds API",
     description:
-      "Real-time odds from 15+ US sportsbooks via The Odds API. Refreshed every 60 seconds.",
+      "Odds and market snapshots from supported providers. Refresh cadence and coverage vary by feed.",
     icon: "📡",
     color: "#3b82f6",
     x: 40,
     y: 30,
     detail: {
       inputs: [
-        "15+ sportsbook feeds",
-        "60-second polling interval",
+        "Supported sportsbook feeds",
+        "Provider timestamps and freshness checks",
         "H2H, spreads, totals markets",
       ],
       outputs: [
@@ -384,9 +384,9 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
       algorithm:
         "Concurrent API polling with rate limiting. Odds are normalized to decimal format, deduplicated by event ID, and stored with millisecond timestamps for line movement tracking.",
       keyMetrics: [
-        "~2,400 events/day across NFL, NBA, MLB, NHL",
-        "Average latency: 1.2s from book to platform",
-        "99.7% uptime SLA",
+        "Market coverage varies by provider, sport, and market",
+        "Latency varies by provider and network conditions",
+        "Provider availability is monitored; no uptime guarantee is implied",
       ],
     },
   },
@@ -419,7 +419,7 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
     id: "elo",
     label: "Elo + MoV Model",
     description:
-      "FiveThirtyEight-style Elo with Margin of Victory adjustments. 151 historical games seeded across NFL/NBA/MLB.",
+      "Elo-style relative team strength estimates from historical results, with sport-specific settings.",
     icon: "📊",
     color: "#06b6d4",
     x: 40,
@@ -438,9 +438,9 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
       algorithm:
         "Standard Elo with K-factor of 20, augmented by a margin-of-victory multiplier (log(MoV + 1) * 2.2 / expected_margin_delta). Autocorrelation dampener prevents overreaction to blowouts. Season-start regression to mean (1/3 toward 1500).",
       keyMetrics: [
-        "151 seeded historical matchups per sport",
-        "Brier score: 0.21 (NFL), 0.24 (NBA)",
-        "Updates within 5 minutes of final score",
+        "Historical sample sizes are shown with the relevant model evaluation",
+        "Calibration metrics are reported only when a validated evaluation sample is available",
+        "Updates as final results are ingested from supported sources",
       ],
     },
   },
@@ -467,8 +467,8 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
       algorithm:
         "Independent Poisson distributions for each team's scoring. P(Home=i, Away=j) = P_home(i) × P_away(j) where P_team(k) = e^(-λ) × λ^k / k!. Lambda derived from team xG adjusted for opponent defensive strength.",
       keyMetrics: [
-        "7×7 matrix covers 95%+ of realistic outcomes",
-        "Calibration error < 2% on totals markets",
+        "Score probability distribution based on the configured scoring model",
+        "Calibration is evaluated on held-out, sport-specific samples",
         "Supports MLB, NHL, soccer natively",
       ],
     },
@@ -477,7 +477,7 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
     id: "steam",
     label: "Steam Detection",
     description:
-      "Multi-book sharp money detection. Flags when 3+ sharp books move in sync within 2 minutes.",
+      "Detects notable line movement across supported feeds when comparable, fresh quotes are available.",
     icon: "🔥",
     color: "#ef4444",
     x: 440,
@@ -494,11 +494,11 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
         "Magnitude (cents moved)",
       ],
       algorithm:
-        "Monitors Pinnacle, Circa, and Bookmaker as sharp indicators. When 3+ sharp books move the same direction by ≥3 cents within a 2-minute window, a steam alert fires. False positive filtering via volume confirmation and reverse-steam detection.",
+        "Compares timestamped market movements across supported sources. Alerts are informational and depend on source coverage, quote freshness, and matching market definitions.",
       keyMetrics: [
-        "Average 12-18 steam moves per day across all sports",
-        "72% of steam moves predict final line direction",
-        "Alert latency: <30 seconds from first move",
+        "Alert volume varies with market activity and source availability",
+        "Historical signal quality is not represented as a fixed percentage",
+        "Alert delivery depends on source update cadence and network conditions",
       ],
     },
   },
@@ -528,15 +528,15 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
       keyMetrics: [
         "Default fraction: 0.25 (quarter Kelly)",
         "Max single-bet exposure: 5% bankroll",
-        "Geometric growth optimization over 1000+ bet horizon",
+        "Fractional Kelly sizing with user-selected risk limits",
       ],
     },
   },
   {
     id: "grok",
-    label: "Grok-4 Strategy",
+    label: "AI Analysis Layer",
     description:
-      "xAI Grok-4 for complex strategy analysis. Synthesizes all signals into actionable recommendations.",
+      "AI-assisted synthesis of available quantitative and contextual signals; outputs are informational, not guarantees.",
     icon: "🤖",
     color: "#f0b800",
     x: 240,
@@ -556,11 +556,11 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
         "Recommended action",
       ],
       algorithm:
-        "Grok-4 receives a structured prompt with all quantitative signals plus contextual data (injuries, weather, rest days). It synthesizes conflicting signals, identifies narrative factors the models miss, and produces a confidence-weighted recommendation with reasoning chain.",
+        "The analysis layer receives only the data available for the event and produces a summary with uncertainty context. Missing or stale inputs must be labeled rather than inferred.",
       keyMetrics: [
-        "Invoked for 'high complexity' picks only",
-        "Average response time: 3.2s",
-        "Adds ~4% accuracy on conflicting-signal games",
+        "Model selection depends on configured server-side routing",
+        "Response time varies by provider and request complexity",
+        "No accuracy lift is claimed without a dated, reproducible evaluation",
       ],
     },
   },
@@ -568,7 +568,7 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
     id: "pick",
     label: "Final Pick",
     description:
-      "Confidence-scored pick with full audit trail: EV%, Kelly%, steam status, Elo edge, and Poisson model agreement.",
+      "Pre-game pick record with available model context, source timestamps, and verification hash.",
     icon: "✅",
     color: "#22c55e",
     x: 440,
@@ -576,7 +576,7 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
     detail: {
       inputs: [
         "All upstream model outputs",
-        "Confidence threshold (default 65%)",
+        "Configured model and publication checks",
         "Bankroll context",
       ],
       outputs: [
@@ -586,11 +586,11 @@ export const AI_MODEL_PIPELINE_NODES: FlowNode[] = [
         "Full audit trail",
       ],
       algorithm:
-        "Weighted ensemble: Shin EV (30%), Elo edge (25%), Poisson agreement (20%), Steam confirmation (15%), Grok synthesis (10%). Only picks with confidence ≥65% and positive Kelly are published. Every pick is timestamped and immutable for CLV grading.",
+        "The pipeline combines configured statistical and market inputs. Public picks are timestamped and hashed before the event so the published record can be independently checked.",
       keyMetrics: [
-        "Average 8-12 picks published daily",
-        "Historical CLV: +2.3 cents average",
-        "All picks graded within 4 hours of game completion",
+        "Pick volume varies by sport, schedule, and data quality",
+        "Aggregate CLV is shown only when a comparable, timestamped ledger sample is available",
+        "Grading occurs when supported final results are available",
       ],
     },
   },
@@ -662,7 +662,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
     id: "ev-finder",
     label: "+EV Finder",
     description:
-      "Real-time scanner across 15+ books. Surfaces bets where offered odds exceed true probability (positive expected value).",
+      "Compares available prices across supported feeds with estimated fair probabilities when matching market data is available.",
     icon: "🔍",
     color: "#10b981",
     x: 440,
@@ -682,9 +682,9 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
       algorithm:
         "Compares each book's offered odds against Shin-derived true probabilities. Any bet where offered_odds > fair_odds is flagged as +EV. Sorted by Kelly-weighted expected value. Filters out low-liquidity and closing markets.",
       keyMetrics: [
-        "Average 40-80 +EV opportunities per day",
-        "Median edge: 3.2%",
-        "Refreshes every 60 seconds",
+        "Opportunity volume varies with slate size, market availability, and data freshness",
+        "No fixed average edge is claimed; each displayed edge depends on the available market snapshot",
+        "Refresh cadence varies by provider and market",
       ],
     },
   },
@@ -692,7 +692,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
     id: "strategy",
     label: "Strategy Builder",
     description:
-      "Describe your betting style in plain English. Grok-4 AI converts it into a quantitative strategy with backtested results.",
+      "Planned Phase 2 capability: natural-language strategy rules and historical evaluation, subject to validated data coverage.",
     icon: "🧠",
     color: "#f0b800",
     x: 40,
@@ -711,11 +711,11 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
         "Recommended adjustments",
       ],
       algorithm:
-        "Grok-4 parses your plain-English strategy into quantifiable rules (e.g., 'bet NFL underdogs getting 7+ points at home' → filter criteria). Then runs 10,000 Monte Carlo simulations against historical data to show expected ROI, max drawdown, and Sharpe ratio.",
+        "This capability is not marketed as live until the strategy rules, historical dataset, transaction costs, and reproducibility controls are released and validated.",
       keyMetrics: [
-        "Supports any sport/market combination",
-        "Backtest window: up to 5 years",
-        "Results in <15 seconds",
+        "Planned coverage will be documented by supported sport and market",
+        "Historical coverage will be disclosed before release",
+        "Performance targets will be published only after production validation",
       ],
     },
   },
@@ -723,7 +723,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
     id: "backtest",
     label: "Backtesting",
     description:
-      "10,000-simulation Monte Carlo engine. See median ROI, max drawdown, Sharpe ratio, and ruin probability before risking capital.",
+      "Planned Phase 2 backtesting capability. Historical coverage and assumptions will be disclosed before release.",
     icon: "📈",
     color: "#06b6d4",
     x: 240,
@@ -742,11 +742,11 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
         "Ruin probability",
       ],
       algorithm:
-        "Bootstrap resampling of historical bet outcomes (10,000 iterations). Each simulation randomly samples from your strategy's historical hit rate with replacement, applying Kelly sizing. Produces a full distribution of possible outcomes.",
+        "Backtesting methodology will use documented chronological splits, sample sizes, and explicit cost assumptions before being presented as a live product feature.",
       keyMetrics: [
-        "10,000 simulations per backtest",
-        "Covers NFL/NBA/MLB/NHL",
-        "Includes transaction costs and vig",
+        "Planned; not a current performance claim",
+        "Planned sport coverage will be listed after data validation",
+        "Transaction costs and vig assumptions will be disclosed in the released methodology",
       ],
     },
   },
@@ -754,7 +754,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
     id: "alerts",
     label: "Smart Alerts",
     description:
-      "Push notifications for steam moves, high-EV opportunities, and closing line value changes. Never miss an edge.",
+      "Configurable notifications for supported data and user-selected thresholds. Alerts do not guarantee an opportunity or outcome.",
     icon: "🔔",
     color: "#ef4444",
     x: 440,
@@ -773,9 +773,9 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
         "Discord webhook",
       ],
       algorithm:
-        "Event-driven notification system. Triggers on: steam moves (3+ sharp books), new +EV opportunities above user threshold, CLV changes >2 cents, and pick publication. Configurable per sport, market, and minimum edge.",
+        "Event-driven notification system. Triggers depend on configured thresholds, source availability, and supported event data. Users can configure available notification preferences.",
       keyMetrics: [
-        "Average alert latency: <45 seconds",
+        "Delivery time varies by provider and notification channel",
         "Configurable thresholds",
         "Supports push, email, Discord, and in-app",
       ],
@@ -785,7 +785,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
     id: "track",
     label: "Bet Tracker",
     description:
-      "Log every bet with automatic CLV grading. See which strategies actually beat the closing line over time.",
+      "Log user-entered bets and compare entry prices with matching closing market prices when available.",
     icon: "📝",
     color: "#f59e0b",
     x: 140,
@@ -799,10 +799,10 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
         "Exportable history",
       ],
       algorithm:
-        "Automatic CLV calculation: compares your bet odds at time of placement vs. closing line. Positive CLV = you beat the market. Aggregates by strategy, sport, and time period. Auto-grades win/loss/push within 4 hours of game completion.",
+        "CLV requires comparable market definitions and a valid closing quote. Results are calculated only when the necessary entry, closing, and settlement data are available.",
       keyMetrics: [
         "Unlimited bet logging",
-        "Auto-grading within 4 hours",
+        "Grading depends on supported result feeds and correction windows",
         "CSV and PDF export",
       ],
     },
@@ -811,7 +811,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
     id: "profit",
     label: "Profit",
     description:
-      "Data-driven bettors using ChalkPicks average 6.2% ROI. The edge compounds — let math replace gut feeling.",
+      "Review settled results, ROI methodology, and CLV from recorded data. Past performance does not guarantee future results.",
     icon: "💎",
     color: "#22c55e",
     x: 340,
@@ -828,11 +828,11 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
         "Verifiable track record",
       ],
       algorithm:
-        "The mathematical edge compounds over hundreds of bets. With a 3% average edge and quarter-Kelly sizing, expected bankroll growth follows a geometric progression. The law of large numbers ensures convergence to expected value over sufficient sample size.",
+        "Performance metrics must be calculated from recorded ledger rows with disclosed sample size, date range, stake convention, and assumptions. No profit or outcome is guaranteed.",
       keyMetrics: [
-        "Platform average ROI: 6.2%",
-        "Median time to profitability: 47 bets",
-        "Top quartile members: 12%+ ROI",
+        "No platform-wide ROI is claimed without a dated, auditable sample",
+        "No time-to-profitability claim is made",
+        "No member ROI claim is made without a disclosed, verified sample",
       ],
     },
   },
@@ -843,8 +843,8 @@ export const PLATFORM_FLOW_EDGES: FlowEdge[] = [
   { from: "dashboard", to: "ev-finder" },
   { from: "dashboard", to: "strategy" },
   { from: "ev-finder", to: "alerts", label: "+EV alerts" },
-  { from: "strategy", to: "backtest", label: "test it" },
-  { from: "backtest", to: "track", label: "deploy" },
+  { from: "strategy", to: "backtest", label: "planned evaluation" },
+  { from: "backtest", to: "track", label: "review outcomes" },
   { from: "alerts", to: "track", label: "bet placed" },
   { from: "track", to: "profit", label: "compound" },
 ];

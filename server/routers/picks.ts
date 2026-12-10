@@ -8,6 +8,7 @@ import { picks } from "../../drizzle/schema";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { afterPickCreated } from "../_core/after-pick-created";
+import { buildPickDedupeKey } from "../_core/pick-dedupe";
 import { TRPCError } from "@trpc/server";
 
 const SPORTS_LIST = [
@@ -228,6 +229,14 @@ export const picksRouter = router({
           homeTeam: homeTeam ?? input.matchup,
           awayTeam: awayTeam ?? "",
           recommendation: parsed.recommendation,
+          dedupeKey: buildPickDedupeKey({
+            sportKey: input.sportKey,
+            pickDate: today,
+            homeTeam: homeTeam ?? input.matchup,
+            awayTeam: awayTeam ?? "",
+            pickType: parsed.pickType,
+            recommendation: parsed.recommendation,
+          }),
           odds: Math.round(parsed.odds),
           confidenceScore: Math.min(
             95,

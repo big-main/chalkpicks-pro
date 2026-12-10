@@ -110,7 +110,7 @@ const PAGE_META: Record<string, PageMeta> = {
   "/": {
     title: "ChalkPicks — AI Sports Betting Picks & +EV Finder",
     description:
-      "AI-powered sports betting picks with +EV finder, CLV tracker, arbitrage detector, and steam move alerts. Beat the closing line every time.",
+      "AI-assisted sports analytics with odds comparison, +EV analysis, arbitrage calculations, pick research, and closing-line tracking. Data coverage and freshness vary by sport, market, and provider.",
     canonicalPath: "/",
     jsonLd: [
       orgLd(),
@@ -153,14 +153,14 @@ const CURATED_PAGES: CuratedPage[] = [
     path: "/ev-finder",
     title: "+EV Finder — Real Expected Value Bets | ChalkPicks",
     description:
-      "Find positive expected value (+EV) bets in real time. Devigged odds from 15+ sportsbooks with Pinnacle as the sharp reference line.",
+      "Compare supported sportsbook prices with no-vig market estimates and probability inputs to identify potential +EV opportunities. Data availability and freshness vary by book and market; calculated edges are estimates, not guarantees.",
     breadcrumb: [{ name: "+EV Finder", path: "/ev-finder" }],
   },
   {
     path: "/arbitrage",
     title: "Sports Betting Arbitrage Finder — ChalkPicks",
     description:
-      "Lock in guaranteed profit by betting both sides across sportsbooks. Real-time arbitrage scanner across DraftKings, FanDuel, BetMGM, Caesars, and more.",
+      "Find potential price discrepancies across supported sportsbooks and calculate theoretical hedge stakes. Execution depends on both prices remaining available, accepted limits, matching market rules, and settlement.",
     breadcrumb: [{ name: "Arbitrage", path: "/arbitrage" }],
   },
   {

@@ -141,7 +141,7 @@ export const routeSEO: RouteSEOEntry[] = [
     path: "/arbitrage",
     title: "Sports Betting Arbitrage Finder | ChalkPicks",
     description:
-      "Find live arbitrage betting opportunities across sportsbooks with exact stake calculations for guaranteed risk-free profit.",
+      "Find potential sportsbook price discrepancies and calculate theoretical hedge stakes. Real outcomes depend on current prices, accepted limits, fees, and matching settlement rules.",
     sitemap: true,
     changefreq: "hourly",
     priority: 0.9,
@@ -382,7 +382,7 @@ export const routeSEO: RouteSEOEntry[] = [
     path: "/free-picks",
     title: "Free Sports Betting Picks Today — AI-Powered | ChalkPicks",
     description:
-      "Get free AI-generated sports betting picks every day. NFL, NBA, MLB, NHL picks with confidence scores. No credit card required.",
+      "Browse AI-assisted sports picks and analysis across supported leagues. Review each pick’s timestamp, market data, confidence context, and verification status.",
     sitemap: true,
     changefreq: "daily",
     priority: 0.95,
@@ -402,7 +402,7 @@ export const routeSEO: RouteSEOEntry[] = [
     title:
       "Free Bet Converter — Convert Sportsbook Promos to Cash | ChalkPicks",
     description:
-      "Convert sportsbook free bet bonuses into guaranteed cash profit using hedging. Calculate the exact hedge bet needed to lock in real money from any free bet.",
+      "Estimate the hedge stake and modeled net result for a stake-not-returned sportsbook free bet. Results depend on current prices, offer terms, fees, and matching settlement rules.",
     sitemap: true,
     changefreq: "monthly",
     priority: 0.8,

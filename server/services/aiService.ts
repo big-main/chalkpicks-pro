@@ -160,10 +160,10 @@ export async function generatePickAnalysis(
       system: systemPrompt,
       messages: [{ role: "user", content: userPrompt }],
     });
-    responseText = response.content
-      .filter((block): block is Anthropic.TextBlock => block.type === "text")
-      .map(block => block.text)
-      .join("\n");
+    responseText = response.content.reduce<string[]>((parts, block) => {
+      if (block.type === "text") parts.push(block.text);
+      return parts;
+    }, []).join("\n");
   }
 
   return createPickAnalysisResult(input, extractAnalysisText(responseText));

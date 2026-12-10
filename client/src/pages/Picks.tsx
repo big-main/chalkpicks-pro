@@ -65,7 +65,8 @@ import ConfidenceBar from "@/components/ConfidenceBar";
 import { motion } from "framer-motion";
 
 import {
-  DEFAULT_FILTERS,\n  dedupePickBoardRows,
+  DEFAULT_FILTERS,
+  dedupePickBoardRows,
   filterAndSortPickBoard,
   getPickBoardDateRange,
   sanitizePickBoardFilters,

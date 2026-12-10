@@ -340,7 +340,7 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         return sum + (odds > 0 ? odds : 10000 / Math.abs(odds));
       }, 0);
       const roi = totalStaked ? Math.round((totalProfit / totalStaked) * 10000) / 100 : null;
-      const clvValues = settled.map(row => Number(row.clvValue)).filter(Number.isFinite);
+      const clvValues = settled.filter(row => row.clvValue != null).map(row => Number(row.clvValue)).filter(Number.isFinite);
       const clvAverage = clvValues.length ? Math.round((clvValues.reduce((sum, value) => sum + value, 0) / clvValues.length) * 100) / 100 : null;
       const summarize = (group: Array<Record<string, any>>) => {
         const groupWins = group.filter(row => row.result === 'win').length;
@@ -351,7 +351,7 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
           const odds = Number(row.oddsAtLock);
           return sum + (row.result === 'loss' ? -100 : odds > 0 ? odds : 10000 / Math.abs(odds));
         }, 0);
-        const groupClv = group.map(row => Number(row.clvValue)).filter(Number.isFinite);
+        const groupClv = group.filter(row => row.clvValue != null).map(row => Number(row.clvValue)).filter(Number.isFinite);
         const decisions = groupWins + groupLosses;
         return {
           wins: groupWins, losses: groupLosses, pushes: groupPushes,

@@ -1,5 +1,5 @@
 import Navbar from "@/components/Navbar";
-import { ExternalLink, Star, Shield, Zap, Gift, TrendingUp, DollarSign } from "lucide-react";
+import { ExternalLink, Shield, Gift } from "lucide-react";
 
 const SPORTSBOOKS = [
   {
@@ -7,7 +7,7 @@ const SPORTSBOOKS = [
     logo: "DK",
     color: "#f0b800",
     bonus: "Check current promotions and terms on the operator’s official website.",
-    features: ["Best mobile app", "Same-game parlays", "Live betting", "Fast payouts"],
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.draftkings.com/r/sb/ChalkPicks",
     badge: "OPERATOR LISTING",
     badgeColor: "#39ff14",
@@ -19,7 +19,7 @@ const SPORTSBOOKS = [
     logo: "FD",
     color: "#39ff14",
     bonus: "Check current promotions and terms on the operator’s official website.",
-    features: ["Fastest withdrawals", "No-sweat first bet", "Live streaming", "Great promos"],
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.fanduel.com/join/sportsbook?referral=ChalkPicks",
     badge: "OPERATOR LISTING",
     badgeColor: "#f0b800",
@@ -31,7 +31,7 @@ const SPORTSBOOKS = [
     logo: "MGM",
     color: "#d4a017",
     bonus: "Check current promotions and terms on the operator’s official website.",
-    features: ["Huge welcome offer", "One Game Parlay", "Early cash out", "Loyalty rewards"],
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://sports.betmgm.com/en/sports?referral=chalkpicks",
     badge: "OPERATOR LISTING",
     badgeColor: "#d4a017",
@@ -43,7 +43,7 @@ const SPORTSBOOKS = [
     logo: "CZR",
     color: "#fbbf24",
     bonus: "Check current promotions and terms on the operator’s official website.",
-    features: ["Caesars Rewards", "Odds boosts daily", "Live betting", "VIP perks"],
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.caesars.com/sportsbook-and-casino?referral=chalkpicks",
     badge: "OPERATOR LISTING",
     badgeColor: "#fbbf24",
@@ -55,7 +55,7 @@ const SPORTSBOOKS = [
     logo: "BR",
     color: "#f97316",
     bonus: "Check current promotions and terms on the operator’s official website.",
-    features: ["iRush Rewards", "Live in-play", "Competitive odds", "Fast signup"],
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.betrivers.com/?page=sportsbook&referral=chalkpicks",
     badge: "OPERATOR LISTING",
     badgeColor: "#f97316",
@@ -67,7 +67,7 @@ const SPORTSBOOKS = [
     logo: "PB",
     color: "#ef4444",
     bonus: "Check current promotions and terms on the operator’s official website.",
-    features: ["PointsBetting", "Unique bet types", "Daily promos", "Great NFL odds"],
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://pointsbet.com/sports/?referral=chalkpicks",
     badge: "OPERATOR LISTING",
     badgeColor: "#ef4444",
@@ -79,7 +79,7 @@ const SPORTSBOOKS = [
     logo: "ESPN",
     color: "#ff6b35",
     bonus: "Check current promotions and terms on the operator’s official website.",
-    features: ["ESPN integration", "Sports news", "Live scores", "Parlay builder"],
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://espnbet.com/?referral=chalkpicks",
     badge: "OPERATOR LISTING",
     badgeColor: "#ff6b35",
@@ -91,7 +91,7 @@ const SPORTSBOOKS = [
     logo: "B365",
     color: "#00b04f",
     bonus: "Check current promotions and terms on the operator’s official website.",
-    features: ["Best live betting", "Huge market depth", "Cash out", "Streaming"],
+    features: ["Markets", "Current offers", "Location eligibility"],
     url: "https://www.bet365.com/?referral=chalkpicks",
     badge: "OPERATOR LISTING",
     badgeColor: "#00b04f",
@@ -100,7 +100,7 @@ const SPORTSBOOKS = [
   },
 ];
 
-const DISCLAIMER = "ChalkPicks may earn a commission when you sign up through our links. This helps support the platform at no extra cost to you. Always gamble responsibly. Must be 21+ and in an eligible state. Terms and conditions apply.";
+const DISCLAIMER = "ChalkPicks may earn a commission when you sign up through our links. This helps support the platform at no extra cost to you. Always gamble responsibly. Must be 21+ or the legal age in your jurisdiction, and located where the operator is authorized. Terms and conditions apply.";
 
 export default function Sportsbooks() {
   return (

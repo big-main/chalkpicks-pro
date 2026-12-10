@@ -19,7 +19,7 @@ const faqs = [
   {
     question: "What data sources does ChalkPicks use?",
     answer:
-      "ChalkPicks ingests real-time odds from 15+ regulated sportsbooks via The Odds API, historical game data from ESPN and league APIs, player statistics, weather data, injury reports, and public betting percentages.",
+      "ChalkPicks ingests real-time odds from supported sportsbook feeds with provider timestamps, historical game data from ESPN and league APIs, player statistics, weather data, injury reports, and public betting percentages.",
   },
   {
     question: "How often are models retrained?",
@@ -89,7 +89,7 @@ export default function Methodology() {
               {[
                 {
                   title: "Odds-Based Model",
-                  desc: "Detects mispriced lines by comparing real-time odds across 15+ books against no-vig fair probabilities.",
+                  desc: "Detects mispriced lines by comparing real-time odds across supported sportsbook prices against no-vig fair probabilities.",
                 },
                 {
                   title: "Elo Power Rating",
@@ -166,8 +166,7 @@ export default function Methodology() {
           </p>
           <div className="p-4 rounded-lg border border-green-500/20 bg-green-500/5">
             <p className="text-sm font-medium text-green-400">
-              Our 90-day rolling CLV average: +2.8 cents per dollar wagered —
-              meaning our picks consistently beat the closing line by nearly 3%.
+              Aggregate CLV is reported only when comparable, timestamped ledger records and a disclosed sample are available.
             </p>
           </div>
         </section>

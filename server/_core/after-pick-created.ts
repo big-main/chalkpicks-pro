@@ -38,7 +38,7 @@ export async function afterPickCreated(
   }
 
   const pickId = Number(id);
-  void commitPickRowToLedger({
+  const ledgerLock = await commitPickRowToLedger({
     id: pickId,
     sportKey: fields.sportKey,
     homeTeam: fields.homeTeam,
@@ -50,7 +50,11 @@ export async function afterPickCreated(
     pickDate: fields.pickDate,
     gameStartAt: fields.gameStartAt,
     tier: fields.tier,
-  }).catch(e => console.warn("[afterPickCreated] ledger failed:", e));
+  });
+  if (!ledgerLock) {
+    console.warn(`[afterPickCreated] pick ${pickId} was not published to the public ledger`);
+    return null;
+  }
 
   return pickId;
 }

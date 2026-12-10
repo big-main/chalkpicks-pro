@@ -150,7 +150,7 @@ export default function Sportsbooks() {
 
         {/* Sportsbook cards */}
         <div className="space-y-4 max-w-4xl mx-auto">
-          {SPORTSBOOKS.map((book, idx) => (
+          {SPORTSBOOKS.map((book) => (
             <div
               key={book.name}
               className="relative rounded-lg overflow-hidden"

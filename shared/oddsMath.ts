@@ -819,3 +819,119 @@ export function calculateMultiwayArbitrage(
     })),
   };
 }
+
+
+// ─── Free-bet hedge and ROI scenarios ────────────────────────────────────────
+
+export interface FreeBetHedgeResult {
+  hedgeBet: number;
+  profitIfFreeWins: number;
+  profitIfHedgeWins: number;
+  modeledNetProfit: number;
+  conversionRate: number;
+  totalRisk: number;
+}
+
+/**
+ * Model a stake-not-returned free bet hedged on the exact opposite outcome.
+ * The hedge stake is rounded to cents. The result is not guaranteed: it
+ * assumes both bets are accepted and settle under matching market rules.
+ */
+export function calculateFreeBetHedge(
+  freeBetAmount: number,
+  freeBetAmericanOdds: number,
+  hedgeAmericanOdds: number
+): FreeBetHedgeResult | null {
+  if (!Number.isFinite(freeBetAmount) || freeBetAmount <= 0) return null;
+
+  let freeDecimal: number;
+  let hedgeDecimal: number;
+  try {
+    freeDecimal = americanToDecimal(freeBetAmericanOdds);
+    hedgeDecimal = americanToDecimal(hedgeAmericanOdds);
+  } catch {
+    return null;
+  }
+
+  const hedgeBet =
+    Math.round(
+      ((freeBetAmount * (freeDecimal - 1)) / hedgeDecimal) * 100
+    ) / 100;
+  const profitIfFreeWins = freeBetAmount * (freeDecimal - 1) - hedgeBet;
+  const profitIfHedgeWins = hedgeBet * (hedgeDecimal - 1);
+  const modeledNetProfit = Math.min(profitIfFreeWins, profitIfHedgeWins);
+
+  return {
+    hedgeBet,
+    profitIfFreeWins,
+    profitIfHedgeWins,
+    modeledNetProfit,
+    conversionRate: (modeledNetProfit / freeBetAmount) * 100,
+    totalRisk: hedgeBet,
+  };
+}
+
+export interface RoiScenarioInput {
+  startingBankroll: number;
+  totalWagered: number;
+  netProfitLoss: number;
+  averageAmericanOdds: number;
+  averageUnitSize: number;
+  expectedWinRatePercent: number;
+}
+
+/**
+ * Calculate historical ROI and a clearly labeled flat-stake 100-bet scenario.
+ * Historical ROI uses net profit/loss divided by total amount risked, not
+ * starting bankroll. The scenario assumes the same average odds and unit size
+ * on every future bet; it is not a forecast or staking recommendation.
+ */
+export function calculateRoiScenario(input: RoiScenarioInput) {
+  if (
+    !Number.isFinite(input.startingBankroll) ||
+    input.startingBankroll < 0 ||
+    !Number.isFinite(input.totalWagered) ||
+    input.totalWagered < 0 ||
+    !Number.isFinite(input.netProfitLoss) ||
+    !Number.isFinite(input.averageUnitSize) ||
+    input.averageUnitSize <= 0 ||
+    !Number.isFinite(input.expectedWinRatePercent) ||
+    input.expectedWinRatePercent < 0 ||
+    input.expectedWinRatePercent > 100
+  ) {
+    return null;
+  }
+
+  let decimalOdds: number;
+  try {
+    decimalOdds = americanToDecimal(input.averageAmericanOdds);
+  } catch {
+    return null;
+  }
+
+  const winRate = input.expectedWinRatePercent / 100;
+  const expectedProfitPerBet =
+    winRate * input.averageUnitSize * (decimalOdds - 1) -
+    (1 - winRate) * input.averageUnitSize;
+  const projectedProfit100Bets = expectedProfitPerBet * 100;
+  const projectedWagered100Bets = input.averageUnitSize * 100;
+
+  return {
+    currentBankroll: input.startingBankroll + input.netProfitLoss,
+    roiPercent:
+      input.totalWagered > 0
+        ? (input.netProfitLoss / input.totalWagered) * 100
+        : null,
+    estimatedBetCount: input.totalWagered / input.averageUnitSize,
+    breakEvenWinRatePercent: (1 / decimalOdds) * 100,
+    unitExposurePercent:
+      input.startingBankroll > 0
+        ? (input.averageUnitSize / input.startingBankroll) * 100
+        : null,
+    expectedWins100Bets: winRate * 100,
+    expectedLosses100Bets: (1 - winRate) * 100,
+    projectedProfit100Bets,
+    projectedRoi100Bets:
+      (projectedProfit100Bets / projectedWagered100Bets) * 100,
+  };
+}

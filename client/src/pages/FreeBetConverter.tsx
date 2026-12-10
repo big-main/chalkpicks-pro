@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { calculateFreeBetHedge } from "@shared/oddsMath";
 import { Link } from "wouter";
 import Navbar from "@/components/Navbar";
 import { PageMeta } from "@/components/PageMeta";
@@ -25,24 +26,20 @@ const FAQS = [
   {
     question: "What is a free bet converter?",
     answer:
-      "A free bet converter calculates how to turn a sportsbook free bet into guaranteed cash profit by placing two opposing bets. You bet the free bet on one side and hedge with real money on the other side, locking in a profit regardless of the outcome.",
+      "A free bet converter estimates the hedge stake and modeled net result when a stake-not-returned promotional bet is placed on one side and cash is staked on the opposite outcome. The estimate depends on both bets being accepted and settled under matching rules; it is not a guarantee.",
   },
   {
     question: "What conversion rate should I expect?",
     answer:
-      "Typical free bet conversion rates range from 70-85% depending on the odds available. Higher odds on the free bet side and lower juice on the hedge side produce better conversion rates.",
+      "There is no fixed conversion rate. It changes with the free-bet odds, hedge price, stake-return rules, and any fees or limits. Compare the current prices and read the promotion terms before relying on the estimate.",
   },
   {
     question: "Which sportsbooks offer the best free bets to convert?",
     answer:
-      "DraftKings, FanDuel, BetMGM, Caesars, and PointsBet regularly offer sign-up bonuses and free bets. Comparing odds across books using ChalkPicks' odds comparison tool helps you find the best hedge odds.",
+      "Offer availability and eligibility vary by operator, location, account, and promotion. Check the current terms, permitted markets, expiration, and whether the promotional stake is returned on a win.",
   },
 ];
 
-function toDecimal(american: number): number {
-  if (american > 0) return american / 100 + 1;
-  return 100 / Math.abs(american) + 1;
-}
 
 export default function FreeBetConverter() {
   const [freeBetAmount, setFreeBetAmount] = useState("100");
@@ -50,33 +47,11 @@ export default function FreeBetConverter() {
   const [hedgeOdds, setHedgeOdds] = useState("-220");
 
   const result = useMemo(() => {
-    const amount = parseFloat(freeBetAmount) || 0;
-    const fbOddsNum = parseFloat(freeBetOdds.replace("+", "")) || 200;
-    const hedgeOddsNum = parseFloat(hedgeOdds.replace("+", "")) || -220;
-
-    if (!amount || isNaN(fbOddsNum) || isNaN(hedgeOddsNum)) return null;
-
-    const decFree = toDecimal(fbOddsNum);
-    const decHedge = toDecimal(hedgeOddsNum);
-
-    // Free bet wins: profit = amount * (decFree - 1) [stake not returned on free bet]
-    // Hedge wins: profit = hedgeBet * (decHedge - 1) - hedgeBet = hedgeBet * decHedge - 2*hedgeBet
-    // For guaranteed profit: amount*(decFree-1) - hedgeBet = hedgeBet*(decHedge-1)
-    // => hedgeBet = amount*(decFree-1) / decHedge
-    const hedgeBet = (amount * (decFree - 1)) / decHedge;
-    const profitIfFreeWins = amount * (decFree - 1) - hedgeBet;
-    const profitIfHedgeWins = hedgeBet * (decHedge - 1) - 0; // free bet loses (no stake returned)
-    const guaranteedProfit = Math.min(profitIfFreeWins, profitIfHedgeWins);
-    const conversionRate = (guaranteedProfit / amount) * 100;
-
-    return {
-      hedgeBet: Math.max(0, hedgeBet),
-      profitIfFreeWins,
-      profitIfHedgeWins,
-      guaranteedProfit: Math.max(0, guaranteedProfit),
-      conversionRate: Math.max(0, conversionRate),
-      totalRisk: Math.max(0, hedgeBet),
-    };
+    const amount = freeBetAmount.trim() === "" ? Number.NaN : Number(freeBetAmount);
+    const freeOdds = freeBetOdds.trim() === "" ? Number.NaN : Number(freeBetOdds);
+    const hedgeOddsValue = hedgeOdds.trim() === "" ? Number.NaN : Number(hedgeOdds);
+    if (!Number.isFinite(freeOdds) || !Number.isFinite(hedgeOddsValue)) return null;
+    return calculateFreeBetHedge(amount, freeOdds, hedgeOddsValue);
   }, [freeBetAmount, freeBetOdds, hedgeOdds]);
 
   return (
@@ -84,7 +59,7 @@ export default function FreeBetConverter() {
       <PageMeta pathname="/tools/free-bet-converter" />
       <HowToJsonLd
         name="How to Convert a Free Bet to Cash"
-        description="Convert any sportsbook free bet into guaranteed cash profit using the ChalkPicks free bet converter."
+        description="Estimate a hedge stake and modeled net result for a stake-not-returned free bet. Results depend on matching market and settlement rules."
         totalTime="PT3M"
         steps={[
           {
@@ -104,8 +79,8 @@ export default function FreeBetConverter() {
             text: "Place your free bet at the first sportsbook and the hedge bet with real money at the second sportsbook.",
           },
           {
-            name: "Collect your guaranteed profit",
-            text: "Regardless of which side wins, you collect the guaranteed profit shown by the calculator.",
+            name: "Collect your modeled net profit",
+            text: "Review the modeled net result and confirm both sides use matching markets, rules, and accepted prices. The estimate is not guaranteed.",
           },
         ]}
       />
@@ -142,9 +117,8 @@ export default function FreeBetConverter() {
               Free Bet Converter
             </h1>
             <p className="mt-2 text-muted-foreground max-w-xl mx-auto">
-              Convert any sportsbook free bet into guaranteed cash profit.
-              Calculate the exact hedge bet needed to lock in profit regardless
-              of outcome.
+              Estimate the hedge stake and net outcome for a stake-not-returned
+              free bet. Check the assumptions and settlement rules before acting.
             </p>
           </div>
 
@@ -211,10 +185,10 @@ export default function FreeBetConverter() {
                   <div className="space-y-4">
                     <div className="p-4 rounded-lg bg-[#39ff14]/5 border border-[#39ff14]/20 text-center">
                       <p className="text-xs text-slate-400 mb-1">
-                        Guaranteed Profit
+                        Modeled Net Profit
                       </p>
                       <p className="text-3xl font-bold text-[#39ff14]">
-                        ${result.guaranteedProfit.toFixed(2)}
+                        ${result.modeledNetProfit.toFixed(2)}
                       </p>
                     </div>
 
@@ -263,19 +237,22 @@ export default function FreeBetConverter() {
                         <strong className="text-white">
                           ${result.hedgeBet.toFixed(2)}
                         </strong>{" "}
-                        on the opposite side to guarantee{" "}
+                        on the opposite side for an estimated net result of{" "}
                         <strong className="text-[#39ff14]">
-                          ${result.guaranteedProfit.toFixed(2)}
+                          ${result.modeledNetProfit.toFixed(2)}
                         </strong>{" "}
                         profit.
                       </p>
                     </div>
+                    <p className="mt-3 text-xs text-amber-300/80">
+                      Estimate only: assumes opposing sides in the same market, both bets accepted, stake-not-returned free-bet terms, and matching settlement rules. Fees, limits, line movement, voids, dead heats, or rule differences can change the outcome.
+                    </p>
                   </div>
                 ) : (
                   <div className="text-center py-8 text-slate-500">
                     <TrendingUp className="w-10 h-10 mx-auto mb-3 opacity-30" />
                     <p className="text-sm">
-                      Enter your free bet details to see results
+                      Enter a positive free-bet amount and valid, non-zero American odds to see results
                     </p>
                   </div>
                 )}
@@ -292,11 +269,11 @@ export default function FreeBetConverter() {
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-slate-300">
               <p>
-                Free bets are promotional credits given by sportsbooks that let
-                you place a bet without risking your own money — but the stake
-                is not returned when you win. A free bet converter turns this
-                into guaranteed cash by placing a hedge bet on the opposite
-                outcome at another sportsbook.
+                Free bets are promotional credits where the stake is often not
+                returned on a win. This calculator models the opposite-side
+                cash stake needed to balance the two outcomes. The estimate
+                assumes both bets are accepted and settled under matching rules;
+                it can change with line movement, limits, fees, voids, or market differences.
               </p>
               <div className="grid md:grid-cols-3 gap-4 mt-4">
                 {[
@@ -312,7 +289,7 @@ export default function FreeBetConverter() {
                   },
                   {
                     title: "Step 3: Collect Profit",
-                    desc: "Regardless of which side wins, you collect a guaranteed profit. The conversion rate shows what % of the free bet value you lock in as cash.",
+                    desc: "Compare the modeled outcomes and conversion rate. Real results can differ because of accepted prices, limits, fees, voids, or settlement rules.",
                     color: "text-purple-400",
                   },
                 ].map(({ title, desc, color }) => (

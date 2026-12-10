@@ -29,7 +29,7 @@ Without this table, ledger lock fails and newly generated picks are deactivated 
 4. `clv.modelSkill` replays CLV series → skill rating
 5. Public proof: `/verify/{contentHash}`.
 
-The canonical payload includes the pre-game event start, market source, market snapshot retrieval timestamp, locked odds, confidence score, and expected-value edge score. Public performance is derived from settled ledger rows only. Flat-stake ROI excludes records without locked American odds; CLV is reported only when a comparable closing quote exists.
+The canonical payload includes the pre-game event start, market source, market snapshot retrieval timestamp, locked odds, confidence score, and expected-value edge score. Public performance is derived from settled ledger rows only. Flat-stake ROI excludes records without locked American odds; CLV is reported only when a matching selection and point are observed near event start. Missing closing quotes remain null—no synthetic zero-CLV fallback is written.
 
 ## Skill formula
 

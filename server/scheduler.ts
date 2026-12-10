@@ -25,27 +25,6 @@ type SlateMatchup = {
 };
 type SlateEntry = { matchup: SlateMatchup; event?: OddsEvent };
 
-const DEV_FALLBACK_MATCHUPS: SlateMatchup[] = [
-  {
-    sportKey: "nfl",
-    homeTeam: "Kansas City Chiefs",
-    awayTeam: "Las Vegas Raiders",
-    pickType: "spread",
-  },
-  {
-    sportKey: "nba",
-    homeTeam: "Boston Celtics",
-    awayTeam: "Golden State Warriors",
-    pickType: "over_under",
-  },
-  {
-    sportKey: "mlb",
-    homeTeam: "Los Angeles Dodgers",
-    awayTeam: "San Francisco Giants",
-    pickType: "moneyline",
-  },
-];
-
 const SLATE_SPORTS = [
   "nfl",
   "nba",
@@ -272,17 +251,9 @@ export async function runDailyPicksJob() {
       );
       return;
     }
-  } else if (isProd) {
-    // HARD STOP: never invent matchups in production
-    console.error(
-      "[Scheduler] REFUSING pick generation: ODDS_API_KEY missing in production. No fabricated picks."
-    );
-    return;
   } else {
-    console.warn(
-      "[Scheduler] Odds API key missing — DEV fallback matchups only (non-production)."
-    );
-    slate = DEV_FALLBACK_MATCHUPS.map(matchup => ({ matchup }));
+    console.warn("[Scheduler] Odds API key missing; mock fallback picks are disabled. No picks generated.");
+    return;
   }
 
   let generated = 0;

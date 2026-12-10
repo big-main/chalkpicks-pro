@@ -587,8 +587,8 @@ export default function Performance() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
-                    CLV (Closing Line Value) tracked on every bet — the #1
-                    predictor of long-term edge
+                    CLV (Closing Line Value) is reported only when a comparable closing quote
+                    is available; it is a process metric, not a guarantee
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
@@ -597,13 +597,14 @@ export default function Performance() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
-                    No cherry-picked timeframes — lifetime record shown by
-                    default
+                    Lifetime public-ledger sample shown by default; non-ledger records
+                    are excluded
                   </li>
                 </ul>
               </div>
             </div>
           </NeonCard>
+          <p className="mt-4 text-xs text-white/35 leading-relaxed">ROI uses a $100 flat-stake convention and includes only settled ledger entries with locked American odds; records without locked odds are excluded. CLV is included only when a comparable closing quote is available. Historical metrics do not predict or guarantee future outcomes.</p>
         </div>
 
         {/* Bottom CTA */}
@@ -616,8 +617,7 @@ export default function Performance() {
             Ready to Bet <span className="text-emerald-gradient">Smarter?</span>
           </h2>
           <p className="text-white/45 mb-8 max-w-md mx-auto">
-            Get access to every pick, real-time odds, +EV finder, and all
-            premium tools.
+            Get access to available picks, supported odds comparisons, +EV tools, and premium analytics.
           </p>
           <div className="flex gap-4 justify-center flex-wrap">
             <Link href="/pricing">

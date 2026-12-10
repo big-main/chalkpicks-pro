@@ -18,13 +18,13 @@ interface OddsSportConfig {
 
 const ODDS_CONFIGS: Record<string, OddsSportConfig> = {
   nfl: { key: "americanfootball_nfl", name: "NFL", fullName: "National Football League", slug: "nfl", description: "Compare NFL odds across DraftKings, FanDuel, BetMGM, Caesars, and more. Find the best moneyline, spread, and total odds for every NFL game." },
-  nba: { key: "basketball_nba", name: "NBA", fullName: "National Basketball Association", slug: "nba", description: "Real-time NBA odds comparison across 15+ sportsbooks. Find the best lines for moneyline, spread, and over/under bets." },
+  nba: { key: "basketball_nba", name: "NBA", fullName: "National Basketball Association", slug: "nba", description: "Real-time NBA odds comparison across supported sportsbooks. Find the best lines for moneyline, spread, and over/under bets." },
   mlb: { key: "baseball_mlb", name: "MLB", fullName: "Major League Baseball", slug: "mlb", description: "Compare MLB odds across all major sportsbooks. Find the best moneyline and run line odds for today's baseball games." },
   nhl: { key: "icehockey_nhl", name: "NHL", fullName: "National Hockey League", slug: "nhl", description: "NHL odds comparison across DraftKings, FanDuel, BetMGM, and more. Find the best puck line and moneyline odds." },
 };
 
 const ODDS_FAQS = [
-  { question: "How often are odds updated?", answer: "Odds are refreshed every 60 seconds from The Odds API, pulling real-time data from 15+ US-legal sportsbooks including DraftKings, FanDuel, BetMGM, Caesars, PointsBet, and BetRivers." },
+  { question: "How often are odds updated?", answer: "Odds are refreshed as providers publish updates from The Odds API, pulling real-time data from supported US-legal sportsbooks including DraftKings, FanDuel, BetMGM, Caesars, PointsBet, and BetRivers." },
   { question: "What is the devig (no-vig) line?", answer: "The devig line removes the bookmaker's margin (vig/juice) using proportional normalization. We use the sharpest book (lowest hold) as the reference to calculate fair (no-vig) probabilities." },
   { question: "How do I find +EV bets?", answer: "Our +EV Finder compares each sportsbook's offered odds against the devigged fair line. Any bet where the offered odds are better than the fair odds has positive expected value (+EV)." },
   { question: "What does 'hold' mean?", answer: "Hold (or vig/juice) is the bookmaker's built-in margin. For example, -110/-110 has a 4.76% hold. Lower hold means fairer odds. Pinnacle typically has the lowest hold." },
@@ -92,7 +92,7 @@ export default function OddsPage() {
           <Paywall
             tier="monthly"
             title={`${config.name} Live Odds`}
-            description="Get real-time odds comparison across 15+ sportsbooks with our Pro plan."
+            description="Get real-time odds comparison across supported sportsbooks with our Pro plan."
           />
         ) : isLoading ? (
           <div className="space-y-4">

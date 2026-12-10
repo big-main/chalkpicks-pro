@@ -170,8 +170,10 @@ export default function AILeaderboard() {
                 </div>
                 <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4 text-center">
                   <div className="text-2xl font-bold text-emerald-400">
-                    +{overallStats.roi}%
+                    {overallStats.roi == null ? "—" : `${overallStats.roi >= 0 ? "+" : ""}${overallStats.roi}%`}
                   </div>
+                  <div className="text-xs text-slate-500 mt-1">ROI · {overallStats.roiSample} locked-odds picks</div>
+                </div>
                   <div className="text-xs text-slate-500 mt-1">ROI</div>
                 </div>
               </div>

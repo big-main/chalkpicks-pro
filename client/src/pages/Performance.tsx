@@ -63,6 +63,12 @@ function ResultBadge({ result }: { result: string }) {
         LOSS
       </span>
     );
+  if (result === "void")
+    return (
+      <span className="badge-push px-2.5 py-0.5 text-[11px] font-bold tracking-wider">
+        VOID
+      </span>
+    );
   return (
     <span className="badge-push px-2.5 py-0.5 text-[11px] font-bold tracking-wider">
       PUSH
@@ -148,7 +154,7 @@ export default function Performance() {
         <div className="container relative z-10 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full glass-card-static text-xs font-semibold">
             <span className="live-dot" />
-            <span className="text-white/60">Verified Track Record</span>
+            <span className="text-white/60">Public Pre-Game Pick Ledger</span>
           </div>
 
           <h1
@@ -159,8 +165,7 @@ export default function Performance() {
             Record
           </h1>
           <p className="text-lg text-white/45 max-w-xl mx-auto mb-8">
-            Every pick tracked. Every result verified. No cherry-picking — this
-            is the full record.
+            Only picks locked to the public ledger before event start are included. Win rate, ROI, and CLV are calculated from settled ledger records with their available sample sizes.
           </p>
 
           {hasAccess ? (
@@ -182,8 +187,8 @@ export default function Performance() {
       <div className="container pb-20">
         {/* Overall Stats Grid */}
         {perfLoading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-12">
-            {[...Array(6)].map((_, i) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4 mb-12">
+            {[...Array(7)].map((_, i) => (
               <div key={i} className="h-[130px] skeleton rounded-xl" />
             ))}
           </div>
@@ -192,14 +197,14 @@ export default function Performance() {
             <StatCard
               label="Win Rate"
               value={perf ? `${perf.overall.winRate}%` : "—"}
-              sub="All-time settled"
+              sub="Settled ledger picks; pushes excluded"
               color="#39ff14"
               icon={Target}
             />
             <StatCard
               label="Total Picks"
               value={perf ? perf.overall.totalPicks.toLocaleString() : "—"}
-              sub="Generated"
+              sub="Public ledger entries"
               color="#f0b800"
               icon={TrendingUp}
             />
@@ -233,14 +238,22 @@ export default function Performance() {
             <StatCard
               label="ROI"
               value={
-                perf
+                perf?.overall.roi != null
                   ? `${perf.overall.roi >= 0 ? "+" : ""}${perf.overall.roi}%`
                   : "—"
               }
-              sub="$100 flat bet"
+              sub={perf ? `${perf.overall.roiSample} locked-odds picks · $100 flat stake` : "Awaiting verified sample"}
               color="#a855f7"
               icon={TrendingUp}
             />
+            <StatCard
+              label="Average CLV"
+              value={perf?.overall.clvAverage != null ? `${perf.overall.clvAverage}%` : "—"}
+              sub={perf ? `${perf.overall.clvSample} graded ledger entries` : "Awaiting verified sample"}
+              color="#60a5fa"
+              icon={Shield}
+            />
+
           </div>
         )}
 
@@ -479,7 +492,7 @@ export default function Performance() {
                                 : "rgba(255,255,255,0.5)",
                           }}
                         >
-                          {(pick.odds ?? 0) > 0 ? `+${pick.odds}` : pick.odds}
+                          {pick.odds == null ? "—" : pick.odds > 0 ? `+${pick.odds}` : pick.odds}
                         </td>
                         <td className="px-3 py-3">
                           <div className="flex items-center gap-2">
@@ -498,7 +511,7 @@ export default function Performance() {
                                     : "#f0b800",
                               }}
                             >
-                              {pick.confidenceScore}%
+                              {pick.confidenceScore == null ? "—" : `${pick.confidenceScore}%`}
                             </span>
                           </div>
                         </td>

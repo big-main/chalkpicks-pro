@@ -25,11 +25,11 @@ export const aiPicksRouter = router({
   generatePick: proProcedure
     .input(
       z.object({
-        sport: z.string(),
-        matchup: z.string(),
+        sport: z.string().trim().min(1).max(40),
+        matchup: z.string().trim().min(1).max(160),
         pickType: z.enum(["moneyline", "spread", "over_under", "player_prop"]),
-        odds: z.number(),
-        reasoning: z.string().optional(),
+        odds: z.number().finite().refine(value => value !== 0, "Odds must be non-zero"),
+        reasoning: z.string().max(4000).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -113,8 +113,8 @@ export const aiPicksRouter = router({
   calculateEV: publicProcedure
     .input(
       z.object({
-        odds: z.number(),
-        winProbability: z.number().min(0).max(1),
+        odds: z.number().finite().refine(value => value !== 0, "Odds must be non-zero"),
+        winProbability: z.number().finite().min(0).max(1),
         analysis: z.string().optional(),
       })
     )

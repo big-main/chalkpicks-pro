@@ -179,7 +179,7 @@ export default function DevigCalculator() {
           {/* CTA */}
           <section className="mt-12 text-center p-8 bg-card rounded-xl border border-border">
             <h2 className="text-xl font-bold mb-2">Want Automated +EV Detection?</h2>
-            <p className="text-muted-foreground mb-4">Our +EV Finder automatically deviggs every market across 15+ sportsbooks in real-time.</p>
+            <p className="text-muted-foreground mb-4">Our +EV Finder compares matching markets across supported sportsbook feeds when current prices are available.</p>
             <Link href="/ev-finder" className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors">
               Try +EV Finder <ArrowRight className="w-4 h-4" />
             </Link>

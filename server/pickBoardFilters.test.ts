@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_FILTERS,\n  dedupePickBoardRows,
+  DEFAULT_FILTERS,
+  dedupePickBoardRows,
   americanOddsToDecimal,
   filterAndSortPickBoard,
   getPickBoardDateRange,

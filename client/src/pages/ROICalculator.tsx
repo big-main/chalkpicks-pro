@@ -31,8 +31,8 @@ const numberFromInput = (value: string) =>
 
 export default function ROICalculator() {
   const [startingBankroll, setStartingBankroll] = useState("1000");
-  const [totalWagered, setTotalWagered] = useState("2000");
-  const [netProfitLoss, setNetProfitLoss] = useState("100");
+  const [totalWagered, setTotalWagered] = useState("0");
+  const [netProfitLoss, setNetProfitLoss] = useState("0");
   const [averageOdds, setAverageOdds] = useState("-110");
   const [unitSize, setUnitSize] = useState("25");
   const [expectedWinRate, setExpectedWinRate] = useState("55");

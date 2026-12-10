@@ -314,3 +314,48 @@ export function filterAndSortPickBoard<T extends PickBoardPick>(
     }
   });
 }
+
+
+/**
+ * Collapse duplicate sportsbook rows for the same fully identified pick.
+ * Intentionally returns rows with incomplete identity fields untouched: without
+ * a sport, event, market type, and recommendation we cannot safely infer sameness.
+ * Recommendation remains part of the key so different sides, totals, and prop
+ * lines are never merged just because they share a matchup.
+ */
+export function dedupePickBoardRows<T extends PickBoardPick>(picks: readonly T[]): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+
+  const normalize = (value: unknown) =>
+    typeof value === "string"
+      ? value.normalize("NFKC").trim().toLowerCase().replace(/\\s+/g, " ")
+      : "";
+
+  for (const pick of picks) {
+    const sport = normalize(pick.sportKey);
+    const home = normalize(pick.homeTeam);
+    const away = normalize(pick.awayTeam);
+    const market = normalize(pick.pickType);
+    const selection = normalize(pick.recommendation);
+    const gameTime = getPickGameTime(pick);
+    if (!sport || !home || !away || !market || !selection || gameTime === null) {
+      result.push(pick);
+      continue;
+    }
+
+    const key = JSON.stringify([
+      sport,
+      gameTime,
+      home,
+      away,
+      market,
+      selection,
+    ]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(pick);
+  }
+
+  return result;
+}

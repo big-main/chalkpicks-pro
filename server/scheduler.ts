@@ -294,6 +294,8 @@ export async function runDailyPicksJob() {
           edgeScore: pick.edgeScore,
           marketSource: pick.marketSource,
           marketSnapshotAt: pick.marketSnapshotAt,
+          marketSelection: pick.marketSelection,
+          marketPoint: pick.marketPoint,
           pickDate: pick.pickDate,
           gameStartAt: pick.commenceTime ? new Date(pick.commenceTime).toISOString() : null,
           tier: pick.tier,

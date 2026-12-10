@@ -209,7 +209,7 @@ const tools = [
     href: "/tools/free-bet-converter",
     label: "Free Bet Converter",
     icon: Gift,
-    desc: "Convert sportsbook free bets into guaranteed cash profit using hedging. Calculate exact hedge bet needed.",
+    desc: "Estimate the hedge stake and modeled net result for a stake-not-returned free bet. Check offer terms and settlement rules.",
     color: "#22d3ee",
   },
   {

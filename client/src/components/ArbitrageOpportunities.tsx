@@ -8,6 +8,41 @@ import { AlertCircle, TrendingUp, DollarSign, Target } from "lucide-react";
 export function ArbitrageOpportunities() {
   const [sport, setSport] = useState<string>("");
   const [minArb, setMinArb] = useState(1);
+  const [copyStatus, setCopyStatus] = useState<{
+    id: string;
+    message: string;
+    success: boolean;
+  } | null>(null);
+
+  const handleCopyComparison = async (opp: any) => {
+    const summary = [
+      `ChalkPicks arbitrage analysis — ${opp.eventName}`,
+      `Sport / market: ${opp.sport} / ${opp.marketType}`,
+      `Book 1: ${opp.bookmaker1} — ${opp.odds1} — ${opp.team1} — illustrative stake ${opp.recommendedBet1}`,
+      `Book 2: ${opp.bookmaker2} — ${opp.odds2} — ${opp.team2} — illustrative stake ${opp.recommendedBet2}`,
+      `Theoretical margin: ${Number(opp.arbitragePercent).toFixed(2)}%`,
+      `Modeled net result: ${Number(opp.guaranteedProfit).toFixed(2)}`,
+      "Analysis only. Prices, limits, fees, market rules, rounding, and settlement can change the result.",
+    ].join("\n");
+
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard access is unavailable.");
+      }
+      await navigator.clipboard.writeText(summary);
+      setCopyStatus({
+        id: String(opp.id),
+        message: "Comparison copied.",
+        success: true,
+      });
+    } catch {
+      setCopyStatus({
+        id: String(opp.id),
+        message: "Could not copy automatically. Select the details and copy them manually.",
+        success: false,
+      });
+    }
+  };
 
   const { data, isLoading, error } = trpc.arbitrageOpportunities.getOpportunities.useQuery({
     sport: sport || undefined,
@@ -35,7 +70,7 @@ export function ArbitrageOpportunities() {
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold">Arbitrage Opportunities</h1>
-        <p className="text-gray-600 mt-2">Real-time guaranteed profit opportunities across sportsbooks</p>
+        <p className="text-gray-600 mt-2">Potential cross-book price discrepancies with theoretical stake calculations</p>
       </div>
 
       {/* Stats Grid */}
@@ -57,7 +92,7 @@ export function ArbitrageOpportunities() {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-600">Avg Arbitrage</p>
+                  <p className="text-sm text-gray-600">Average modeled margin</p>
                   <p className="text-2xl font-bold">{stats.data.averageArbitragePercent.toFixed(1)}%</p>
                 </div>
                 <TrendingUp className="w-8 h-8 text-brand-green" />
@@ -69,7 +104,7 @@ export function ArbitrageOpportunities() {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-600">Best Opportunity</p>
+                  <p className="text-sm text-gray-600">Largest modeled margin</p>
                   <p className="text-2xl font-bold">{stats.data.bestArbitragePercent.toFixed(1)}%</p>
                 </div>
                 <TrendingUp className="w-8 h-8 text-purple-500" />
@@ -117,7 +152,13 @@ export function ArbitrageOpportunities() {
               <input
                 type="number"
                 value={minArb}
-                onChange={(e) => setMinArb(parseFloat(e.target.value))}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  const parsed = raw.trim() === "" ? 0.1 : Number(raw);
+                  if (Number.isFinite(parsed)) {
+                    setMinArb(Math.max(0.1, Math.min(10, parsed)));
+                  }
+                }}
                 min="0.1"
                 max="10"
                 step="0.1"
@@ -197,7 +238,7 @@ export function ArbitrageOpportunities() {
                     <p className="text-xl font-bold text-gray-900">${opp.totalInvestment}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-600">Guaranteed Profit</p>
+                    <p className="text-xs text-gray-600">Modeled net result</p>
                     <p className="text-xl font-bold text-green-600">${opp.guaranteedProfit}</p>
                   </div>
                 </div>
@@ -205,7 +246,7 @@ export function ArbitrageOpportunities() {
 
               {/* Recommended Bets */}
               <div className="space-y-2">
-                <p className="text-sm font-medium">Recommended Bets:</p>
+                <p className="text-sm font-medium">Illustrative stake split:</p>
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-gray-600">Bet ${opp.recommendedBet1} on {opp.team1} @ {opp.bookmaker1}</span>
@@ -219,12 +260,21 @@ export function ArbitrageOpportunities() {
               </div>
 
               {/* Event Date */}
-              <p className="text-xs text-gray-500">Event: {new Date(opp.eventDate).toLocaleString()}</p>
+              <p className="text-xs text-gray-500">Event: {Number.isFinite(new Date(opp.eventDate).getTime()) ? new Date(opp.eventDate).toLocaleString() : "Time unavailable"}</p>
 
               {/* Action Button */}
-              <Button className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700">
-                View Details & Execute
+              <Button
+                type="button"
+                onClick={() => handleCopyComparison(opp)}
+                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+              >
+                Copy comparison
               </Button>
+              {copyStatus?.id === String(opp.id) && (
+                <p className={`text-xs mt-2 ${copyStatus.success ? "text-green-700" : "text-amber-700"}`} role="status">
+                  {copyStatus.message}
+                </p>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -237,13 +287,13 @@ export function ArbitrageOpportunities() {
         </CardHeader>
         <CardContent className="text-sm text-gray-700 space-y-2">
           <p>
-            Arbitrage is a guaranteed profit opportunity where you place bets on all possible outcomes at different sportsbooks, locking in a profit regardless of the result.
+            A pricing discrepancy may produce a theoretical arbitrage when every outcome is covered at executable prices in the same market. This calculator estimates that margin; it cannot verify whether a sportsbook will accept each stake or whether all rules and settlement conditions match.
           </p>
           <p>
-            The arbitrage percentage shows the guaranteed profit margin. Higher percentages are safer and more profitable.
+            A larger modeled margin is not automatically safer. Compare price timestamps, limits, fees, rounding, market definitions, and settlement rules before treating the calculation as actionable.
           </p>
           <p className="text-xs text-gray-600">
-            ⚠️ Note: Some sportsbooks may limit or close accounts for arbitrage betting. Always check their terms.
+            ⚠️ Analysis only. ChalkPicks does not place wagers. Check current prices and each operator's terms; prices can move, bets can be limited or rejected, and void or settlement rules can differ.
           </p>
         </CardContent>
       </Card>

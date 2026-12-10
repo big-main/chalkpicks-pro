@@ -65,7 +65,7 @@ import ConfidenceBar from "@/components/ConfidenceBar";
 import { motion } from "framer-motion";
 
 import {
-  DEFAULT_FILTERS,
+  DEFAULT_FILTERS,\n  dedupePickBoardRows,
   filterAndSortPickBoard,
   getPickBoardDateRange,
   sanitizePickBoardFilters,
@@ -1242,7 +1242,7 @@ export default function Picks() {
 
   // Client-side filtering and sorting
   const filteredAndSortedPicks = useMemo(
-    () => filterAndSortPickBoard(picksData?.picks ?? [], filters),
+    () => dedupePickBoardRows(filterAndSortPickBoard(picksData?.picks ?? [], filters)),
     [picksData?.picks, filters]
   );
 

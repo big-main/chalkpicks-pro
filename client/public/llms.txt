@@ -5,8 +5,8 @@
 ChalkPicks uses machine learning and statistical modeling to identify positive expected value (+EV) betting opportunities across major US sportsbooks. The platform serves recreational and professional sports bettors with data-driven tools and transparent performance tracking.
 
 ## Core Features
-- **AI Daily Picks**: Algorithmically generated picks with confidence scores (70-95%) and edge analysis
-- **+EV Finder**: Real-time positive expected value scanner using proportional devig across 15+ sportsbooks
+- **AI Daily Picks**: Algorithmically generated picks with model confidence scores, edge context, and analysis
+- **+EV Finder**: Real-time positive expected value scanner using proportional devig across supported sportsbook feeds
 - **CLV Tracker**: Closing Line Value tracking to measure betting sharpness over time
 - **Arbitrage Finder**: Cross-book arbitrage detection with optimal stake allocation
 - **Steam Moves Alerts**: Sharp money detection and reverse line movement (RLM) identification

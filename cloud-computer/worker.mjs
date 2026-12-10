@@ -64,7 +64,7 @@ async function generate(prompt, { maxTokens = 1200 } = {}) {
             "Write clear, factual, engaging preview articles in Markdown. " +
             "NEVER promise profit or present a bet as a sure thing; frame everything as analysis. " +
             "Do not fabricate statistics, records, or injuries — write from the matchup facts given. " +
-            "End every article with: '*Analytics & education — not betting advice. 21+ | 1-800-GAMBLER*'",
+            "End every article with: '*ChalkPicks is an information and analytics platform, not a sportsbook. We do not accept or place wagers. 21+ or the legal age in your jurisdiction. Gamble responsibly — call 1-800-GAMBLER.*'",
         },
         { role: "user", content: prompt },
       ],
@@ -113,7 +113,7 @@ function previewPrompt(pick, date) {
     `Write a 400-600 word game preview article for ${matchup} (${sport}) on ${date}.`,
     ``,
     `Facts you may use (do not invent others):`,
-    `- ChalkPicks' AI pick for this game: ${pick.recommendation} (market: ${pick.pickType}, odds ${oddsStr}, model confidence ${pick.confidenceScore}%).`,
+    `- ChalkPicks' AI pick for this game: ${pick.recommendation} (market: ${pick.pickType}, odds ${oddsStr}, model confidence ${pick.confidenceScore}%). The confidence score is a model output, not a win probability or guarantee.`,
     movementBlock,
     ``,
     `Structure:`,
@@ -126,7 +126,7 @@ function previewPrompt(pick, date) {
       ? `- Weave the LINE MOVEMENT numbers above into "ChalkPicks' AI Read" or its own short paragraph — cite the exact open->current numbers given, nothing else.`
       : ``,
     `- One-line call to action to see today's full board at chalkpicks.live/picks.`,
-    `- Link (Markdown) to at least one of: chalkpicks.live/clv-tracker, chalkpicks.live/line-movement, chalkpicks.live/bet-calculator, wherever it's genuinely relevant to the surrounding sentence.`,
+    `- Include contextual Markdown links to chalkpicks.live/clv-tracker, chalkpicks.live/line-movement, and chalkpicks.live/bet-calculator where genuinely relevant.`,
     `- H2 "FAQ" as the LAST section, before the closing disclaimer line. It must contain`,
     `  EXACTLY 3 question/answer pairs, each formatted on its own lines as:`,
     `  **Q:** <question>`,

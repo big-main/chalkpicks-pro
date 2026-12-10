@@ -329,7 +329,7 @@ export function dedupePickBoardRows<T extends PickBoardPick>(picks: readonly T[]
 
   const normalize = (value: unknown) =>
     typeof value === "string"
-      ? value.normalize("NFKC").trim().toLowerCase().replace(/\\s+/g, " ")
+      ? value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ")
       : "";
 
   for (const pick of picks) {

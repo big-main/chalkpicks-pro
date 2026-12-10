@@ -13,6 +13,7 @@ import {
 import { fetchOdds, type OddsEvent } from "./services/dataService";
 import { sendHighConfidencePickAlert } from "./services/pushNotifications";
 import { commitPickRowToLedger, extractInsertId } from "./_core/pick-ledger";
+import { buildPickDedupeKey } from "./_core/pick-dedupe";
 import { runClosingLineJob } from "./services/closingLineJob";
 
 type PickType = "moneyline" | "spread" | "over_under" | "player_prop";
@@ -287,6 +288,7 @@ export async function runDailyPicksJob() {
           homeTeam: pick.homeTeam,
           awayTeam: pick.awayTeam,
           recommendation: pick.recommendation,
+          dedupeKey: buildPickDedupeKey(pick),
           odds: pick.odds,
           confidenceScore: pick.confidenceScore,
           edgeScore: pick.edgeScore,

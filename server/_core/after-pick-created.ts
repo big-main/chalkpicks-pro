@@ -13,6 +13,7 @@ export type PickInsertShape = {
   pickType?: string | null;
   odds?: number | null;
   confidenceScore?: number | null;
+  edgeScore?: number | string | null;
   pickDate?: string | null;
   gameStartAt?: string | Date | null;
   tier?: string | null;
@@ -47,6 +48,7 @@ export async function afterPickCreated(
     pickType: fields.pickType,
     odds: fields.odds,
     confidenceScore: fields.confidenceScore,
+    edgeScore: fields.edgeScore,
     pickDate: fields.pickDate,
     gameStartAt: fields.gameStartAt,
     tier: fields.tier,

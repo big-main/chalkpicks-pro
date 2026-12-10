@@ -53,7 +53,7 @@ export const PAGE_META_MAP: Record<string, PageMetaConfig> = {
   "/line-movement": {
     title: "Line Movement Tracker | Steam Moves & Sharp Money",
     description:
-      "Real-time line movement tracking across major sportsbooks. Detect steam moves and sharp money action as lines adjust.",
+      "Review supported line movement and potential steam signals. Coverage and freshness vary by sport, market, and provider; movement alone does not prove sharp action.",
   },
   "/correlation-finder": {
     title: "Correlation Finder | Prop Correlation Analysis",
@@ -68,7 +68,7 @@ export const PAGE_META_MAP: Record<string, PageMetaConfig> = {
   "/clv-tracker": {
     title: "CLV Tracker | Closing Line Value Analysis",
     description:
-      "Track closing line value (CLV) on your process. CLV is one of the strongest long-term skill signals for bettors.",
+      "Compare your recorded entry price with the closing market price. CLV is one process metric, not a guarantee; results depend on accurate records and comparable markets.",
   },
   "/arbitrage": {
     title: "Arbitrage Scanner | Cross-Book Odds Discrepancies",

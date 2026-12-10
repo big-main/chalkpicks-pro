@@ -14,6 +14,8 @@ export type PickInsertShape = {
   odds?: number | null;
   confidenceScore?: number | null;
   edgeScore?: number | string | null;
+  marketSource?: string | null;
+  marketSnapshotAt?: string | null;
   pickDate?: string | null;
   gameStartAt?: string | Date | null;
   tier?: string | null;
@@ -49,6 +51,8 @@ export async function afterPickCreated(
     odds: fields.odds,
     confidenceScore: fields.confidenceScore,
     edgeScore: fields.edgeScore,
+    marketSource: fields.marketSource,
+    marketSnapshotAt: fields.marketSnapshotAt,
     pickDate: fields.pickDate,
     gameStartAt: fields.gameStartAt,
     tier: fields.tier,

@@ -108,7 +108,7 @@ interface PageMeta {
 
 const PAGE_META: Record<string, PageMeta> = {
   "/": {
-    title: "ChalkPicks — AI Sports Betting Picks & +EV Finder",
+    title: "ChalkPicks | Sports Analytics and +EV Tools",
     description:
       "AI-assisted sports analytics with odds comparison, +EV analysis, arbitrage calculations, pick research, and closing-line tracking. Data coverage and freshness vary by sport, market, and provider.",
     canonicalPath: "/",

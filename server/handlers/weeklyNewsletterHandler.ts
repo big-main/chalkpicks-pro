@@ -7,7 +7,7 @@ import type { Request, Response } from "express";
 import { getDb } from "../db";
 import { picks, newsletterSubscribers } from "../../drizzle/schema";
 import { invokeLLM } from "../_core/llm";
-import { desc, gte, eq } from "drizzle-orm";
+import { desc, gte, eq, sql } from "drizzle-orm";
 import { notifyOwner } from "../_core/notification";
 import { sendEmailRaw } from "../email";
 
@@ -35,6 +35,29 @@ export async function weeklyNewsletterHandler(req: Request, res: Response) {
       console.warn("[WeeklyNewsletter] No picks this week, skipping");
       return res.json({ ok: true, skipped: "no-picks-this-week" });
     }
+
+    // Read public Pick Ledger CLV records for the same seven-day window.
+    // A missing ledger migration is non-fatal; the standard picks recap still sends.
+    let clvRows: Array<{ sportKey: string; clvValue: number | string }> = [];
+    try {
+      const raw = await db.execute(sql`
+        SELECT sportKey, clvValue
+        FROM pick_ledger
+        WHERE isPublic = 1 AND gradedAt >= ${weekAgo} AND clvValue IS NOT NULL
+      `);
+      const resultRows = (raw as any)[0] ?? raw;
+      clvRows = (Array.isArray(resultRows) ? resultRows : []).map((row: any) => ({
+        sportKey: String(row.sportKey ?? "Unknown"),
+        clvValue: row.clvValue,
+      }));
+    } catch {
+      console.warn("[WeeklyNewsletter] CLV digest unavailable; continuing without it.");
+    }
+    const clvValues = clvRows.map(row => Number(row.clvValue)).filter(Number.isFinite);
+    const averageClv = clvValues.length
+      ? (clvValues.reduce((sum, value) => sum + value, 0) / clvValues.length).toFixed(2)
+      : null;
+    const positiveClv = clvValues.filter(value => value > 0).length;
 
     // Calculate weekly stats
     const wins = weeklyPicks.filter(p => p.result === "win").length;
@@ -92,6 +115,17 @@ Output HTML only (no markdown).`,
       response.choices[0].message.content ||
       "<p>Weekly summary unavailable.</p>";
 
+    // Render CLV directly from ledger records; never ask the model to invent these metrics.
+    const clvDigestHtml = clvValues.length
+      ? `<div style="background:#12122a;border:1px solid #1e1e3a;border-radius:12px;padding:20px;margin:0 0 24px;color:#e0e0f0;">
+          <h2 style="color:#39ff14;margin:0 0 12px;font-size:18px;">Your Week in CLV</h2>
+          <p style="margin:4px 0;">Graded ledger entries: <strong>${clvValues.length}</strong></p>
+          <p style="margin:4px 0;">Average CLV: <strong>${averageClv}%</strong></p>
+          <p style="margin:4px 0;">Positive CLV: <strong>${positiveClv} of ${clvValues.length}</strong></p>
+          <p style="margin:10px 0 0;color:#8b8ba3;font-size:12px;">CLV measures entry price against the closing market; it does not guarantee results.</p>
+        </div>`
+      : "";
+
     // Build full HTML email
     const emailHtml = `
 <!DOCTYPE html>
@@ -111,6 +145,7 @@ Output HTML only (no markdown).`,
         <div style="flex:1;"><span style="color:#39ff14;font-size:24px;font-weight:700;">${winRate}%</span><br><span style="color:#8b8ba3;font-size:12px;">Win Rate</span></div>
       </div>
     </div>
+    ${clvDigestHtml}
     <div style="color:#e0e0f0;font-size:15px;line-height:1.6;">
       ${newsletterBody}
     </div>

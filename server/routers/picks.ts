@@ -176,6 +176,9 @@ export const picksRouter = router({
       }
       const homeOdds = Number(game.homeMoneyline);
       const awayOdds = Number(game.awayMoneyline);
+      if (!Number.isFinite(homeOdds) || !Number.isFinite(awayOdds) || homeOdds === 0 || awayOdds === 0) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The current moneyline snapshot is incomplete or invalid." });
+      }
       const impliedProbability = (americanOdds: number) => americanOdds < 0
         ? Math.abs(americanOdds) / (Math.abs(americanOdds) + 100)
         : 100 / (americanOdds + 100);
@@ -273,11 +276,15 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         }
         throw error;
       }
-      await afterPickCreated(inserted, {
+      const ledgerPickId = await afterPickCreated(inserted, {
         sportKey: input.sportKey, homeTeam, awayTeam, recommendation: parsed.recommendation,
         pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, pickDate,
         gameStartAt, tier: "premium",
       });
+      if (ledgerPickId === null) {
+        await db.update(picks).set({ isActive: false }).where(eq(picks.id, Number((inserted as any).insertId)));
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The pick could not be locked to the public pre-game ledger, so it was not published." });
+      }
       const n8nPicksUrl = process.env.N8N_PICKS_WEBHOOK_URL;
       if (n8nPicksUrl) {
         fetch(n8nPicksUrl, {

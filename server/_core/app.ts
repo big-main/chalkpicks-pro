@@ -1009,7 +1009,7 @@ export async function createApp({ serverless = false } = {}) {
     }
   });
 
- must come before SPA catch-all
+  // Register the IndexNow ownership proof route before the SPA catch-all.
   registerIndexNowKeyRoute(app);
 
   // Explicit routes for SEO/verification XML files — must come before SPA catch-all

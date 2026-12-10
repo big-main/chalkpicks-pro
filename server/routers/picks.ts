@@ -305,185 +305,99 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
     }),
   performance: publicProcedure.query(async () => {
     const db = await getDb();
-    if (!db) {
-      return {
-        overall: {
-          wins: 0,
-          losses: 0,
-          pushes: 0,
-          winRate: 0,
-          roi: 0,
-          totalPicks: 0,
-          currentStreak: 0,
-          longestStreak: 0,
-        },
-        bySport: [],
-        monthlyTrend: [],
-        byPickType: [],
-      };
-    }
-    const allPicks = await db
-      .select({
-        result: picks.result,
-        sportKey: picks.sportKey,
-        pickType: picks.pickType,
-        odds: picks.odds,
-        createdAt: picks.createdAt,
-      })
-      .from(picks)
-      .where(eq(picks.isActive, true));
-    const settled = allPicks.filter(p => p.result !== "pending");
-    const wins = settled.filter(p => p.result === "win").length;
-    const losses = settled.filter(p => p.result === "loss").length;
-    const pushes = settled.filter(p => p.result === "push").length;
-    const total = wins + losses;
-    const winRate = total > 0 ? Math.round((wins / total) * 1000) / 10 : 0;
-
-    const totalStaked = total * 100;
-    let totalProfit = 0;
-    for (const p of settled) {
-      if (p.result === "push") continue;
-      const o = p.odds ?? -110;
-      const profit = o > 0 ? o : 10000 / Math.abs(o);
-      if (p.result === "win") totalProfit += profit;
-      else totalProfit -= 100;
-    }
-    const roi =
-      totalStaked > 0
-        ? Math.round((totalProfit / totalStaked) * 10000) / 100
-        : 0;
-
-    const sportMap: Record<
-      string,
-      {
-        wins: number;
-        losses: number;
-        pushes: number;
-        profit: number;
-        staked: number;
-      }
-    > = {};
-    for (const p of settled) {
-      const s = p.sportKey.toUpperCase();
-      if (!sportMap[s])
-        sportMap[s] = { wins: 0, losses: 0, pushes: 0, profit: 0, staked: 0 };
-      if (p.result === "push") {
-        sportMap[s].pushes++;
-        continue;
-      }
-      const o = p.odds ?? -110;
-      const payout = o > 0 ? o : 10000 / Math.abs(o);
-      if (p.result === "win") {
-        sportMap[s].wins++;
-        sportMap[s].profit += payout;
-        sportMap[s].staked += 100;
-      } else {
-        sportMap[s].losses++;
-        sportMap[s].profit -= 100;
-        sportMap[s].staked += 100;
-      }
-    }
-    const bySport = Object.entries(sportMap).map(([sport, s]) => ({
-      sport,
-      wins: s.wins,
-      losses: s.losses,
-      pushes: s.pushes,
-      winRate:
-        s.wins + s.losses > 0
-          ? Math.round((s.wins / (s.wins + s.losses)) * 1000) / 10
-          : 0,
-      roi: s.staked > 0 ? Math.round((s.profit / s.staked) * 10000) / 100 : 0,
-    }));
-
-    const typeMap: Record<string, { wins: number; losses: number }> = {};
-    for (const p of settled) {
-      const t = p.pickType ?? "moneyline";
-      if (!typeMap[t]) typeMap[t] = { wins: 0, losses: 0 };
-      if (p.result === "win") typeMap[t].wins++;
-      else if (p.result === "loss") typeMap[t].losses++;
-    }
-    const byPickType = Object.entries(typeMap).map(([type, t]) => ({
-      type: type.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
-      wins: t.wins,
-      losses: t.losses,
-      winRate:
-        t.wins + t.losses > 0
-          ? Math.round((t.wins / (t.wins + t.losses)) * 1000) / 10
-          : 0,
-    }));
-
-    const monthMap: Record<
-      string,
-      { wins: number; losses: number; profit: number; staked: number }
-    > = {};
-    for (const p of settled) {
-      const d = new Date(p.createdAt);
-      const key = d.toLocaleString("en-US", {
-        month: "short",
-        year: "2-digit",
-      });
-      if (!monthMap[key])
-        monthMap[key] = { wins: 0, losses: 0, profit: 0, staked: 0 };
-      if (p.result === "push") continue;
-      const o = p.odds ?? -110;
-      const payout = o > 0 ? o : 10000 / Math.abs(o);
-      if (p.result === "win") {
-        monthMap[key].wins++;
-        monthMap[key].profit += payout;
-        monthMap[key].staked += 100;
-      } else {
-        monthMap[key].losses++;
-        monthMap[key].profit -= 100;
-        monthMap[key].staked += 100;
-      }
-    }
-    const monthlyTrend = Object.entries(monthMap)
-      .slice(-12)
-      .map(([month, m]) => ({
-        month: month.split(" ")[0],
-        winRate:
-          m.wins + m.losses > 0
-            ? Math.round((m.wins / (m.wins + m.losses)) * 1000) / 10
-            : 0,
-        roi: m.staked > 0 ? Math.round((m.profit / m.staked) * 10000) / 100 : 0,
-        picks: m.wins + m.losses,
-      }));
-
-    const sorted = [...settled].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-    let currentStreak = 0;
-    for (const p of sorted) {
-      if (p.result === "win") currentStreak++;
-      else if (p.result === "loss") break;
-    }
-    let longestStreak = 0;
-    let runStreak = 0;
-    for (const p of [...sorted].reverse()) {
-      if (p.result === "win") {
-        runStreak++;
-        longestStreak = Math.max(longestStreak, runStreak);
-      } else if (p.result === "loss") runStreak = 0;
-    }
-
-    return {
-      overall: {
-        wins,
-        losses,
-        pushes,
-        winRate,
-        roi,
-        totalPicks: allPicks.length,
-        currentStreak,
-        longestStreak,
-      },
-      bySport: bySport.length > 0 ? bySport : [],
-      monthlyTrend: monthlyTrend.length > 0 ? monthlyTrend : [],
-      byPickType: byPickType.length > 0 ? byPickType : [],
+    const empty = {
+      overall: { wins: 0, losses: 0, pushes: 0, winRate: 0, roi: null as number | null, roiSample: 0, clvAverage: null as number | null, clvSample: 0, totalPicks: 0, currentStreak: 0, longestStreak: 0 },
+      bySport: [] as Array<{ sport: string; wins: number; losses: number; pushes: number; winRate: number; roi: number | null; roiSample: number; clvAverage: number | null; clvSample: number }>,
+      monthlyTrend: [] as Array<{ month: string; winRate: number; roi: number | null; roiSample: number; clvAverage: number | null; clvSample: number; picks: number }>,
+      byPickType: [] as Array<{ type: string; wins: number; losses: number; winRate: number }>,
     };
+    if (!db) return empty;
+    try {
+      const raw = await db.execute(sql`
+        SELECT pickId, sportKey, homeTeam, awayTeam, recommendation, result,
+               lockedAt, gradedAt, clvValue, contentHash, payloadJson,
+               JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.pickType')) AS pickType,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.oddsAtLock')) AS SIGNED) AS oddsAtLock,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.confidenceScore')) AS SIGNED) AS confidenceScore,
+               CAST(JSON_UNQUOTE(JSON_EXTRACT(payloadJson, '$.edgeScore')) AS DECIMAL(10,2)) AS edgeScore
+        FROM pick_ledger
+        WHERE isPublic = 1
+        ORDER BY COALESCE(gradedAt, lockedAt) DESC
+      `);
+      const resultSet = (raw as any)[0] ?? raw;
+      const rows = (Array.isArray(resultSet) ? resultSet : []) as Array<Record<string, any>>;
+      const settled = rows.filter(row => ['win', 'loss', 'push', 'void'].includes(String(row.result)));
+      const wins = settled.filter(row => row.result === 'win').length;
+      const losses = settled.filter(row => row.result === 'loss').length;
+      const pushes = settled.filter(row => row.result === 'push').length;
+      const decisionCount = wins + losses;
+      const winRate = decisionCount ? Math.round((wins / decisionCount) * 1000) / 10 : 0;
+      const validOddsRows = settled.filter(row => ['win', 'loss'].includes(String(row.result)) && Number.isFinite(Number(row.oddsAtLock)) && Number(row.oddsAtLock) !== 0);
+      const totalStaked = validOddsRows.length * 100;
+      const totalProfit = validOddsRows.reduce((sum, row) => {
+        const odds = Number(row.oddsAtLock);
+        if (row.result === 'loss') return sum - 100;
+        return sum + (odds > 0 ? odds : 10000 / Math.abs(odds));
+      }, 0);
+      const roi = totalStaked ? Math.round((totalProfit / totalStaked) * 10000) / 100 : null;
+      const clvValues = settled.map(row => Number(row.clvValue)).filter(Number.isFinite);
+      const clvAverage = clvValues.length ? Math.round((clvValues.reduce((sum, value) => sum + value, 0) / clvValues.length) * 100) / 100 : null;
+      const summarize = (group: Array<Record<string, any>>) => {
+        const groupWins = group.filter(row => row.result === 'win').length;
+        const groupLosses = group.filter(row => row.result === 'loss').length;
+        const groupPushes = group.filter(row => row.result === 'push').length;
+        const groupOddsRows = group.filter(row => ['win', 'loss'].includes(String(row.result)) && Number.isFinite(Number(row.oddsAtLock)) && Number(row.oddsAtLock) !== 0);
+        const groupProfit = groupOddsRows.reduce((sum, row) => {
+          const odds = Number(row.oddsAtLock);
+          return sum + (row.result === 'loss' ? -100 : odds > 0 ? odds : 10000 / Math.abs(odds));
+        }, 0);
+        const groupClv = group.map(row => Number(row.clvValue)).filter(Number.isFinite);
+        const decisions = groupWins + groupLosses;
+        return {
+          wins: groupWins, losses: groupLosses, pushes: groupPushes,
+          winRate: decisions ? Math.round((groupWins / decisions) * 1000) / 10 : 0,
+          roi: groupOddsRows.length ? Math.round((groupProfit / (groupOddsRows.length * 100)) * 10000) / 100 : null,
+          roiSample: groupOddsRows.length,
+          clvAverage: groupClv.length ? Math.round((groupClv.reduce((sum, value) => sum + value, 0) / groupClv.length) * 100) / 100 : null,
+          clvSample: groupClv.length,
+        };
+      };
+      const sportGroups = new Map<string, Array<Record<string, any>>>();
+      const typeGroups = new Map<string, Array<Record<string, any>>>();
+      const monthGroups = new Map<string, Array<Record<string, any>>>();
+      for (const row of settled) {
+        const sport = String(row.sportKey ?? 'Unknown').toUpperCase();
+        const type = String(row.pickType ?? 'unknown').replace(/_/g, ' ');
+        const date = new Date(row.gradedAt ?? row.lockedAt);
+        const month = Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString('en-US', { month: 'short', year: '2-digit' });
+        sportGroups.set(sport, [...(sportGroups.get(sport) ?? []), row]);
+        typeGroups.set(type, [...(typeGroups.get(type) ?? []), row]);
+        monthGroups.set(month, [...(monthGroups.get(month) ?? []), row]);
+      }
+      const bySport = Array.from(sportGroups.entries()).map(([sport, group]) => ({ sport, ...summarize(group) }));
+      const byPickType = Array.from(typeGroups.entries()).map(([type, group]) => {
+        const metrics = summarize(group);
+        return { type: type.replace(/\\b\\w/g, character => character.toUpperCase()), wins: metrics.wins, losses: metrics.losses, winRate: metrics.winRate };
+      });
+      const monthlyTrend = Array.from(monthGroups.entries()).slice(-12).map(([month, group]) => {
+        const metrics = summarize(group);
+        return { month: month.split(' ')[0], winRate: metrics.winRate, roi: metrics.roi, roiSample: metrics.roiSample, clvAverage: metrics.clvAverage, clvSample: metrics.clvSample, picks: metrics.wins + metrics.losses };
+      });
+      const streakRows = settled.filter(row => row.result === 'win' || row.result === 'loss').sort((left, right) => new Date(right.gradedAt ?? right.lockedAt).getTime() - new Date(left.gradedAt ?? left.lockedAt).getTime());
+      let currentStreak = 0;
+      for (const row of streakRows) { if (row.result === 'win') currentStreak++; else break; }
+      let longestStreak = 0;
+      let runningStreak = 0;
+      for (const row of [...streakRows].reverse()) { if (row.result === 'win') { runningStreak++; longestStreak = Math.max(longestStreak, runningStreak); } else { runningStreak = 0; } }
+      return {
+        overall: { wins, losses, pushes, winRate, roi, roiSample: validOddsRows.length, clvAverage, clvSample: clvValues.length, totalPicks: rows.length, currentStreak, longestStreak },
+        bySport, monthlyTrend, byPickType,
+      };
+    } catch (error) {
+      console.warn('[Picks] public ledger performance query failed:', error);
+      return empty;
+    }
   }),
-
   recentSettled: publicProcedure
     .input(
       z.object({ limit: z.number().min(1).max(20).default(10) }).optional()

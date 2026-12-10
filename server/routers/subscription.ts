@@ -49,7 +49,7 @@ export function toCheckoutError(error: unknown): TRPCError {
   });
 }
 
-const CANONICAL_HOSTS = new Set(["chalkpicks.pro", "www.chalkpicks.pro"]);
+const CANONICAL_HOSTS = new Set(["chalkpicks.live", "www.chalkpicks.live"]);
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 /** Keep Stripe return URLs on ChalkPicks-controlled hosts. */

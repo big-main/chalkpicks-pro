@@ -53,9 +53,9 @@ SUBSCRIPTION OPTIONS:
 
 Sports Covered: NFL, NBA, MLB, NHL, NCAAF, NCAAB, MMA, Soccer
 
-Terms: https://chalkpicks.pro/terms
-Privacy: https://chalkpicks.pro/privacy
-Support: support@chalkpicks.pro
+Terms: https://chalkpicks.live/terms
+Privacy: https://chalkpicks.live/privacy
+Support: support@chalkpicks.live
 ```
 
 ## Promotional Text (170 chars max, can be updated without review)
@@ -73,19 +73,19 @@ sports betting,AI picks,odds,NFL,NBA,MLB,analytics,expected value,kelly,ROI
 ## Support URL
 
 ```
-https://chalkpicks.pro/support
+https://chalkpicks.live/support
 ```
 
 ## Marketing URL
 
 ```
-https://chalkpicks.pro
+https://chalkpicks.live
 ```
 
 ## Privacy Policy URL
 
 ```
-https://chalkpicks.pro/privacy
+https://chalkpicks.live/privacy
 ```
 
 ## App Review Information
@@ -94,7 +94,7 @@ https://chalkpicks.pro/privacy
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Contact First Name** | Cody                                                                                                                                                                                                                                                                       |
 | **Contact Last Name**  | Mzander                                                                                                                                                                                                                                                                    |
-| **Contact Email**      | support@chalkpicks.pro                                                                                                                                                                                                                                                     |
+| **Contact Email**      | support@chalkpicks.live                                                                                                                                                                                                                                                    |
 | **Contact Phone**      | (update with your number)                                                                                                                                                                                                                                                  |
 | **Demo Account**       | Not required — free tier accessible without login                                                                                                                                                                                                                          |
 | **Notes for Reviewer** | This app provides sports betting analytics and pick recommendations. It does not facilitate actual wagering or process real-money bets. Users are directed to licensed third-party sportsbooks. The app complies with Apple's guidelines for informational sports content. |

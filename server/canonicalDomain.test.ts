@@ -15,33 +15,33 @@ function request(hostname: string, originalUrl = "/picks?league=nfl") {
   return { redirect, next };
 }
 
-describe("ChalkPicks .pro canonical domain", () => {
-  const retiredHost = ["chalkpicks", "live"].join(".");
+describe("ChalkPicks .live canonical domain", () => {
+  const retiredHost = ["chalkpicks", "pro"].join(".");
 
-  it("uses the .pro apex as the configured application URL", () => {
+  it("uses the .live apex as the configured application URL", () => {
     // Static check against the committed template so it holds on any clean
     // checkout/CI runner (APP_URL itself lives in the untracked .env).
     const template = readFileSync(
       new URL("../.env.example", import.meta.url),
       "utf8"
     );
-    expect(template).toMatch(/^APP_URL=https:\/\/chalkpicks\.pro\s*$/m);
-    expect(SITE_URL).toBe("https://chalkpicks.pro");
+    expect(template).toMatch(/^APP_URL=https:\/\/chalkpicks\.live\s*$/m);
+    expect(SITE_URL).toBe("https://chalkpicks.live");
   });
 
   it("does not redirect the active apex domain", () => {
-    const { redirect, next } = request("chalkpicks.pro");
+    const { redirect, next } = request("chalkpicks.live");
     expect(redirect).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledOnce();
   });
   it("preserves path and query for the www alias", () => {
     const { redirect, next } = request(
-      "www.chalkpicks.pro",
+      "www.chalkpicks.live",
       "/api/trpc/auth.login?batch=1"
     );
     expect(redirect).toHaveBeenCalledWith(
       308,
-      "https://chalkpicks.pro/api/trpc/auth.login?batch=1"
+      "https://chalkpicks.live/api/trpc/auth.login?batch=1"
     );
     expect(next).not.toHaveBeenCalled();
   });
@@ -50,19 +50,19 @@ describe("ChalkPicks .pro canonical domain", () => {
     expect(redirect).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledOnce();
   });
-  it("publishes .pro in canonical SEO and sitemaps", () => {
-    expect(SITE_URL).toBe("https://chalkpicks.pro");
+  it("publishes .live in canonical SEO and sitemaps", () => {
+    expect(SITE_URL).toBe("https://chalkpicks.live");
     for (const file of [
       "../client/index.html",
       "../client/public/sitemap.xml",
       "../client/public/robots.txt",
     ]) {
       const text = readFileSync(new URL(file, import.meta.url), "utf8");
-      expect(text).toContain("https://chalkpicks.pro");
+      expect(text).toContain("https://chalkpicks.live");
       expect(text).not.toContain(`https://${retiredHost}`);
     }
   });
-  it("uses .pro in mobile links and generated screenshot branding", () => {
+  it("uses .live in mobile links and generated screenshot branding", () => {
     const ios = readFileSync(
       new URL("../ios/App/App/Info.plist", import.meta.url),
       "utf8"
@@ -71,9 +71,9 @@ describe("ChalkPicks .pro canonical domain", () => {
       new URL("../scripts/generate-screenshots.py", import.meta.url),
       "utf8"
     );
-    expect(ios).toContain("applinks:chalkpicks.pro");
+    expect(ios).toContain("applinks:chalkpicks.live");
     expect(ios).not.toContain(`applinks:${retiredHost}`);
-    expect(screenshots).toContain('"chalkpicks.pro"');
+    expect(screenshots).toContain('"chalkpicks.live"');
     expect(screenshots).not.toContain(`"${retiredHost}"`);
   });
   it("uses the canonical domain for notification links", () => {

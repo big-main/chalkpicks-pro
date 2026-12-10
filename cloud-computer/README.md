@@ -1,6 +1,6 @@
 # ChalkPicks Cloud Computer
 
-Code that runs on the **Manus cloud computer** attached to chalkpicks.pro. The
+Code that runs on the **Manus cloud computer** attached to chalkpicks.live. The
 box does two jobs:
 
 1. **Serve the LLM** (Ollama) that the site's backend already routes to for
@@ -25,7 +25,7 @@ nano .env                     # paste it as WORKER_API_TOKEN
 ```
 
 Then set the **same** `WORKER_API_TOKEN` value in the site's environment (Manus
-env settings for chalkpicks.pro) and publish. Verify end-to-end:
+env settings for chalkpicks.live) and publish. Verify end-to-end:
 
 ```bash
 set -a && . ./.env && set +a && node worker.mjs

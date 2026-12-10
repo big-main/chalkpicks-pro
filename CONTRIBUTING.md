@@ -129,7 +129,7 @@ Coverage targets: aim for >80% on new code paths.
 
 **Do not open a public issue for security vulnerabilities.**
 
-Please report security issues privately by emailing: **security@chalkpicks.pro**
+Please report security issues privately by emailing: **security@chalkpicks.live**
 
 Include a description of the vulnerability, reproduction steps, and potential impact. We aim to respond within 48 hours and patch critical issues within 7 days.
 
@@ -137,4 +137,4 @@ Include a description of the vulnerability, reproduction steps, and potential im
 
 ## Questions?
 
-Open a [GitHub Discussion](https://github.com/big-main/chalkpicks-pro/discussions) or reach out via the community Discord linked on [chalkpicks.pro](https://chalkpicks.pro).
+Open a [GitHub Discussion](https://github.com/big-main/chalkpicks-pro/discussions) or reach out via the community Discord linked on [chalkpicks.live](https://chalkpicks.live).

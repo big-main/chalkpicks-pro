@@ -14,13 +14,13 @@ The application fallbacks in `server/routers/subscription.ts` now match these ID
 
 ## Webhooks
 
-The canonical live endpoint is enabled at `https://chalkpicks.pro/api/stripe/webhook` (`we_1TovtHJXlShpHPhgIOLDl5Yk`). Its event list now includes checkout completion, subscription lifecycle events, payment-intent events, `invoice.paid`, `invoice.payment_succeeded`, and `invoice.payment_failed`, matching the renewal and failed-payment handlers in `server/webhook.ts`.
+The canonical live endpoint is enabled at `https://chalkpicks.live/api/stripe/webhook` (`we_1TovtHJXlShpHPhgIOLDl5Yk`). Its event list now includes checkout completion, subscription lifecycle events, payment-intent events, `invoice.paid`, `invoice.payment_succeeded`, and `invoice.payment_failed`, matching the renewal and failed-payment handlers in `server/webhook.ts`.
 
 The duplicate live endpoint at `https://chalkpicks.manus.space/api/stripe/webhook` was disabled. This leaves `.pro` as the single live Stripe delivery path.
 
 ## Customer Portal
 
-The active default configuration `bpc_1TqP7iJXlShpHPhg6IIRLUqA` now returns customers to `https://chalkpicks.pro/account-settings`, supports customer details, payment-method updates, invoice history, cancel-at-period-end with reasons, and subscription updates with promotion-code support.
+The active default configuration `bpc_1TqP7iJXlShpHPhg6IIRLUqA` now returns customers to `https://chalkpicks.live/account-settings`, supports customer details, payment-method updates, invoice history, cancel-at-period-end with reasons, and subscription updates with promotion-code support.
 
 Stripe rejected a configuration containing both monthly prices because Basic and Pro are attached to the same Stripe product and the portal permits only one price per billing interval for a product. The compatible portal update therefore exposes the Pro monthly and Elite yearly prices for portal plan changes; Basic remains available through the main pricing checkout. The portal login page was disabled so its stale `.live` share URL cannot be used.
 

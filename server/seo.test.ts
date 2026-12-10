@@ -11,12 +11,12 @@ const SHELL = `<!doctype html>
   <head>
     <title>ChalkPicks | AI Sports Betting Picks & +EV Finder Tool</title>
     <meta name="description" content="homepage description" />
-    <link rel="canonical" href="https://chalkpicks.pro/" />
+    <link rel="canonical" href="https://chalkpicks.live/" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://chalkpicks.pro/" />
+    <meta property="og:url" content="https://chalkpicks.live/" />
     <meta property="og:title" content="old og title" />
     <meta property="og:description" content="old og description" />
-    <meta name="twitter:url" content="https://chalkpicks.pro/" />
+    <meta name="twitter:url" content="https://chalkpicks.live/" />
     <meta name="twitter:title" content="old tw title" />
     <meta name="twitter:description" content="old tw description" />
     <meta name="robots" content="index, follow" />
@@ -31,10 +31,10 @@ describe("injectSeo", () => {
       "<title>+EV Finder | Positive Expected Value Bets</title>"
     );
     expect(result.html).toContain(
-      'rel="canonical" href="https://chalkpicks.pro/ev-finder"'
+      'rel="canonical" href="https://chalkpicks.live/ev-finder"'
     );
     expect(result.html).toContain(
-      'og:url" content="https://chalkpicks.pro/ev-finder"'
+      'og:url" content="https://chalkpicks.live/ev-finder"'
     );
     expect(result.html).not.toContain("homepage description");
     expect(result.status).toBeUndefined(); // normal 200
@@ -45,7 +45,7 @@ describe("injectSeo", () => {
     expect(result.html).toContain(
       "ChalkPicks Pro | AI Sports Betting Analytics"
     );
-    expect(result.html).toContain('href="https://chalkpicks.pro/"');
+    expect(result.html).toContain('href="https://chalkpicks.live/"');
   });
 
   it("keeps static homepage SEO metadata canonical and focused", () => {
@@ -69,12 +69,12 @@ describe("injectSeo", () => {
     expect(description.length).toBeLessThanOrEqual(160);
     expect(keywords.length).toBeGreaterThanOrEqual(3);
     expect(keywords.length).toBeLessThanOrEqual(8);
-    expect(html).toContain('rel="canonical" href="https://chalkpicks.pro/"');
+    expect(html).toContain('rel="canonical" href="https://chalkpicks.live/"');
     expect(html).toContain(
-      'property="og:url" content="https://chalkpicks.pro/"'
+      'property="og:url" content="https://chalkpicks.live/"'
     );
     expect(html).toContain(
-      'name="twitter:url" content="https://chalkpicks.pro/"'
+      'name="twitter:url" content="https://chalkpicks.live/"'
     );
     expect(html).toContain(
       'property="og:image:alt" content="ChalkPicks Pro sports betting analytics"'
@@ -82,7 +82,7 @@ describe("injectSeo", () => {
     expect(html).toContain(
       'name="twitter:image:alt" content="ChalkPicks Pro sports betting analytics"'
     );
-    expect(html).not.toContain(["chalkpicks", "live"].join("."));
+    expect(html).not.toContain(["chalkpicks", "pro"].join("."));
   });
 
   it("returns 404 status for non-existent pick ids (no DB in tests)", async () => {
@@ -96,7 +96,7 @@ describe("injectSeo", () => {
   it("strips query strings from the canonical", async () => {
     const result = await injectSeo(SHELL, "/pricing?utm_source=x");
     expect(result.html).toContain(
-      'rel="canonical" href="https://chalkpicks.pro/pricing"'
+      'rel="canonical" href="https://chalkpicks.live/pricing"'
     );
     expect(result.html).toContain("ChalkPicks Pricing");
   });

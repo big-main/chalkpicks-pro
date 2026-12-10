@@ -1,4 +1,4 @@
-# Canonical Domain: chalkpicks.pro
+# Canonical Domain: chalkpicks.live
 
 ## Status
 
@@ -15,7 +15,7 @@
 
 ## Step 1: Verify the Published Domain
 
-The application uses `chalkpicks.pro` as its canonical public origin. The `www` alias redirects to the apex while preserving paths and queries.
+The application uses `chalkpicks.live` as its canonical public origin. The `www` alias redirects to the apex while preserving paths and queries.
 
 ---
 
@@ -28,7 +28,7 @@ DNS and HTTPS for the `.pro` hosts must be verified in Manus Dashboard. Do not c
 ## Step 3: Update Stripe Webhook
 
 1. Go to https://dashboard.stripe.com/webhooks
-2. Confirm the webhook endpoint is `https://chalkpicks.pro/api/stripe/webhook`.
+2. Confirm the webhook endpoint is `https://chalkpicks.live/api/stripe/webhook`.
 3. If another endpoint is active, update it or create the `.pro` endpoint.
 
 ---
@@ -39,30 +39,30 @@ After DNS propagates (5-60 min):
 
 ```bash
 # Check DNS resolution
-dig chalkpicks.pro CNAME
-dig www.chalkpicks.pro CNAME
+dig chalkpicks.live CNAME
+dig www.chalkpicks.live CNAME
 
 # Check HTTPS works
-curl -sI https://chalkpicks.pro | head -5
-curl -sI https://www.chalkpicks.pro | head -5
+curl -sI https://chalkpicks.live | head -5
+curl -sI https://www.chalkpicks.live | head -5
 
 # Check health endpoint
-curl -s https://chalkpicks.pro/health
+curl -s https://chalkpicks.live/health
 
 # Check sitemap accessible
-curl -s https://chalkpicks.pro/sitemap-index.xml | head -3
+curl -s https://chalkpicks.live/sitemap-index.xml | head -3
 ```
 
 ---
 
 ## Canonical-Domain Checklist
 
-- [ ] Submit new sitemap to Google Search Console: `https://chalkpicks.pro/sitemap-index.xml`
-- [ ] Add chalkpicks.pro as a new property in Google Search Console
+- [ ] Submit new sitemap to Google Search Console: `https://chalkpicks.live/sitemap-index.xml`
+- [ ] Add chalkpicks.live as a new property in Google Search Console
 - [ ] Update Google Analytics property URL
 - [ ] Update social media profile links (Twitter, Reddit, Discord)
 - [ ] Update Product Hunt listing URL
 - [ ] Update directory submissions to new domain
-- [ ] Ping IndexNow with new URLs: `scripts/ping-indexnow.sh --sitemap https://chalkpicks.pro/sitemap-index.xml`
+- [ ] Ping IndexNow with new URLs: `scripts/ping-indexnow.sh --sitemap https://chalkpicks.live/sitemap-index.xml`
 - [ ] Update Stripe webhook endpoint URL
 - [ ] Update n8n webhook URLs if any reference the old domain

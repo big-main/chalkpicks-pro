@@ -37,10 +37,10 @@ describe("subscription checkout error handling", () => {
 
   it("keeps checkout return URLs on the canonical domain", () => {
     expect(resolveCheckoutOrigin("https://legacy.example")).toBe(
-      "https://chalkpicks.pro"
+      "https://chalkpicks.live"
     );
     expect(resolveCheckoutOrigin("https://evil.example")).toBe(
-      "https://chalkpicks.pro"
+      "https://chalkpicks.live"
     );
   });
 });

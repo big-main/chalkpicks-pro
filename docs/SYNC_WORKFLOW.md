@@ -32,7 +32,7 @@ The health contract is `GET /health`, which returns JSON with `status: ok`. The 
 4. A database-backed public query returns real JSON. Verify freshness separately; never fabricate picks to hide upstream failures.
 5. Authorized sessions preserve admin role and paid access. Do not create fake accounts or alter billing as a smoke test.
 6. Missing assets return 404 rather than the SPA HTML fallback.
-7. `www.chalkpicks.pro` redirects to the apex while preserving path and query. Canonical tags and sitemap use `.pro`.
+7. `www.chalkpicks.live` redirects to the apex while preserving path and query. Canonical tags and sitemap use `.pro`.
 8. Local HEAD, fetched Manus main, and GitHub main match before publication approval.
 
 ## GitHub synchronization

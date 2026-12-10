@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "wouter";
 
-const SITE_URL = "https://chalkpicks.pro";
+const SITE_URL = "https://chalkpicks.live";
 const DEFAULT_TITLE = "ChalkPicks Pro | AI Sports Betting Analytics";
 const DEFAULT_DESCRIPTION =
   "ChalkPicks Pro delivers AI sports betting analytics, +EV tools, live odds, CLV tracking, and transparent picks for NFL, NBA, MLB, and NHL.";

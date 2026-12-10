@@ -283,9 +283,9 @@ export default function Home() {
       <AnnouncementBanner
         storageKey="cp_domain_migration_pro_v1"
         returningUsersOnly
-        message="ChalkPicks is now on chalkpicks.pro. Update your bookmark for the official site."
+        message="ChalkPicks is now on chalkpicks.live. Update your bookmark for the official site."
         ctaLabel="Open .pro"
-        ctaHref="https://chalkpicks.pro/"
+        ctaHref="https://chalkpicks.live/"
         variant="cyan"
       />
 

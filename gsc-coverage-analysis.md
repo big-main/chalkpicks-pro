@@ -10,9 +10,9 @@
 
 ### 1. Page with redirect (7 pages)
 
-**Root cause:** `www.chalkpicks.pro` pages redirect 301 → `chalkpicks.pro` equivalents.
+**Root cause:** `www.chalkpicks.live` pages redirect 301 → `chalkpicks.live` equivalents.
 This is CORRECT behavior (www → non-www canonical). Google reports these as "not indexed" because they redirect.
-**Fix:** No code fix needed — this is expected. Google will eventually stop reporting these. But ensure `www.chalkpicks.pro` is NOT in the sitemap (it isn't — confirmed).
+**Fix:** No code fix needed — this is expected. Google will eventually stop reporting these. But ensure `www.chalkpicks.live` is NOT in the sitemap (it isn't — confirmed).
 
 ### 2. Duplicate without user-selected canonical (4 pages)
 

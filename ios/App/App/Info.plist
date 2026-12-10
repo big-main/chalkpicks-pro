@@ -65,8 +65,8 @@
 	<!-- Associated domains for Universal Links -->
 		<key>com.apple.developer.associated-domains</key>
 		<array>
-			<string>applinks:chalkpicks.pro</string>
-			<string>applinks:www.chalkpicks.pro</string>
+			<string>applinks:chalkpicks.live</string>
+			<string>applinks:www.chalkpicks.live</string>
 		</array>
 </dict>
 </plist>

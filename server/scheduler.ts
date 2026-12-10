@@ -390,20 +390,18 @@ export function startScheduler() {
   scheduleDaily(6, runDailyPicksJob, "Daily Picks Generation");
   scheduleDaily(8, runGameResultsJob, "Game Results Resolution (Morning)");
   scheduleDaily(20, runGameResultsJob, "Game Results Resolution (Evening)");
-  scheduleDaily(
-    9,
-    async () => {
+  let closingLineJobRunning = false;
+  setInterval(async () => {
+    if (closingLineJobRunning) return;
+    closingLineJobRunning = true;
+    try {
       await runClosingLineJob();
-    },
-    "Closing Line Capture"
-  );
-  scheduleDaily(
-    21,
-    async () => {
-      await runClosingLineJob();
-    },
-    "Closing Line Capture (Evening)"
-  );
+    } catch (err) {
+      console.warn("[Scheduler] Closing-line capture failed:", err);
+    } finally {
+      closingLineJobRunning = false;
+    }
+  }, 10 * 60 * 1000);
   scheduleDaily(13, sendDailyDigestToAllUsers, "Daily Digest Emails");
   console.warn("[Scheduler] All scheduled jobs started");
 }

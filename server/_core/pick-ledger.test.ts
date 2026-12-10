@@ -23,6 +23,8 @@ describe("pre-game Pick Ledger", () => {
     expect(payload.edgeScore).toBe(2.4);
     expect(payload.marketSource).toBe("TestBook");
     expect(payload.marketSnapshotAt).toBe(baseFields.marketSnapshotAt);
+    expect(payload.marketSelection).toBe(baseFields.marketSelection);
+    expect(payload.marketPoint).toBeNull();
   });
 
   it("produces a deterministic SHA-256 hash for the canonical payload", () => {

@@ -50,7 +50,7 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 │  └── PWA: Offline caching, push notifications                   │
 ├─────────────────────────────────────────────────────────────────┤
 │  API Layer (tRPC 11 + Express 4)                                │
-│  ├── 15+ feature routers (picks, strategy, kalshi, clv, etc.)   │
+│  ├── Feature routers (picks, strategy, kalshi, clv, etc.)      │
 │  ├── Stripe webhooks + subscription gating                      │
 │  └── n8n webhook integration for automation                     │
 ├─────────────────────────────────────────────────────────────────┤
@@ -64,14 +64,14 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 │  ├── ESPN — Scores, stats, injury reports                       │
 │  ├── Kalshi — Prediction market contracts                       │
 │  ├── Open-Meteo — Weather impact for outdoor games              │
-│  └── OddsHarvester — OddsPortal historical scraping             │
+│  └── Permitted historical sources when configured              │
 ├─────────────────────────────────────────────────────────────────┤
 │  Infrastructure                                                 │
 │  ├── TiDB Cloud (MySQL-compatible, serverless)                  │
 │  ├── Manus always-on application server                         │
 │  ├── Cloud Computer (GCE) — Ollama, Quant Sidecar, PM2          │
 │  ├── S3 — File storage                                          │
-│  └── GitLab CI/CD + k3s + Lighthouse CI                         │
+│  └── GitHub Actions + Vercel preview builds                      │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -85,7 +85,7 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 - Edge calculation against market consensus
 - Weather impact modeling for outdoor sports (NFL, MLB)
 - Automated daily generation across NFL, NBA, MLB, NHL
-- Closing Line Value (CLV) tracking and post-game grading
+- CLV tracking when matching entry and closing prices are available
 
 ### Professional Tools
 
@@ -96,7 +96,7 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 | **Arbitrage Finder**    | Potential profit opportunities from line discrepancies    |
 | **Strategy Builder**    | Phase 2 planned: natural-language rules and validated backtesting |
 | **Kalshi Markets**      | Prediction market tracking + implied odds                 |
-| **CLV Tracker**         | Closing line value on every bet                           |
+| **CLV Tracker**         | Compare entry and closing prices when matching data is available |
 | **Parlay Builder**      | Correlation-aware AI optimizer                            |
 | **Kelly Calculator**    | Optimal bet sizing                                        |
 | **Bankroll Tracker**    | P&L, ROI, CSV export                                      |
@@ -107,10 +107,10 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 
 - Stripe subscriptions (Basic $9.99/month / Pro $19.99/month / Elite $59.99/year)
 - Tier-gated access with paywall enforcement
-- Real-time WebSocket live scores and odds streaming
+- Live scores and odds updates from supported data providers
 - PWA with offline support and push notifications
 - Blog with AI-generated SEO content pipeline
-- Programmatic SEO pages (sport-specific picks, daily archive)
+- Hand-curated SEO hubs and a database-backed published-article sitemap
 - Bot pre-rendering for search engine crawlers (Googlebot, GPTBot, etc.)
 
 ---
@@ -178,16 +178,16 @@ client/src/
   App.tsx          ← Routes & lazy loading
 
 server/
-  routers/         ← 15+ tRPC feature routers
+  routers/         ← tRPC feature routers
   services/        ← AI, odds, weather, closing-line services
   middleware/      ← Security headers, rate limiting, prerender
   scheduler.ts     ← Daily picks, results resolution, blog gen
 
 drizzle/
-  schema.ts        ← 20+ tables (picks, users, subscriptions, etc.)
+  schema.ts        ← Application tables (picks, users, subscriptions, ledger, etc.)
 
 shared/
-  seo-routes.ts    ← 80+ route SEO metadata entries
+  seo-routes.ts    ← Shared route SEO metadata
 
 scripts/           ← Sitemap gen, snapshots, IndexNow, seed
 ```

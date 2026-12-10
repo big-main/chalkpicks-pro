@@ -379,7 +379,10 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         const metrics = summarize(group);
         return { type: type.replace(/\\b\\w/g, character => character.toUpperCase()), wins: metrics.wins, losses: metrics.losses, winRate: metrics.winRate };
       });
-      const monthlyTrend = Array.from(monthGroups.entries()).slice(-12).map(([month, group]) => {
+      const monthlyTrend = Array.from(monthGroups.entries()).sort((left, right) =>
+        new Date(left[1][0].gradedAt ?? left[1][0].lockedAt).getTime() -
+        new Date(right[1][0].gradedAt ?? right[1][0].lockedAt).getTime()
+      ).slice(-12).map(([month, group]) => {
         const metrics = summarize(group);
         return { month: month.split(' ')[0], winRate: metrics.winRate, roi: metrics.roi, roiSample: metrics.roiSample, clvAverage: metrics.clvAverage, clvSample: metrics.clvSample, picks: metrics.wins + metrics.losses };
       });

@@ -699,7 +699,8 @@ export async function fetchOdds(
   // Priority 3: The Odds API (500 req/month) — routed through centralized cache
   const sportKey = SPORT_KEYS[sport.toLowerCase()] || sport;
   if (!ODDS_API_KEY) {
-    return generateRealisticOdds(sport);
+    console.warn(`[Odds] No configured provider returned data for ${sport}`);
+    return [];
   }
 
   try {
@@ -710,13 +711,13 @@ export async function fetchOdds(
       cache.set(cacheKey, data, TTL.ODDS);
       return data;
     }
-    return generateRealisticOdds(sport);
+    return [];
   } catch (err) {
     console.warn(
       `[OddsAPI] Fetch failed for ${sport}:`,
       (err as Error).message
     );
-    return generateRealisticOdds(sport);
+    return [];
   }
 }
 
@@ -737,9 +738,11 @@ export async function fetchPlayerProps(
           "player_points,player_rebounds,player_assists,player_threes,player_strikeouts",
         eventId,
       });
-      if (data) {
+      if (Array.isArray(data) && data.length > 0) {
         const props = parsePlayerProps(data, sport);
-        cache.set(cacheKey, props, TTL.PROPS);
+        if (props.length > 0) {
+          cache.set(cacheKey, props, TTL.PROPS);
+        }
         return props;
       }
     } catch (err) {
@@ -747,10 +750,8 @@ export async function fetchPlayerProps(
     }
   }
 
-  // Fallback: generate realistic props
-  const props = generateRealisticProps(sport);
-  cache.set(cacheKey, props, TTL.PROPS);
-  return props;
+  // Missing provider coverage is unavailable data, not a reason to invent props.
+  return [];
 }
 
 // ─── ESPN API (Unofficial) ──────────────────────────────────────────────────
@@ -778,9 +779,7 @@ export async function fetchLiveScores(sport: string): Promise<LiveScore[]> {
     const url = `${ESPN_BASE}/${espnPath}/scoreboard`;
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
 
-    if (!res.ok) {
-      return generateRealisticScores(sport);
-    }
+    if (!res.ok) return [];
 
     const data = (await res.json()) as {
       events?: Array<Record<string, unknown>>;
@@ -790,7 +789,7 @@ export async function fetchLiveScores(sport: string): Promise<LiveScore[]> {
     return scores;
   } catch (err) {
     console.warn(`[ESPN] Fetch failed for ${sport}:`, (err as Error).message);
-    return generateRealisticScores(sport);
+    return [];
   }
 }
 
@@ -1215,8 +1214,56 @@ function mapESPNStatus(status: string): LiveScore["status"] {
 }
 
 function parsePlayerProps(data: unknown, sport: string): PlayerProp[] {
-  // Parse The Odds API player props response
-  return generateRealisticProps(sport); // Fallback for now
+  // The Odds API event-odds response: bookmakers -> markets -> outcomes.
+  // Keep these as unscored market observations; do not infer EV or a pick.
+  if (!Array.isArray(data)) return [];
+
+  const props = new Map<string, PlayerProp>();
+  for (const event of data) {
+    const bookmakers = Array.isArray(event?.bookmakers) ? event.bookmakers : [];
+    for (const bookmaker of bookmakers) {
+      const markets = Array.isArray(bookmaker?.markets) ? bookmaker.markets : [];
+      for (const market of markets) {
+        if (typeof market?.key !== "string" || !market.key.startsWith("player_")) continue;
+        const outcomes = Array.isArray(market?.outcomes) ? market.outcomes : [];
+        const grouped = new Map<string, { playerName: string; line: number; overOdds?: number; underOdds?: number }>();
+        for (const outcome of outcomes) {
+          const playerName = typeof outcome?.description === "string" ? outcome.description.trim() : "";
+          const side = typeof outcome?.name === "string" ? outcome.name.toLowerCase() : "";
+          const price = Number(outcome?.price);
+          const line = Number(outcome?.point);
+          if (!playerName || !Number.isFinite(price) || !Number.isFinite(line)) continue;
+          if (side !== "over" && side !== "under") continue;
+          const key = `${playerName.toLowerCase()}:${line}`;
+          const row = grouped.get(key) ?? { playerName, line };
+          if (side === "over") row.overOdds = price;
+          if (side === "under") row.underOdds = price;
+          grouped.set(key, row);
+        }
+
+        for (const row of grouped.values()) {
+          if (row.overOdds === undefined || row.underOdds === undefined) continue;
+          const playerKey = row.playerName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+          const propKey = `${bookmaker?.key ?? "unknown"}:${market.key}:${playerKey}:${row.line}`;
+          props.set(propKey, {
+            playerId: `odds-api-name:${playerKey}`,
+            playerName: row.playerName,
+            team: "",
+            sport,
+            market: market.key,
+            line: row.line,
+            overOdds: row.overOdds,
+            underOdds: row.underOdds,
+            bookmaker: typeof bookmaker?.title === "string" ? bookmaker.title : "Unknown",
+            ev: 0,
+            recommendation: "skip",
+            confidence: 0,
+          });
+        }
+      }
+    }
+  }
+  return Array.from(props.values());
 }
 
 // ─── Realistic Data Generators (Fallback when APIs unavailable) ─────────────

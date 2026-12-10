@@ -14,10 +14,20 @@ describe("OddsApiCache", () => {
     const { oddsApiCache } = await import("./services/oddsApiCache");
     expect(oddsApiCache).toBeDefined();
     expect(typeof oddsApiCache.fetch).toBe("function");
+    expect(typeof oddsApiCache.fetchFresh).toBe("function");
     expect(typeof oddsApiCache.getStats).toBe("function");
     expect(typeof oddsApiCache.purgeAll).toBe("function");
     expect(typeof oddsApiCache.purgeSport).toBe("function");
     expect(typeof oddsApiCache.resetQuota).toBe("function");
+  });
+
+  it("fetchFresh returns empty when no API key is configured", async () => {
+    const originalKey = process.env.ODDS_API_KEY;
+    delete process.env.ODDS_API_KEY;
+    const { oddsApiCache } = await import("./services/oddsApiCache");
+    const result = await oddsApiCache.fetchFresh("americanfootball_nfl", {});
+    expect(result).toEqual([]);
+    if (originalKey) process.env.ODDS_API_KEY = originalKey;
   });
 
   it("getStats returns valid structure", async () => {

@@ -127,6 +127,7 @@ class OddsApiCacheService {
       regions,
       bookmakers,
       eventId,
+      oddsFormat,
     });
 
     // L1: Check in-memory cache
@@ -220,12 +221,51 @@ class OddsApiCacheService {
       return data || [];
     } catch (err) {
       console.warn(`[OddsApiCache] API call failed:`, (err as Error).message);
-      // Last resort: return any stale data we have
-      if (memEntry) return memEntry.data;
+      // Only serve stale data within the configured stale window.
+      if (dbStaleData) return dbStaleData;
       return [];
     } finally {
       this.inFlight.delete(cacheKey);
     }
+  }
+
+  /**
+   * Fetch a current provider response without consulting either cache layer.
+   *
+   * Use this for time-sensitive evaluation where stale odds must never be
+   * mistaken for an executable/current quote. Provider errors are propagated
+   * so callers can fail closed instead of silently using cached prices.
+   */
+  async fetchFresh(
+    sport: string,
+    options: {
+      markets?: string;
+      regions?: string;
+      bookmakers?: string;
+      oddsFormat?: string;
+      eventId?: string;
+    } = {}
+  ): Promise<any[]> {
+    const apiKey = process.env.ODDS_API_KEY;
+    if (!apiKey) return [];
+
+    const {
+      markets = "h2h,spreads,totals",
+      regions = "us",
+      bookmakers,
+      oddsFormat = "american",
+      eventId,
+    } = options;
+
+    return this.makeApiCall(
+      sport,
+      apiKey,
+      markets,
+      regions,
+      bookmakers,
+      oddsFormat,
+      eventId
+    );
   }
 
   /**
@@ -301,6 +341,7 @@ class OddsApiCacheService {
       regions?: string;
       bookmakers?: string;
       eventId?: string;
+      oddsFormat?: string;
     }
   ): string {
     const parts = [`odds:${sport}`];
@@ -308,6 +349,7 @@ class OddsApiCacheService {
     if (params.regions) parts.push(`r:${params.regions}`);
     if (params.bookmakers) parts.push(`b:${params.bookmakers}`);
     if (params.eventId) parts.push(`e:${params.eventId}`);
+    if (params.oddsFormat) parts.push(`f:${params.oddsFormat}`);
     return parts.join(":");
   }
 

@@ -36,6 +36,9 @@
 ## Tier 3 — Retention and trust
 
 - [x] Public `/verify` ledger and `/verify/:hash` verification flow exist; hashes are SHA-256 and ledger rows are designed to be immutable after lock.
+- [x] Ledger lock now requires an exact future event start; date-only approximations are rejected, and scheduler picks are deactivated if the pre-game lock fails.
+- [x] Manual AI pick generation now requires a fresh upcoming schedule/market snapshot, uses supplied moneyline prices, calculates edge against no-vig market probability, and publishes only after a successful ledger lock.
+- [x] Public `/performance` and `/ai-leaderboard` now read settled public ledger entries; ROI excludes rows without locked odds and exposes its sample size, while CLV is reported only where available.
 - [x] `/performance` page and CLV tracking components exist; verify production data and ledger migration before making public performance claims.
 - [x] Weekly newsletter now includes a CLV digest sourced directly from public `pick_ledger` rows when available; missing ledger data is non-fatal.
 - [x] Dynamic pick-card generator uses ChalkPicks neon-on-dark colors and XML-escapes user-supplied SVG text.

@@ -121,7 +121,7 @@ export default function Verify() {
                   icon={<Clock className="w-3.5 h-3.5" />}
                 />
                 <Meta label="Game start" value={fmt(entry.gameStartAt)} />
-                <Meta label="Market selection" value={`${entry.marketSelection ?? "—"}${entry.marketPoint == null ? "" : ` ${Number(entry.marketPoint) > 0 ? "+" : ""}${entry.marketPoint}`}`} />
+                <Meta label="Market selection" value={`${entry.marketSelection ?? "—"}${entry.marketPoint == null ? "" : ` ${entry.pickType === "spread" && Number(entry.marketPoint) > 0 ? "+" : ""}${entry.marketPoint}`}`} />
                 <Meta
                   label="Odds at lock"
                   value={entry.oddsAtLock == null ? "—" : Number(entry.oddsAtLock) > 0 ? `+${entry.oddsAtLock}` : String(entry.oddsAtLock)}

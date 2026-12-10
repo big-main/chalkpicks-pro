@@ -93,7 +93,7 @@ export default function BlogBestPicks() {
                     Confidence Scored
                   </div>
                   <p className="text-sm">
-                    70-95% confidence ratings based on model certainty
+                    Model confidence scores with supporting factors and uncertainty; scores are not guarantees
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-slate-700/50">
@@ -132,7 +132,7 @@ export default function BlogBestPicks() {
                 {
                   num: 4,
                   title: "Confidence Scoring",
-                  desc: "Rates each pick 70-95% confidence based on model certainty and historical accuracy",
+                  desc: "Shows a model confidence score alongside supporting factors and uncertainty",
                 },
                 {
                   num: 5,
@@ -233,7 +233,7 @@ export default function BlogBestPicks() {
             <CardContent>
               <div className="space-y-3">
                 {[
-                  "Daily AI picks with confidence scores (70-95%)",
+                  "Daily AI picks with model confidence scores and analysis",
                   "Real-time odds comparison across available sportsbooks",
                   "Line movement tracking and steam move alerts",
                   "Bankroll management tools (Kelly Criterion calculator)",

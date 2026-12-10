@@ -19,15 +19,17 @@
 mysql $DATABASE < drizzle/0024_pick_ledger.sql
 ```
 
-Without this table, lock/grade fail open (logs only).
+Without this table, ledger lock fails and newly generated picks are deactivated rather than published without a verifiable record. Run the migration before enabling pick generation.
 
 ## Flow
 
-1. Daily picks job inserts pick → `commitPickRowToLedger`
+1. Daily picks job inserts pick → `commitPickRowToLedger`; lock requires an exact future `games.gameTime`/event start, never a date-only approximation.
 2. Results resolver sets W/L/P → `gradeLedgerEntry`
 3. Closing-line job fills `closingLine` + `clvValue`
 4. `clv.modelSkill` replays CLV series → skill rating
-5. Public proof: `/verify/{contentHash}`
+5. Public proof: `/verify/{contentHash}`.
+
+The canonical payload includes the pre-game event start, locked odds, confidence score, and edge score. Public performance is derived from settled ledger rows only. Flat-stake ROI excludes records without locked American odds; CLV is reported only when a comparable closing quote exists.
 
 ## Skill formula
 

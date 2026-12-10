@@ -669,7 +669,7 @@ export const PLATFORM_FLOW_NODES: FlowNode[] = [
     y: 30,
     detail: {
       inputs: [
-        "Live odds from 15+ sportsbooks",
+        "Live odds from supported sportsbook feeds",
         "Shin-devigged true probabilities",
         "Kelly criterion thresholds",
       ],

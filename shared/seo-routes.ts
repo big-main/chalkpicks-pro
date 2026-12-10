@@ -535,13 +535,13 @@ export const blogSlugs: { slug: string; title: string; description: string }[] =
       title:
         "Edge Score Explained: A Bettor's Complete Guide | ChalkPicks Blog",
       description:
-        "Learn what edge score means in sports betting, how to calculate it, and how to use it to find profitable bets with AI-powered tools.",
+        "Learn what edge score means, how to calculate it, and how to use it to evaluate potential value with AI-assisted tools.",
     },
     {
       slug: "prop-bet-sites-5-alternatives",
-      title: "Top 5 Prop Bet Sites Alternatives 2026 | ChalkPicks Blog",
+      title: "Prop Bet Platform Alternatives | ChalkPicks Blog",
       description:
-        "Discover the best prop bet site alternatives in 2026. Compare features, odds, and bonuses to find the right platform for player prop betting.",
+        "Compare player prop platform features and available markets. Check current odds, offers, terms, and eligibility directly with each operator.",
     },
     {
       slug: "public-betting-percentages-a-complete-bettors-guide",

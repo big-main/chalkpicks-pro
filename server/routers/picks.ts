@@ -282,7 +282,7 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         sportKey: input.sportKey, homeTeam, awayTeam, recommendation: parsed.recommendation,
         pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, edgeScore,
         marketSource: "games-table", marketSnapshotAt: dataUpdatedAt.toISOString(),
-        marketSelection: parsed.recommendation, marketPoint: null,
+        marketSelection: selectsHome ? homeTeam : awayTeam, marketPoint: null,
         pickDate, gameStartAt, tier: "premium",
       });
       if (ledgerPickId === null) {

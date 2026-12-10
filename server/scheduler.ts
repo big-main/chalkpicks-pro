@@ -306,45 +306,33 @@ export async function runDailyPicksJob() {
           tier: pick.tier,
           result: pick.result,
           isFeatured: pick.isFeatured,
-          isActive: pick.isActive,
+          isActive: false,
         });
         const pickId = extractInsertId(inserted);
-        generated++;
-        console.warn(
-          `[Scheduler] Generated pick: ${pick.recommendation} (${pick.confidenceScore}% confidence)`
-        );
-
-        if (pickId) {
-          void commitPickRowToLedger({
-            id: pickId,
-            sportKey: pick.sportKey,
-            homeTeam: pick.homeTeam,
-            awayTeam: pick.awayTeam,
-            recommendation: pick.recommendation,
-            pickType: pick.pickType,
-            odds: pick.odds,
-            confidenceScore: pick.confidenceScore,
-            edgeScore: pick.edgeScore,
-            marketSource: pick.marketSource,
-            marketSnapshotAt: pick.marketSnapshotAt,
-            pickDate: (pick as any).commenceTime
-              ? new Date((pick as any).commenceTime).toISOString().slice(0, 10)
-              : pick.pickDate,
-            gameStartAt: (pick as any).commenceTime
-              ? new Date((pick as any).commenceTime).toISOString()
-              : null,
-            tier: pick.tier,
-          }).then(ledgerLock => {
-            if (!ledgerLock) {
-              return db.update(picks).set({ isActive: false }).where(eq(picks.id, pickId));
-            }
-            return undefined;
-          }).catch(e => {
-            console.warn("[Scheduler] ledger lock failed; deactivating unverified pick:", e);
-            return db.update(picks).set({ isActive: false }).where(eq(picks.id, pickId))
-              .catch(disableError => console.warn("[Scheduler] failed to deactivate unverified pick:", disableError));
-          });
+        if (!pickId) throw new Error("Pick insert did not return an ID; pick remains inactive.");
+        const ledgerLock = await commitPickRowToLedger({
+          id: pickId,
+          sportKey: pick.sportKey,
+          homeTeam: pick.homeTeam,
+          awayTeam: pick.awayTeam,
+          recommendation: pick.recommendation,
+          pickType: pick.pickType,
+          odds: pick.odds,
+          confidenceScore: pick.confidenceScore,
+          edgeScore: pick.edgeScore,
+          marketSource: pick.marketSource,
+          marketSnapshotAt: pick.marketSnapshotAt,
+          pickDate: pick.pickDate,
+          gameStartAt: pick.commenceTime ? new Date(pick.commenceTime).toISOString() : null,
+          tier: pick.tier,
+        });
+        if (!ledgerLock) {
+          console.warn(`[Scheduler] Pick ${pickId} remains inactive because pre-game ledger lock failed.`);
+          continue;
         }
+        await db.update(picks).set({ isActive: true }).where(eq(picks.id, pickId));
+        generated++;
+        console.warn(`[Scheduler] Published ledger-locked pick: ${pick.recommendation} (${pick.confidenceScore}% model estimate)`);
 
         const edgeNum = parseFloat(pick.edgeScore);
         if (pick.confidenceScore >= 85 || edgeNum >= 5) {

@@ -22,15 +22,19 @@
   <img src="https://img.shields.io/badge/React-19-61dafb?logo=react" alt="React 19" />
   <img src="https://img.shields.io/badge/tRPC-11-2596be?logo=trpc" alt="tRPC" />
   <img src="https://img.shields.io/badge/Stripe-Subscriptions-635bff?logo=stripe" alt="Stripe" />
-  <img src="https://img.shields.io/badge/AI-Grok--4%20%7C%20Claude%20%7C%20Gemini-ff6600" alt="AI Models" />
+  <img src="https://img.shields.io/badge/AI-Provider%20Routing-ff6600" alt="AI Models" />
   <img src="https://img.shields.io/badge/Tests-Vitest%20suite-brightgreen" alt="Tests" />
 </p>
 
 ---
 
+## Source of truth
+
+See `docs/CHALKPICKS_MASTER_BLUEPRINT.md` for the reconciled engineering, SEO, compliance, and growth roadmap. Features marked Phase 2 are not to be marketed as generally available until verified in production.
+
 ## Overview
 
-ChalkPicks is a production SaaS platform that gives sports bettors a mathematical edge through multi-model AI analysis, real-time odds from multiple sportsbooks, and professional-grade tools. The platform processes live market data 24/7 and generates picks with calculated edge scores, confidence ratings, and closing-line value tracking.
+ChalkPicks is a sports analytics and research platform with AI-assisted analysis, supported odds feeds, expected-value tools, CLV tracking, and a pre-game Pick Ledger. Data coverage and freshness vary by sport, market, and provider.
 
 **Live at:** [chalkpicks.live](https://chalkpicks.live)
 
@@ -51,11 +55,9 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 │  └── n8n webhook integration for automation                     │
 ├─────────────────────────────────────────────────────────────────┤
 │  AI Engine                                                      │
-│  ├── Grok-4 (xAI) — Strategy analysis + deep reasoning         │
-│  ├── Claude (Anthropic) — Pick analysis + qualitative insights  │
-│  ├── Gemini (Google) — Blog content + structured output         │
-│  ├── Ollama (local) — Free-tier volume processing               │
-│  └── OpenRouter — Fallback routing                              │
+│  ├── invokeLLM provider abstraction — server-side routing       │
+│  ├── Ollama cloud-computer worker — drafts-only workflow         │
+│  └── Configured hosted-model fallback; no vendor hard-coding     │
 ├─────────────────────────────────────────────────────────────────┤
 │  Data Sources                                                   │
 │  ├── The Odds API — sportsbook lines (live)                 │
@@ -79,7 +81,7 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 
 ### AI Picks Engine
 
-- Multi-model ensemble (Grok-4, Claude, Gemini, Ollama) with confidence scoring
+- AI-assisted analysis through the existing server-side LLM provider abstraction
 - Edge calculation against market consensus
 - Weather impact modeling for outdoor sports (NFL, MLB)
 - Automated daily generation across NFL, NBA, MLB, NHL
@@ -92,14 +94,14 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 | **+EV Finder**          | Identifies positive expected value across available books |
 | **Steam Move Detector** | Real-time sharp money flow alerts                         |
 | **Arbitrage Finder**    | Potential profit opportunities from line discrepancies    |
-| **Strategy Builder**    | Grok-4 powered custom strategy analysis                   |
+| **Strategy Builder**    | Phase 2 planned: natural-language rules and validated backtesting |
 | **Kalshi Markets**      | Prediction market tracking + implied odds                 |
 | **CLV Tracker**         | Closing line value on every bet                           |
 | **Parlay Builder**      | Correlation-aware AI optimizer                            |
 | **Kelly Calculator**    | Optimal bet sizing                                        |
 | **Bankroll Tracker**    | P&L, ROI, CSV export                                      |
-| **Free Bet Converter**  | Maximize free bet value                                   |
-| **Middles Finder**      | Identify middling opportunities                           |
+| **Free Bet Converter**  | Phase 2 planned calculator expansion                             |
+| **Middles Finder**      | Phase 2 planned calculator expansion                             |
 
 ### Platform
 
@@ -121,12 +123,12 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 | Backend  | Node.js 22, tRPC 11, Express 4, Drizzle ORM               |
 | Database | TiDB Cloud (MySQL-compatible serverless)                  |
 | Payments | Stripe (subscriptions, webhooks, promo codes)             |
-| AI       | Grok-4 (xAI), Claude (Anthropic), Gemini (Google), Ollama |
+| AI       | Existing `invokeLLM` provider abstraction + Ollama worker      |
 | Auth     | Manus OAuth + bcrypt session cookies                      |
 | Storage  | S3-compatible object storage                              |
 | CI/CD    | GitHub Actions + ESLint 10 + Husky                        |
 | Infra    | Manus always-on server + GCE Cloud Computer (PM2, nginx)  |
-| Data     | The Odds API, ESPN, Kalshi, Open-Meteo, OddsHarvester     |
+| Data     | The Odds API, ESPN, Kalshi, Open-Meteo, and permitted sources |
 
 ---
 

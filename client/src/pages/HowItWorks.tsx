@@ -26,7 +26,7 @@ const PLATFORM_FLOW_NODES = [
     x: 200,
     y: 60,
     color: "#8b5cf6",
-    description: "50K+ data points/day stored",
+    description: "Structured odds and sports data with source timestamps",
   },
   {
     id: "ensemble",
@@ -34,7 +34,7 @@ const PLATFORM_FLOW_NODES = [
     x: 350,
     y: 60,
     color: "#f59e0b",
-    description: "4 models vote on each game",
+    description: "Multiple model signals contribute to analysis",
   },
   {
     id: "filter",

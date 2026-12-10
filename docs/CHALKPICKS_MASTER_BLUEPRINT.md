@@ -39,6 +39,7 @@
 - [x] `/performance` page and CLV tracking components exist; verify production data and ledger migration before making public performance claims.
 - [x] Weekly newsletter now includes a CLV digest sourced directly from public `pick_ledger` rows when available; missing ledger data is non-fatal.
 - [x] Dynamic pick-card generator uses ChalkPicks neon-on-dark colors and XML-escapes user-supplied SVG text.
+- [x] Legacy directory kits with conflicting pricing, provider counts, and vendor claims are superseded by `docs/directory-submissions.md`.
 - [ ] Add/verify URL-addressable per-article and per-pick OG image tags; current generator is a tRPC image-generation mutation.
 - [ ] Verify n8n publish webhook, social distribution nodes, and newsletter cron in the live automation workspace.
 

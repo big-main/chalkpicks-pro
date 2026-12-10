@@ -344,6 +344,21 @@ export default function Performance() {
                 <Bar dataKey="winRate" fill="#f0b800" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead><tr className="text-white/35 border-b border-white/5"><th className="py-2 text-left">Sport</th><th className="py-2 text-right">ROI</th><th className="py-2 text-right">Avg CLV</th><th className="py-2 text-right">Samples</th></tr></thead>
+                <tbody>
+                  {(perf?.bySport ?? []).map(sport => (
+                    <tr key={sport.sport} className="border-b border-white/[0.03]">
+                      <td className="py-2 text-white/65">{sport.sport}</td>
+                      <td className="py-2 text-right text-white/65">{sport.roi == null ? "—" : `${sport.roi >= 0 ? "+" : ""}${sport.roi}%`} <span className="text-white/30">({sport.roiSample})</span></td>
+                      <td className="py-2 text-right text-white/65">{sport.clvAverage == null ? "—" : `${sport.clvAverage}%`} <span className="text-white/30">({sport.clvSample})</span></td>
+                      <td className="py-2 text-right text-white/45">{sport.wins + sport.losses}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </NeonCard>
         </div>
 

@@ -315,6 +315,7 @@ export async function runDailyPicksJob() {
             pickType: pick.pickType,
             odds: pick.odds,
             confidenceScore: pick.confidenceScore,
+            edgeScore: pick.edgeScore,
             pickDate: (pick as any).commenceTime
               ? new Date((pick as any).commenceTime).toISOString().slice(0, 10)
               : pick.pickDate,

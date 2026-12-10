@@ -5,7 +5,7 @@ import { sendEVAlert } from "../pushSender";
 import { z } from "zod/v4";
 import { getDb } from "../db";
 import { picks } from "../../drizzle/schema";
-import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
+import { eq, desc, and, gte, lte, or, sql } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { afterPickCreated } from "../_core/after-pick-created";
 import { buildPickDedupeKey } from "../_core/pick-dedupe";
@@ -150,18 +150,58 @@ export const picksRouter = router({
       })
     )
     .mutation(async ({ input }) => {
-      const sport = SPORTS_LIST.find(s => s.key === input.sportKey);
-      const today = new Date().toISOString().split("T")[0];
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Market data is unavailable." });
+      const teams = input.matchup.split(/\\s+vs\\.?\\s+/i).map(team => team.trim()).filter(Boolean);
+      if (teams.length !== 2) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a matchup as Team A vs Team B." });
+      const now = new Date();
+      const matchingGames = await db.select().from(organizerGames).where(and(
+        eq(organizerGames.sportKey, input.sportKey),
+        gte(organizerGames.gameTime, now),
+        or(
+          and(eq(organizerGames.homeTeamName, teams[0]), eq(organizerGames.awayTeamName, teams[1])),
+          and(eq(organizerGames.homeTeamName, teams[1]), eq(organizerGames.awayTeamName, teams[0]))
+        )
+      )).limit(10);
+      const game = matchingGames.sort((left, right) => new Date(left.gameTime).getTime() - new Date(right.gameTime).getTime())
+        .find(candidate => candidate.homeMoneyline != null && candidate.awayMoneyline != null);
+      if (!game) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "No upcoming matchup with a complete moneyline snapshot was found. No pick was published." });
+      const gameStartAt = new Date(game.gameTime);
+      const dataUpdatedAt = new Date(game.updatedAt);
+      if (Number.isNaN(gameStartAt.getTime()) || gameStartAt.getTime() <= Date.now()) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The event has already started or has an invalid start time." });
+      }
+      if (Number.isNaN(dataUpdatedAt.getTime()) || Date.now() - dataUpdatedAt.getTime() > 30 * 60 * 1000) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The available market snapshot is older than 30 minutes. Refresh data before generating a pick." });
+      }
+      const homeOdds = Number(game.homeMoneyline);
+      const awayOdds = Number(game.awayMoneyline);
+      const impliedProbability = (americanOdds: number) => americanOdds < 0
+        ? Math.abs(americanOdds) / (Math.abs(americanOdds) + 100)
+        : 100 / (americanOdds + 100);
+      const homeRawImplied = impliedProbability(homeOdds);
+      const awayRawImplied = impliedProbability(awayOdds);
+      const noVigHome = homeRawImplied / (homeRawImplied + awayRawImplied);
+      const noVigAway = awayRawImplied / (homeRawImplied + awayRawImplied);
+      const sport = SPORTS_LIST.find(item => item.key === input.sportKey);
+      const prompt = `Analyze only the current, supplied moneyline market. Do not invent or alter prices, event details, injuries, or statistics.
 
-      const prompt = `You are an expert sports betting analyst with 20+ years of experience. Analyze the following ${sport?.name ?? input.sportKey} matchup and provide a detailed betting recommendation.\n\nMatchup: ${input.matchup}\nDate: ${today}\nAdditional Context: ${input.context ?? "None provided"}\n\nProvide your analysis in the following JSON format:\n{\n  "recommendation": "specific bet recommendation (e.g., 'Chiefs -7.5', 'Over 224.5', 'Lakers ML')",\n  "pickType": "moneyline|spread|over_under|player_prop",\n  "odds": -110,\n  "confidenceScore": 75,\n  "edgeScore": 3.5,\n  "aiAnalysis": "detailed 2-3 sentence analysis explaining the reasoning",\n  "keyFactors": ["factor 1", "factor 2", "factor 3", "factor 4"]\n}\n\nBe specific, data-driven, and concise. Confidence score should be 60-95 based on signal strength. Edge score represents the % edge over the market (1-10).`;
+Sport: ${sport?.name ?? input.sportKey}
+Matchup: ${game.awayTeamName} vs ${game.homeTeamName}
+Event start (UTC): ${gameStartAt.toISOString()}
+Market snapshot updated (UTC): ${dataUpdatedAt.toISOString()}
+Home moneyline: ${homeOdds}
+Away moneyline: ${awayOdds}
+Home no-vig market probability: ${(noVigHome * 100).toFixed(2)}%
+Away no-vig market probability: ${(noVigAway * 100).toFixed(2)}%
+Additional context supplied by the user: ${input.context ?? "None"}
 
+Choose exactly one side only if you can explain a plausible probability difference. Return the exact team name followed by 'Moneyline' as recommendation. Return modelProbability as a decimal from 0 to 1. This is an estimate, not a guarantee. Do not return odds or an edge score; the application calculates both from the supplied market snapshot.
+
+Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyFactors must not introduce unsupported facts.`;
       const response = await invokeLLM({
         messages: [
-          {
-            role: "system",
-            content:
-              "You are a professional sports betting analyst. Always respond with valid JSON only.",
-          },
+          { role: "system", content: "You are a sports-market analysis assistant. Use only the supplied market data and clearly label uncertainty. Return valid JSON only." },
           { role: "user", content: prompt },
         ],
         response_format: {
@@ -173,148 +213,89 @@ export const picksRouter = router({
               type: "object",
               properties: {
                 recommendation: { type: "string" },
-                pickType: {
-                  type: "string",
-                  enum: ["moneyline", "spread", "over_under", "player_prop"],
-                },
-                odds: { type: "number" },
-                confidenceScore: { type: "number" },
-                edgeScore: { type: "number" },
+                modelProbability: { type: "number" },
                 aiAnalysis: { type: "string" },
                 keyFactors: { type: "array", items: { type: "string" } },
               },
-              required: [
-                "recommendation",
-                "pickType",
-                "odds",
-                "confidenceScore",
-                "edgeScore",
-                "aiAnalysis",
-                "keyFactors",
-              ],
+              required: ["recommendation", "modelProbability", "aiAnalysis", "keyFactors"],
               additionalProperties: false,
             },
           },
         },
       });
-
       const rawContent = response.choices[0]?.message?.content;
       const content = typeof rawContent === "string" ? rawContent : null;
-      if (!content)
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "AI generation failed",
-        });
-
-      let parsed: any;
-      try {
-        parsed = JSON.parse(content);
-      } catch {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "AI response parsing failed — invalid JSON returned",
-        });
+      if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI generation failed." });
+      let parsed: { recommendation: string; modelProbability: number; aiAnalysis: string; keyFactors: string[] };
+      try { parsed = JSON.parse(content); }
+      catch { throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI response parsing failed." }); }
+      const selected = parsed.recommendation.trim().toLowerCase();
+      const selectsHome = selected.includes(String(game.homeTeamName).toLowerCase());
+      const selectsAway = selected.includes(String(game.awayTeamName).toLowerCase());
+      if (selectsHome === selectsAway) throw new TRPCError({ code: "BAD_REQUEST", message: "The model did not select exactly one team from the supplied market." });
+      const chosenOdds = selectsHome ? homeOdds : awayOdds;
+      const selectedNoVig = selectsHome ? noVigHome : noVigAway;
+      const modelProbability = Number(parsed.modelProbability);
+      if (!Number.isFinite(modelProbability) || modelProbability <= 0 || modelProbability >= 1) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "The model returned an invalid probability estimate." });
       }
-      const [homeTeam, awayTeam] = input.matchup
-        .split(" vs ")
-        .map(s => s.trim());
-
-      const db = await getDb();
-      if (db) {
-        let inserted: any;
-        try {
-          [inserted] = await db.insert(picks).values({
+      const confidenceScore = Math.round(modelProbability * 100);
+      const edgeScore = Math.round((modelProbability - selectedNoVig) * 10000) / 100;
+      if (edgeScore <= 0) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The model did not identify positive probability edge against the current no-vig market. No pick was published." });
+      const pickDate = gameStartAt.toISOString().slice(0, 10);
+      const homeTeam = String(game.homeTeamName);
+      const awayTeam = String(game.awayTeamName);
+      let inserted: any;
+      try {
+        [inserted] = await db.insert(picks).values({
+          gameId: game.id,
           sportKey: input.sportKey,
-          pickDate: today,
-          pickType: parsed.pickType,
+          pickDate,
+          pickType: "moneyline",
           tier: "premium",
-          homeTeam: homeTeam ?? input.matchup,
-          awayTeam: awayTeam ?? "",
+          homeTeam,
+          awayTeam,
           recommendation: parsed.recommendation,
-          dedupeKey: buildPickDedupeKey({
-            sportKey: input.sportKey,
-            pickDate: today,
-            homeTeam: homeTeam ?? input.matchup,
-            awayTeam: awayTeam ?? "",
-            pickType: parsed.pickType,
-            recommendation: parsed.recommendation,
-          }),
-          odds: Math.round(parsed.odds),
-          confidenceScore: Math.min(
-            95,
-            Math.max(50, Math.round(parsed.confidenceScore))
-          ),
-          edgeScore: String(Math.min(10, Math.max(0, parsed.edgeScore))),
+          dedupeKey: buildPickDedupeKey({ sportKey: input.sportKey, pickDate, homeTeam, awayTeam, pickType: "moneyline", recommendation: parsed.recommendation }),
+          odds: Math.round(chosenOdds),
+          confidenceScore,
+          edgeScore: String(edgeScore),
           aiAnalysis: parsed.aiAnalysis,
-          keyFactors: parsed.keyFactors,
+          keyFactors: [...(parsed.keyFactors ?? []), `Market snapshot updated ${dataUpdatedAt.toISOString()}`, `Event starts ${gameStartAt.toISOString()}`, `No-vig market probability ${(selectedNoVig * 100).toFixed(2)}%`],
           result: "pending",
           isActive: true,
-          isFeatured: parsed.confidenceScore >= 80,
-          });
-        } catch (error) {
-          const dbError = error as { code?: string; errno?: number };
-          if (dbError.code === "ER_DUP_ENTRY" || dbError.errno === 1062) {
-            throw new TRPCError({
-              code: "CONFLICT",
-              message: "This exact pick has already been published.",
-            });
-          }
-          throw error;
-        }
-
-        // Immutable Pick Ledger lock (parity with scheduler publish path)
-        await afterPickCreated(inserted, {
-          sportKey: input.sportKey,
-          homeTeam: homeTeam ?? input.matchup,
-          awayTeam: awayTeam ?? "",
-          recommendation: parsed.recommendation,
-          pickType: parsed.pickType,
-          odds: Math.round(parsed.odds),
-          confidenceScore: Math.min(
-            95,
-            Math.max(50, Math.round(parsed.confidenceScore))
-          ),
-          pickDate: today,
-          tier: "premium",
+          isFeatured: confidenceScore >= 80,
         });
-
-        const n8nPicksUrl = process.env.N8N_PICKS_WEBHOOK_URL;
-        if (n8nPicksUrl) {
-          fetch(n8nPicksUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              event_type: "pick.created",
-              pick_id: (inserted as any).insertId,
-              sport_key: input.sportKey,
-              secret: process.env.N8N_WEBHOOK_SECRET,
-            }),
-            signal: AbortSignal.timeout(5000),
-          }).catch(e => console.warn("[n8n] picks webhook failed:", e));
+      } catch (error) {
+        const dbError = error as { code?: string; errno?: number };
+        if (dbError.code === "ER_DUP_ENTRY" || dbError.errno === 1062) {
+          throw new TRPCError({ code: "CONFLICT", message: "This exact pick has already been published." });
         }
-        const confidence = Math.min(
-          95,
-          Math.max(50, Math.round(parsed.confidenceScore))
-        );
-        if (confidence >= 80) {
-          sendEVAlert({
-            sport: input.sportKey,
-            team: parsed.recommendation ?? input.matchup,
-            betType: parsed.pickType ?? "pick",
-            ev: parsed.edgeScore ? Number(parsed.edgeScore) * 2 : 5,
-            odds: Math.round(parsed.odds),
-            confidence,
-          }).catch(err => console.warn("[picks] EV push alert failed:", err));
-        }
-        return {
-          success: true,
-          pick: { ...parsed, id: (inserted as any).insertId },
-        };
+        throw error;
       }
-
-      return { success: true, pick: parsed };
+      await afterPickCreated(inserted, {
+        sportKey: input.sportKey, homeTeam, awayTeam, recommendation: parsed.recommendation,
+        pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, pickDate,
+        gameStartAt, tier: "premium",
+      });
+      const n8nPicksUrl = process.env.N8N_PICKS_WEBHOOK_URL;
+      if (n8nPicksUrl) {
+        fetch(n8nPicksUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event_type: "pick.created", pick_id: (inserted as any).insertId, sport_key: input.sportKey, secret: process.env.N8N_WEBHOOK_SECRET }),
+          signal: AbortSignal.timeout(5000),
+        }).catch(error => console.warn("[n8n] picks webhook failed:", error));
+      }
+      if (confidenceScore >= 80) {
+        sendEVAlert({ sport: input.sportKey, team: parsed.recommendation, betType: "moneyline", ev: edgeScore, odds: Math.round(chosenOdds), confidence: confidenceScore })
+          .catch(error => console.warn("[picks] EV push alert failed:", error));
+      }
+      return {
+        success: true,
+        pick: { ...parsed, id: (inserted as any).insertId, pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, edgeScore, gameStartAt: gameStartAt.toISOString() },
+      };
     }),
-
   performance: publicProcedure.query(async () => {
     const db = await getDb();
     if (!db) {

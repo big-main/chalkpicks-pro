@@ -221,7 +221,9 @@ export const picksRouter = router({
 
       const db = await getDb();
       if (db) {
-        const [inserted] = await db.insert(picks).values({
+        let inserted: any;
+        try {
+          [inserted] = await db.insert(picks).values({
           sportKey: input.sportKey,
           pickDate: today,
           pickType: parsed.pickType,
@@ -248,7 +250,17 @@ export const picksRouter = router({
           result: "pending",
           isActive: true,
           isFeatured: parsed.confidenceScore >= 80,
-        });
+          });
+        } catch (error) {
+          const dbError = error as { code?: string; errno?: number };
+          if (dbError.code === "ER_DUP_ENTRY" || dbError.errno === 1062) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "This exact pick has already been published.",
+            });
+          }
+          throw error;
+        }
 
         // Immutable Pick Ledger lock (parity with scheduler publish path)
         await afterPickCreated(inserted, {

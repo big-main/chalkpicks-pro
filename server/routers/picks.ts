@@ -243,8 +243,10 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         throw new TRPCError({ code: "BAD_REQUEST", message: "The model returned an invalid probability estimate." });
       }
       const confidenceScore = Math.round(modelProbability * 100);
-      const edgeScore = Math.round((modelProbability - selectedNoVig) * 10000) / 100;
-      if (edgeScore <= 0) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The model did not identify positive probability edge against the current no-vig market. No pick was published." });
+      const probabilityEdge = modelProbability - selectedNoVig;
+      const profitPerUnit = chosenOdds > 0 ? chosenOdds / 100 : 100 / Math.abs(chosenOdds);
+      const edgeScore = Math.round((modelProbability * profitPerUnit - (1 - modelProbability)) * 10000) / 100;
+      if (probabilityEdge <= 0 || edgeScore <= 0) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The model did not identify positive expected value against the current market price. No pick was published." });
       const pickDate = gameStartAt.toISOString().slice(0, 10);
       const homeTeam = String(game.homeTeamName);
       const awayTeam = String(game.awayTeamName);

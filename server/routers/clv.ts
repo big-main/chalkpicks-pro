@@ -62,6 +62,8 @@ export const clvRouter = router({
           pickType: payload.pickType ?? null,
           marketSource: payload.marketSource ?? null,
           marketSnapshotAt: payload.marketSnapshotAt ?? null,
+          marketSelection: payload.marketSelection ?? null,
+          marketPoint: payload.marketPoint ?? null,
           closingLine: row.closingLine,
           clvValue: row.clvValue,
           result: row.result,

@@ -38,6 +38,12 @@ export const clvRouter = router({
     .query(async ({ input }) => {
       const row = await getLedgerByHash(input.hash);
       if (!row) return { found: false as const, entry: null };
+      let payload: Record<string, any> = {};
+      try {
+        payload = typeof row.payloadJson === "string" ? JSON.parse(row.payloadJson) : (row.payloadJson ?? {});
+      } catch {
+        payload = {};
+      }
       return {
         found: true as const,
         entry: {
@@ -50,11 +56,17 @@ export const clvRouter = router({
           homeTeam: row.homeTeam,
           awayTeam: row.awayTeam,
           lineAtLock: row.lineAtLock,
+          oddsAtLock: payload.oddsAtLock ?? null,
+          confidenceScore: payload.confidenceScore ?? null,
+          edgeScore: payload.edgeScore ?? null,
+          pickType: payload.pickType ?? null,
+          marketSource: payload.marketSource ?? null,
+          marketSnapshotAt: payload.marketSnapshotAt ?? null,
           closingLine: row.closingLine,
           clvValue: row.clvValue,
           result: row.result,
           gradedAt: row.gradedAt,
-          payload: row.payloadJson,
+          payload,
         },
       };
     }),

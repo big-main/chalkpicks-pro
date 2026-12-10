@@ -122,11 +122,19 @@ export default function Verify() {
                 />
                 <Meta label="Game start" value={fmt(entry.gameStartAt)} />
                 <Meta
-                  label="Line at lock"
-                  value={
-                    entry.lineAtLock !== null ? String(entry.lineAtLock) : "—"
-                  }
+                  label="Odds at lock"
+                  value={entry.oddsAtLock == null ? "—" : Number(entry.oddsAtLock) > 0 ? `+${entry.oddsAtLock}` : String(entry.oddsAtLock)}
                 />
+                <Meta
+                  label="Model estimate"
+                  value={entry.confidenceScore == null ? "—" : `${entry.confidenceScore}%`}
+                />
+                <Meta
+                  label="Estimated EV"
+                  value={entry.edgeScore == null ? "—" : `${Number(entry.edgeScore).toFixed(2)}%`}
+                />
+                <Meta label="Market source" value={entry.marketSource ?? "Unavailable"} />
+                <Meta label="Snapshot retrieved" value={fmt(entry.marketSnapshotAt)} />
                 <Meta
                   label="Closing line"
                   value={
@@ -148,8 +156,7 @@ export default function Verify() {
 
               <div className="flex items-center gap-2 pt-2 border-t border-white/5 text-xs text-[#39ff14]">
                 <CheckCircle2 className="w-4 h-4" />
-                Snapshot hashed pre-game · cannot be edited without invalidating
-                this proof
+                Pre-game snapshot hashed with event start, market source, locked odds, model estimate, and EV. Model outputs are estimates, not guarantees.
               </div>
 
               {entry.pickId !== null && (

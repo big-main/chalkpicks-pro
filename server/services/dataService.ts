@@ -1235,7 +1235,8 @@ function parsePlayerProps(data: unknown, sport: string): PlayerProp[] {
           if (!playerName || !Number.isFinite(price) || !Number.isFinite(line)) continue;
           if (side !== "over" && side !== "under") continue;
           const key = `${playerName.toLowerCase()}:${line}`;
-          const row = grouped.get(key) ?? { playerName, line };
+          const row: { playerName: string; line: number; overOdds?: number; underOdds?: number } =
+            grouped.get(key) ?? { playerName, line };
           if (side === "over") row.overOdds = price;
           if (side === "under") row.underOdds = price;
           grouped.set(key, row);

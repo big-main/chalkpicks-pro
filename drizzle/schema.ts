@@ -2,6 +2,7 @@ import {
   boolean,
   decimal,
   index,
+  uniqueIndex,
   int,
   json,
   mysqlEnum,
@@ -217,6 +218,7 @@ export const picks = mysqlTable(
     homeTeam: varchar("homeTeam", { length: 128 }),
     awayTeam: varchar("awayTeam", { length: 128 }),
     recommendation: varchar("recommendation", { length: 256 }).notNull(),
+    dedupeKey: varchar("dedupeKey", { length: 64 }),
     odds: int("odds"),
     confidenceScore: int("confidenceScore").notNull(),
     edgeScore: decimal("edgeScore", { precision: 5, scale: 2 }),
@@ -238,6 +240,7 @@ export const picks = mysqlTable(
     index("idx_picks_sport").on(table.sportKey),
     index("idx_picks_result").on(table.result),
     index("idx_picks_twitter_posted").on(table.twitterResultPosted),
+    uniqueIndex("uq_picks_dedupe_key").on(table.dedupeKey),
   ]
 );
 

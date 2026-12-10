@@ -22,8 +22,16 @@ export const ogImageRouter = router({
       // Generate a branded OG image card
       const width = 1200;
       const height = 630;
-      const bgColor = "#0f172a"; // dark blue
-      const accentColor = "#3b82f6"; // bright blue
+      const bgColor = "#0A0A0A";
+      const accentColor = "#00FF87";
+      const escapeXml = (value: string) =>
+        value.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;").replace(/\"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+      const sport = escapeXml(input.sport);
+      const team = escapeXml(input.team);
+      const pick = escapeXml(input.pick);
+      const odds = input.odds ? escapeXml(input.odds) : "";
 
       // Create SVG template
       const svg = `
@@ -42,17 +50,17 @@ export const ogImageRouter = router({
           <!-- Sport badge -->
           <rect x="60" y="120" width="200" height="50" rx="8" fill="${accentColor}" opacity="0.2"/>
           <text x="80" y="155" font-size="28" font-weight="bold" fill="white" font-family="Arial">
-            ${input.sport}
+            ${sport}
           </text>
           
           <!-- Team name -->
           <text x="60" y="240" font-size="36" font-weight="bold" fill="white" font-family="Arial">
-            ${input.team}
+            ${team}
           </text>
           
           <!-- Pick recommendation -->
           <text x="60" y="310" font-size="32" fill="${accentColor}" font-family="Arial">
-            ${input.pick}
+            ${pick}
           </text>
           
           <!-- Confidence score -->
@@ -69,7 +77,7 @@ export const ogImageRouter = router({
             input.odds
               ? `
             <text x="60" y="400" font-size="24" fill="#9ca3af" font-family="Arial">
-              Odds: ${input.odds}
+              Odds: ${odds}
             </text>
           `
               : ""

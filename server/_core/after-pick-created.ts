@@ -16,6 +16,8 @@ export type PickInsertShape = {
   edgeScore?: number | string | null;
   marketSource?: string | null;
   marketSnapshotAt?: string | null;
+  marketSelection?: string | null;
+  marketPoint?: number | null;
   pickDate?: string | null;
   gameStartAt?: string | Date | null;
   tier?: string | null;
@@ -53,6 +55,8 @@ export async function afterPickCreated(
     edgeScore: fields.edgeScore,
     marketSource: fields.marketSource,
     marketSnapshotAt: fields.marketSnapshotAt,
+    marketSelection: fields.marketSelection,
+    marketPoint: fields.marketPoint,
     pickDate: fields.pickDate,
     gameStartAt: fields.gameStartAt,
     tier: fields.tier,

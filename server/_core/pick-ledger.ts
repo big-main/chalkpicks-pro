@@ -22,6 +22,7 @@ export interface LedgerLockFields {
   oddsAtLock?: number | null;
   gameStartAt?: string | null;
   confidenceScore?: number | null;
+  edgeScore?: number | string | null;
 }
 
 const CANONICAL_KEYS: (keyof LedgerLockFields)[] = [
@@ -35,6 +36,7 @@ const CANONICAL_KEYS: (keyof LedgerLockFields)[] = [
   "oddsAtLock",
   "gameStartAt",
   "confidenceScore",
+  "edgeScore",
 ];
 
 export function buildCanonicalPayload(fields: LedgerLockFields): string {
@@ -125,6 +127,7 @@ export async function commitPickRowToLedger(pick: {
   pickType?: string | null;
   odds?: number | null;
   confidenceScore?: number | null;
+  edgeScore?: number | string | null;
   pickDate?: string | null;
   gameStartAt?: string | Date | null;
   tier?: string | null;
@@ -142,6 +145,7 @@ export async function commitPickRowToLedger(pick: {
       pickType: pick.pickType ?? null,
       oddsAtLock: pick.odds ?? null,
       confidenceScore: pick.confidenceScore ?? null,
+      edgeScore: pick.edgeScore ?? null,
       gameStartAt: pick.gameStartAt
         ? new Date(pick.gameStartAt).toISOString()
         : null,

@@ -43,7 +43,7 @@ describe("injectSeo", () => {
   it("keeps the homepage meta for the root route", async () => {
     const result = await injectSeo(SHELL, "/");
     expect(result.html).toContain(
-      "ChalkPicks Pro | AI Sports Betting Analytics"
+      "ChalkPicks | Sports Analytics and +EV Tools"
     );
     expect(result.html).toContain('href="https://chalkpicks.live/"');
   });
@@ -77,10 +77,10 @@ describe("injectSeo", () => {
       'name="twitter:url" content="https://chalkpicks.live/"'
     );
     expect(html).toContain(
-      'property="og:image:alt" content="ChalkPicks Pro sports betting analytics"'
+      'property="og:image:alt" content="ChalkPicks sports betting analytics"'
     );
     expect(html).toContain(
-      'name="twitter:image:alt" content="ChalkPicks Pro sports betting analytics"'
+      'name="twitter:image:alt" content="ChalkPicks sports betting analytics"'
     );
     expect(html).not.toContain(["chalkpicks", "pro"].join("."));
   });

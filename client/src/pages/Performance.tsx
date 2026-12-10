@@ -593,12 +593,12 @@ export default function Performance() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-white/70 mb-3 uppercase tracking-wider">
-                  Transparency Guarantees
+                  Transparency Practices
                 </h3>
                 <ul className="space-y-2.5 text-sm text-white/50">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
-                    Full pick history available to all members (free and paid)
+                    Public ledger entries can be independently checked through the /verify page
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}

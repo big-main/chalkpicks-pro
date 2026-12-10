@@ -7,8 +7,8 @@
  * - pingIndexNow()          → auto-batches + response-code monitoring
  * - registerIndexNowKeyRoute()
  *
- * Key resolves from env INDEXNOW_KEY, falling back to the pre-shipped
- * client/public/chalkpicks2026indexnow.txt value.
+ * Key resolves from env INDEXNOW_KEY, falling back to the 32-character
+ * default served by the matching ownership-proof route.
  */
 import type { Express } from "express";
 import { SITE_URL } from "@shared/seo-routes";
@@ -17,7 +17,7 @@ const HOST = SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
 const DEFAULT_KEY = "9f4c2a7e6b1d8c305a9e4f2b7d6c1a83";
 const MAX_BATCH = 100; // Optimal for ChalkPicks volume + IndexNow best practice
 
-/** The IndexNow key: env override, else the pre-shipped static key file's value. */
+/** The IndexNow key: env override, otherwise the committed 32-character default. */
 export function getIndexNowKey(): string {
   return process.env.INDEXNOW_KEY?.trim() || DEFAULT_KEY;
 }

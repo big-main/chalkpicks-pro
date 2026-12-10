@@ -75,14 +75,14 @@ export async function commitPickToLedger(
   opts?: { isPublic?: boolean }
 ): Promise<{ contentHash: string; lockedAt: Date } | null> {
   try {
-    if (fields.gameStartAt) {
-      const start = new Date(fields.gameStartAt).getTime();
-      if (!Number.isNaN(start) && Date.now() >= start) {
-        console.warn(
-          `[PickLedger] refuse lock for pick ${fields.pickId}: game already started`
-        );
-        return null;
-      }
+    if (!fields.gameStartAt) {
+      console.warn(`[PickLedger] refuse lock for pick ${fields.pickId}: exact game start is required`);
+      return null;
+    }
+    const start = new Date(fields.gameStartAt).getTime();
+    if (Number.isNaN(start) || Date.now() >= start) {
+      console.warn(`[PickLedger] refuse lock for pick ${fields.pickId}: game start is invalid or has passed`);
+      return null;
     }
 
     const { canonicalJson, contentHash } = lockPayload(fields);
@@ -126,6 +126,7 @@ export async function commitPickRowToLedger(pick: {
   odds?: number | null;
   confidenceScore?: number | null;
   pickDate?: string | null;
+  gameStartAt?: string | Date | null;
   tier?: string | null;
 }): Promise<{ contentHash: string; lockedAt: Date } | null> {
   if (!pick.id || !pick.recommendation || !pick.homeTeam || !pick.awayTeam) {
@@ -141,7 +142,9 @@ export async function commitPickRowToLedger(pick: {
       pickType: pick.pickType ?? null,
       oddsAtLock: pick.odds ?? null,
       confidenceScore: pick.confidenceScore ?? null,
-      gameStartAt: pick.pickDate ? `${pick.pickDate}T23:59:59.000Z` : null,
+      gameStartAt: pick.gameStartAt
+        ? new Date(pick.gameStartAt).toISOString()
+        : null,
     },
     { isPublic: pick.tier === "free" || pick.tier === "premium" }
   );

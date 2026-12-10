@@ -16,9 +16,9 @@ export interface PageMetaConfig {
 
 export const PAGE_META_MAP: Record<string, PageMetaConfig> = {
   "/": {
-    title: "ChalkPicks Pro | AI Sports Betting Analytics",
+    title: "ChalkPicks | Sports Analytics and +EV Tools",
     description:
-      "ChalkPicks Pro delivers AI sports betting analytics, +EV tools, live odds, CLV tracking, and transparent picks for NFL, NBA, MLB, and NHL.",
+      "Compare supported sportsbook odds, review AI-assisted sports analysis, calculate expected value, and track results with transparent timestamps and methodology.",
   },
   "/picks": {
     title: "AI Sports Betting Picks | ChalkPicks",

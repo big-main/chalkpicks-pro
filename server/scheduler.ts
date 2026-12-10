@@ -205,10 +205,12 @@ Return JSON: selection, point, modelProbability, aiAnalysis, keyFactors. Do not 
     );
     const modelProbability = Number(parsed.modelProbability);
     if (!chosen || !Number.isFinite(modelProbability) || modelProbability <= 0 || modelProbability >= 1) return null;
-    const edgeScore = Math.round((modelProbability - chosen.noVigProbability) * 10000) / 100;
-    if (edgeScore <= 0) return null;
+    const probabilityEdge = modelProbability - chosen.noVigProbability;
+    const profitPerUnit = chosen.price > 0 ? chosen.price / 100 : 100 / Math.abs(chosen.price);
+    const edgeScore = Math.round((modelProbability * profitPerUnit - (1 - modelProbability)) * 10000) / 100;
+    if (probabilityEdge <= 0 || edgeScore <= 0) return null;
     const confidenceScore = Math.round(modelProbability * 100);
-    const pointLabel = chosen.point == null ? "" : ` ${chosen.point > 0 ? "+" : ""}${chosen.point}`;
+    const pointLabel = chosen.point == null ? "" : matchup.pickType === "spread" ? ` ${chosen.point > 0 ? "+" : ""}${chosen.point}` : ` ${chosen.point}`;
     const recommendation = `${chosen.selection}${pointLabel}`;
     return {
       ...matchup,

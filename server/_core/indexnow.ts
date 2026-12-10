@@ -14,7 +14,7 @@ import type { Express } from "express";
 import { SITE_URL } from "@shared/seo-routes";
 
 const HOST = SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
-const DEFAULT_KEY = "chalkpicks2026indexnow";
+const DEFAULT_KEY = "9f4c2a7e6b1d8c305a9e4f2b7d6c1a83";
 const MAX_BATCH = 100; // Optimal for ChalkPicks volume + IndexNow best practice
 
 /** The IndexNow key: env override, else the pre-shipped static key file's value. */

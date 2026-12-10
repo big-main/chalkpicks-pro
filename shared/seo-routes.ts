@@ -139,8 +139,7 @@ export const routeSEO: RouteSEOEntry[] = [
   },
   {
     path: "/arbitrage",
-    title:
-      "Sports Betting Arbitrage Finder — Risk-Free Profit Scanner | ChalkPicks",
+    title: "Sports Betting Arbitrage Finder | ChalkPicks",
     description:
       "Find live arbitrage betting opportunities across sportsbooks with exact stake calculations for guaranteed risk-free profit.",
     sitemap: true,
@@ -516,7 +515,7 @@ export const blogSlugs: { slug: string; title: string; description: string }[] =
       slug: "how-to-find-arbitrage-bets",
       title: "How to Find Arbitrage Bets in Sports Betting | ChalkPicks Blog",
       description:
-        "Learn the mechanics of arbitrage betting (arbing) to guarantee risk-free profits. Discover how to use tools to find and execute arbs before lines move.",
+        "Learn the mechanics of arbitrage betting and how to evaluate potential opportunities before lines move.",
     },
     {
       slug: "sports-betting-bankroll-management",

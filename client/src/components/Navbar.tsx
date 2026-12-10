@@ -167,7 +167,7 @@ const navGroups = [
         href: "/arbitrage",
         label: "Arbitrage",
         icon: GitCompare,
-        desc: "Guaranteed profit opportunities",
+        desc: "Potential arbitrage opportunities",
       },
       {
         href: "/parlay-builder",
@@ -988,7 +988,10 @@ export default function Navbar() {
               transition={{ duration: 0.25, ease: [0.25, 0.4, 0.25, 1] }}
               className="lg:hidden overflow-hidden"
             >
-              <div className="py-4 max-h-[calc(100dvh-120px)] overflow-y-auto overscroll-contain touch-pan-y" style={{ WebkitOverflowScrolling: "touch" }}>
+              <div
+                className="py-4 max-h-[calc(100dvh-120px)] overflow-y-auto overscroll-contain touch-pan-y"
+                style={{ WebkitOverflowScrolling: "touch" }}
+              >
                 <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent mb-3" />
 
                 {navGroups.map(group => (

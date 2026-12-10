@@ -41,7 +41,7 @@ export default function PicksLanding() {
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               Updated Today
             </span>
-            <span>92% Historical Win Rate</span>
+            <span>Transparent performance tracking</span>
             <span>5+ Sports Covered</span>
           </div>
         </div>
@@ -197,15 +197,15 @@ export default function PicksLanding() {
             <p>
               ChalkPicks Pro uses advanced artificial intelligence to analyze
               thousands of data points across multiple sports. Our AI engine
-              processes real-time odds from 18+ sportsbooks, historical
+              processes real-time odds from available sportsbooks and historical
               performance data, weather conditions, injury reports, and market
               sentiment to generate high-confidence betting picks.
             </p>
             <p>
               Each pick includes a confidence score (0-100%), edge calculation
               showing expected value vs the market, and detailed AI reasoning
-              explaining the recommendation. Our system has maintained a 92%
-              historical win rate across all sports since launch.
+              explaining the recommendation. Our system tracks historical win
+              rate across all sports since launch.
             </p>
             <h3 className="text-white text-lg font-semibold mt-6 mb-2">
               Sports We Cover

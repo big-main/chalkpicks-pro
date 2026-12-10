@@ -15,7 +15,7 @@
 | Tagline             | AI-Powered Sports Betting Analytics — Beat the Closing Line                                      |
 | URL                 | https://chalkpicks.live                                                                          |
 | Categories          | Sports Analytics, AI/ML Tools, SaaS, Betting Software                                            |
-| Pricing Model       | Freemium — Free tier + Pro ($29/mo) + Elite ($79/mo) + Elite Plus ($149/mo)                      |
+| Pricing Model       | Freemium — Free tier + Basic ($9.99/mo) + Pro ($19.99/mo) + Elite ($59.99/yr)                    |
 | Sports Covered      | NFL, NBA, MLB, NHL, NCAAF, NCAAB, MMA, Soccer                                                    |
 | Key Differentiators | +EV Finder, Steam Move Detection, CLV Tracking, Grok-4 Strategy Builder, Monte Carlo Backtesting |
 

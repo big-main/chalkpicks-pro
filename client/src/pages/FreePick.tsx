@@ -384,7 +384,7 @@ export default function FreePick() {
                   PREMIUM
                 </Badge>
                 <span className="text-sm font-medium text-foreground">
-                  From $9.99/day
+                  From $9.99/month
                 </span>
               </div>
               <ul className="space-y-2 text-sm text-muted-foreground">

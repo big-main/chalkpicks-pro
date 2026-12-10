@@ -168,7 +168,7 @@ const FEATURE_CATEGORIES = [
         description: "Access to real prediction market data",
       },
       {
-        name: "Odds comparison (18+ books)",
+        name: "Odds comparison across available books",
         daily: false,
         monthly: true,
         yearly: true,

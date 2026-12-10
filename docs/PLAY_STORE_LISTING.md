@@ -57,8 +57,8 @@ NFL • NBA • MLB • NHL • NCAAF • NCAAB • MMA • Soccer
 
 💎 SUBSCRIPTION TIERS
 • Free: Daily free pick + full performance record access
-• Pro Monthly ($29/mo): All picks, +EV finder, steam alerts, full analytics
-• Pro Annual ($199/yr): Everything in Pro + priority alerts + 30% savings
+• Basic Monthly ($9.99/mo) and Pro Monthly ($19.99/mo): All picks, +EV finder, steam alerts, full analytics
+• Elite Annual ($59.99/yr): Everything in Pro plus elite features and annual billing
 
 Download ChalkPicks Pro and start betting with data, not gut feelings.
 

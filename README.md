@@ -30,7 +30,7 @@
 
 ## Overview
 
-ChalkPicks is a production SaaS platform that gives sports bettors a mathematical edge through multi-model AI analysis, real-time odds from 10+ sportsbooks, and professional-grade tools. The platform processes live market data 24/7 and generates picks with calculated edge scores, confidence ratings, and closing-line value tracking.
+ChalkPicks is a production SaaS platform that gives sports bettors a mathematical edge through multi-model AI analysis, real-time odds from multiple sportsbooks, and professional-grade tools. The platform processes live market data 24/7 and generates picks with calculated edge scores, confidence ratings, and closing-line value tracking.
 
 **Live at:** [chalkpicks.live](https://chalkpicks.live)
 
@@ -58,7 +58,7 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 │  └── OpenRouter — Fallback routing                              │
 ├─────────────────────────────────────────────────────────────────┤
 │  Data Sources                                                   │
-│  ├── The Odds API — 10+ sportsbook lines (live)                 │
+│  ├── The Odds API — sportsbook lines (live)                 │
 │  ├── ESPN — Scores, stats, injury reports                       │
 │  ├── Kalshi — Prediction market contracts                       │
 │  ├── Open-Meteo — Weather impact for outdoor games              │
@@ -87,23 +87,23 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 
 ### Professional Tools
 
-| Tool                    | Description                                         |
-| ----------------------- | --------------------------------------------------- |
-| **+EV Finder**          | Identifies positive expected value across 10+ books |
-| **Steam Move Detector** | Real-time sharp money flow alerts                   |
-| **Arbitrage Finder**    | Guaranteed profit from line discrepancies           |
-| **Strategy Builder**    | Grok-4 powered custom strategy analysis             |
-| **Kalshi Markets**      | Prediction market tracking + implied odds           |
-| **CLV Tracker**         | Closing line value on every bet                     |
-| **Parlay Builder**      | Correlation-aware AI optimizer                      |
-| **Kelly Calculator**    | Optimal bet sizing                                  |
-| **Bankroll Tracker**    | P&L, ROI, CSV export                                |
-| **Free Bet Converter**  | Maximize free bet value                             |
-| **Middles Finder**      | Identify middling opportunities                     |
+| Tool                    | Description                                               |
+| ----------------------- | --------------------------------------------------------- |
+| **+EV Finder**          | Identifies positive expected value across available books |
+| **Steam Move Detector** | Real-time sharp money flow alerts                         |
+| **Arbitrage Finder**    | Potential profit opportunities from line discrepancies    |
+| **Strategy Builder**    | Grok-4 powered custom strategy analysis                   |
+| **Kalshi Markets**      | Prediction market tracking + implied odds                 |
+| **CLV Tracker**         | Closing line value on every bet                           |
+| **Parlay Builder**      | Correlation-aware AI optimizer                            |
+| **Kelly Calculator**    | Optimal bet sizing                                        |
+| **Bankroll Tracker**    | P&L, ROI, CSV export                                      |
+| **Free Bet Converter**  | Maximize free bet value                                   |
+| **Middles Finder**      | Identify middling opportunities                           |
 
 ### Platform
 
-- Stripe subscriptions (Daily $9.99 / Monthly $29.99 / Yearly $199.99)
+- Stripe subscriptions (Basic $9.99/month / Pro $19.99/month / Elite $59.99/year)
 - Tier-gated access with paywall enforcement
 - Real-time WebSocket live scores and odds streaming
 - PWA with offline support and push notifications
@@ -132,12 +132,12 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 
 ## Subscription Plans
 
-| Plan        | Price   | Billing   | Access                          |
-| ----------- | ------- | --------- | ------------------------------- |
-| Free        | $0      | —         | Limited picks, blurred analysis |
-| Daily Pass  | $9.99   | Per day   | Full access for 24h             |
-| Monthly Pro | $29.99  | Per month | All tools + priority picks      |
-| Yearly Pro  | $199.99 | Per year  | Everything + 2 months free      |
+| Plan  | Price  | Billing   | Access                          |
+| ----- | ------ | --------- | ------------------------------- |
+| Free  | $0     | —         | Limited picks, blurred analysis |
+| Basic | $9.99  | Per month | Essential picks and analytics   |
+| Pro   | $19.99 | Per month | Premium picks and analytics     |
+| Elite | $59.99 | Per year  | Pro features plus elite access  |
 
 ---
 

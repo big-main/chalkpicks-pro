@@ -125,7 +125,7 @@ export const PLANS = {
       "1-on-1 strategy sessions",
     ],
     badge: "Best Value",
-    savings: "Save $14/mo vs Pro",
+    savings: "Save $179.89/year vs monthly Pro billing",
   },
 };
 

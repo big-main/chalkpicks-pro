@@ -207,7 +207,9 @@ function generateSubscriptionConfirmationEmail(
   data: Record<string, any>
 ): string {
   const tier = data.tier || "monthly";
-  const amount = data.amount || "$29.99";
+  const amount =
+    data.amount ||
+    (tier === "yearly" ? "$59.99" : tier === "daily" ? "$9.99" : "$19.99");
   const renewalDate =
     data.renewalDate ||
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString();
@@ -591,8 +593,8 @@ function generateDay3Email(name: string, tier: string): string {
   const upsellSection = !isYearly
     ? `
     <div style="background: linear-gradient(135deg, #1a2e1a, #0a1a0a); border: 1px solid rgba(57,255,20,0.3); border-radius: 12px; padding: 24px; margin: 24px 0; text-align: center;">
-      <h3 style="color: #39ff14; font-size: 18px; margin: 0 0 8px;">Save 44% with Annual</h3>
-      <p style="color: #94a3b8; font-size: 14px; margin: 0 0 16px;">Switch to yearly and save $159.89/year vs monthly billing.</p>
+      <h3 style="color: #39ff14; font-size: 18px; margin: 0 0 8px;">Save 75% with Annual</h3>
+      <p style="color: #94a3b8; font-size: 14px; margin: 0 0 16px;">Switch to yearly and save $179.89/year vs monthly Pro billing.</p>
       <a href="https://chalkpicks.live/pricing" style="display: inline-block; background: #39ff14; color: #000; font-weight: 700; padding: 10px 24px; border-radius: 8px; text-decoration: none; font-size: 14px;">Upgrade to Annual</a>
     </div>
   `
@@ -659,15 +661,15 @@ function generateDay7Email(name: string, tier: string): string {
         You've had a full week to test ChalkPicks. Sharp bettors who track CLV consistently outperform the market by 3–8% over a season.
       </p>
       <div style="background: linear-gradient(135deg, #1a2e1a, #0a1a0a); border: 1px solid rgba(57,255,20,0.3); border-radius: 12px; padding: 24px; margin: 24px 0;">
-        <h3 style="color: #39ff14; font-size: 18px; margin: 0 0 12px;">Upgrade to Annual Elite — Save 44%</h3>
+        <h3 style="color: #39ff14; font-size: 18px; margin: 0 0 12px;">Upgrade to Annual Elite — Save 75%</h3>
         <ul style="color: #cbd5e1; font-size: 14px; line-height: 2; padding-left: 20px; margin: 0 0 16px;">
-          <li>Lock in \$199.99/year vs \$359.88 monthly billing</li>
+          <li>Lock in \$59.99/year vs \$239.88 monthly Pro billing</li>
           <li>VIP Discord access (sharp plays + line alerts)</li>
           <li>Monthly 1-on-1 strategy sessions</li>
           <li>Priority support</li>
         </ul>
         <div style="text-align: center;">
-          <a href="https://chalkpicks.live/pricing" style="display: inline-block; background: #39ff14; color: #000; font-weight: 700; padding: 12px 32px; border-radius: 8px; text-decoration: none; font-size: 15px;">Upgrade Now — Save \$159</a>
+          <a href="https://chalkpicks.live/pricing" style="display: inline-block; background: #39ff14; color: #000; font-weight: 700; padding: 12px 32px; border-radius: 8px; text-decoration: none; font-size: 15px;">Upgrade Now — Save \$179.89/year</a>
         </div>
       </div>
       <p style="font-size: 13px; color: #64748b; text-align: center; margin-top: 32px;">
@@ -690,7 +692,7 @@ export async function sendDripEmail(
       7:
         options.tier === "yearly"
           ? "One Week In 🎉"
-          : "Upgrade to Annual Elite — Save 44%",
+          : "Upgrade to Annual Elite — Save 75%",
     };
     const subject = subjectMap[options.day] ?? "ChalkPicks Update";
 

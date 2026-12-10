@@ -164,7 +164,8 @@ export default function PricingCard({
           )}
           {plan.key === "yearly" && !hasDiscount && (
             <div className="text-xs mt-1.5 text-brand-gold">
-              = ${(originalPrice / 12).toFixed(2)}/mo · Save $14/mo vs Pro
+              = ${(originalPrice / 12).toFixed(2)}/mo · Save $179.89/year vs
+              monthly Pro
             </div>
           )}
           {plan.key === "monthly" && !hasDiscount && (

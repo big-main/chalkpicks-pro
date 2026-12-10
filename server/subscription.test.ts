@@ -13,6 +13,25 @@ describe("subscription checkout error handling", () => {
     expect(PLANS.yearly.priceId).toBe("price_1TyE4dJXlShpHPhg8rAyn1VZ");
   });
 
+  it("keeps public plan labels and recurring prices aligned", () => {
+    expect(PLANS.daily).toMatchObject({
+      name: "Basic",
+      amountCents: 999,
+      interval: "month",
+    });
+    expect(PLANS.monthly).toMatchObject({
+      name: "Pro",
+      amountCents: 1999,
+      interval: "month",
+    });
+    expect(PLANS.yearly).toMatchObject({
+      name: "Elite",
+      amountCents: 5999,
+      interval: "year",
+      savings: "Save $179.89/year vs monthly Pro billing",
+    });
+  });
+
   it("preserves expected tRPC errors for the client", () => {
     const error = new TRPCError({
       code: "BAD_REQUEST",

@@ -48,8 +48,8 @@ Monte Carlo simulations, Poisson probability heatmaps, pick-type breakdowns, spo
 
 SUBSCRIPTION OPTIONS:
 • Free: Daily free pick + full performance record
-• Pro Monthly ($29.99/mo): All picks, +EV finder, steam alerts, analytics
-• Pro Annual ($199.99/yr): Everything in Pro + priority alerts + 30% savings
+• Basic Monthly ($9.99/mo) and Pro Monthly ($19.99/mo): All picks, +EV finder, steam alerts, analytics
+• Elite Annual ($59.99/yr): Everything in Pro plus elite features and annual billing
 
 Sports Covered: NFL, NBA, MLB, NHL, NCAAF, NCAAB, MMA, Soccer
 
@@ -101,10 +101,11 @@ https://chalkpicks.live/privacy
 
 ## In-App Purchases (Auto-Renewable Subscriptions)
 
-| Product ID    | Display Name           | Price   | Duration |
-| ------------- | ---------------------- | ------- | -------- |
-| `pro_monthly` | ChalkPicks Pro Monthly | $29.99  | 1 month  |
-| `pro_annual`  | ChalkPicks Pro Annual  | $199.99 | 1 year   |
+| Product ID      | Display Name             | Price  | Duration |
+| --------------- | ------------------------ | ------ | -------- |
+| `basic_monthly` | ChalkPicks Basic Monthly | $9.99  | 1 month  |
+| `pro_monthly`   | ChalkPicks Pro Monthly   | $19.99 | 1 month  |
+| `elite_annual`  | ChalkPicks Elite Annual  | $59.99 | 1 year   |
 
 ## Screenshot Specifications
 

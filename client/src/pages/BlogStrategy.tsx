@@ -71,7 +71,7 @@ export default function BlogStrategy() {
             <CardContent className="space-y-4 text-slate-300">
               <p>
                 Bankroll management is the single most important factor in
-                long-term betting success. Even with a 92% win rate, poor
+                long-term betting success. Even with a strong win rate, poor
                 bankroll management can lead to ruin. Here are the key
                 principles:
               </p>

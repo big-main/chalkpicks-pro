@@ -76,14 +76,20 @@ export const arbitrageOpportunitiesRouter = router({
       // Filter by criteria
       let filtered = opportunities;
       if (input.sport) {
-        filtered = filtered.filter((opp) => opp.sport === input.sport);
+        filtered = filtered.filter(opp => opp.sport === input.sport);
       }
       if (input.minArbitragePercent) {
-        filtered = filtered.filter((opp) => opp.arbitragePercent >= input.minArbitragePercent);
+        filtered = filtered.filter(
+          opp => opp.arbitragePercent >= input.minArbitragePercent
+        );
       }
       if (input.maxRiskLevel) {
         const riskLevels = ["low", "medium", "high"];
-        filtered = filtered.filter((opp) => riskLevels.indexOf(opp.riskLevel) <= riskLevels.indexOf(input.maxRiskLevel!));
+        filtered = filtered.filter(
+          opp =>
+            riskLevels.indexOf(opp.riskLevel) <=
+            riskLevels.indexOf(input.maxRiskLevel!)
+        );
       }
 
       return {
@@ -126,11 +132,11 @@ export const arbitrageOpportunitiesRouter = router({
       return {
         opportunity,
         analysis: {
-          description: `Arbitrage opportunity detected between ${opportunity.bookmaker1} and ${opportunity.bookmaker2}. Guaranteed profit of $${opportunity.guaranteedProfit} with ${opportunity.arbitragePercent.toFixed(2)}% arbitrage margin.`,
+          description: `Arbitrage opportunity detected between ${opportunity.bookmaker1} and ${opportunity.bookmaker2}. Theoretical return of $${opportunity.guaranteedProfit} with ${opportunity.arbitragePercent.toFixed(2)}% arbitrage margin.`,
           executionSteps: [
             `Bet $${opportunity.recommendedBet1} on ${opportunity.team1} at ${opportunity.bookmaker1} (${opportunity.odds1} odds)`,
             `Bet $${opportunity.recommendedBet2} on ${opportunity.team2} at ${opportunity.bookmaker2} (${opportunity.odds2} odds)`,
-            `Guaranteed profit: $${opportunity.guaranteedProfit} regardless of outcome`,
+            `Theoretical return: $${opportunity.guaranteedProfit} before execution risk`,
           ],
           warnings: [
             "Odds may change before both bets are placed",
@@ -154,7 +160,12 @@ export const arbitrageOpportunitiesRouter = router({
       })
     )
     .query(async ({ input }: any) => {
-      const result = calculateOptimalBets(input.bankroll, input.odds1, input.odds2, input.format);
+      const result = calculateOptimalBets(
+        input.bankroll,
+        input.odds1,
+        input.odds2,
+        input.format
+      );
 
       if (!result) {
         return {
@@ -168,7 +179,9 @@ export const arbitrageOpportunitiesRouter = router({
         bet2: result.bet2,
         totalInvestment: result.bet1 + result.bet2,
         guaranteedProfit: result.profit,
-        roi: ((result.profit / (result.bet1 + result.bet2)) * 100).toFixed(2) + "%",
+        roi:
+          ((result.profit / (result.bet1 + result.bet2)) * 100).toFixed(2) +
+          "%",
       };
     }),
 
@@ -189,7 +202,10 @@ export const arbitrageOpportunitiesRouter = router({
       })
     )
     .query(async ({ input }: any) => {
-      const opportunities = detectAllArbitrages(input.odds, input.minArbitragePercent);
+      const opportunities = detectAllArbitrages(
+        input.odds,
+        input.minArbitragePercent
+      );
 
       return {
         opportunities,

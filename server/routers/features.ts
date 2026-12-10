@@ -8,9 +8,9 @@ import { eq } from "drizzle-orm";
 /**
  * Feature access tiers:
  * - free: Basic access (Picks, Home)
- * - daily: Daily Pass ($9.99) - 24 hour access
- * - monthly: Monthly Pro ($29.99) - Full access
- * - yearly: Annual Elite ($199.99) - Full access + VIP features
+ * - daily: Basic ($9.99/month) - recurring monthly access
+ * - monthly: Pro ($19.99/month) - premium access
+ * - yearly: Elite ($59.99/year) - premium access plus VIP features
  */
 
 /**
@@ -22,9 +22,48 @@ import { eq } from "drizzle-orm";
  */
 const ACCESS_TIER_FEATURES = {
   free: ["picks", "home", "signup", "login"],
-  recreational: ["picks", "home", "signup", "login", "liveStats", "leaderboard"],
-  serious: ["picks", "home", "signup", "login", "liveStats", "leaderboard", "evFinder", "tools", "backtesting", "kalshi", "clvTracker", "arbitrage", "parlay_builder", "bankroll_tracker"],
-  professional: ["picks", "home", "signup", "login", "liveStats", "leaderboard", "evFinder", "tools", "backtesting", "kalshi", "clvTracker", "arbitrage", "parlay_builder", "bankroll_tracker", "vipDiscord", "strategySessions"],
+  recreational: [
+    "picks",
+    "home",
+    "signup",
+    "login",
+    "liveStats",
+    "leaderboard",
+  ],
+  serious: [
+    "picks",
+    "home",
+    "signup",
+    "login",
+    "liveStats",
+    "leaderboard",
+    "evFinder",
+    "tools",
+    "backtesting",
+    "kalshi",
+    "clvTracker",
+    "arbitrage",
+    "parlay_builder",
+    "bankroll_tracker",
+  ],
+  professional: [
+    "picks",
+    "home",
+    "signup",
+    "login",
+    "liveStats",
+    "leaderboard",
+    "evFinder",
+    "tools",
+    "backtesting",
+    "kalshi",
+    "clvTracker",
+    "arbitrage",
+    "parlay_builder",
+    "bankroll_tracker",
+    "vipDiscord",
+    "strategySessions",
+  ],
 } as const;
 
 const FEATURE_TIERS = {
@@ -33,12 +72,12 @@ const FEATURE_TIERS = {
   home: ["free", "daily", "monthly", "yearly"],
   signup: ["free", "daily", "monthly", "yearly"],
   login: ["free", "daily", "monthly", "yearly"],
-  
-  // Daily Pass features ($9.99)
+
+  // Basic features ($9.99/month)
   liveStats: ["daily", "monthly", "yearly"],
   leaderboard: ["daily", "monthly", "yearly"],
-  
-  // Monthly Pro features ($29.99)
+
+  // Pro features ($19.99/month)
   evFinder: ["monthly", "yearly"],
   tools: ["monthly", "yearly"],
   backtesting: ["monthly", "yearly"],
@@ -47,8 +86,8 @@ const FEATURE_TIERS = {
   arbitrage: ["monthly", "yearly"],
   parlay_builder: ["monthly", "yearly"],
   bankroll_tracker: ["monthly", "yearly"],
-  
-  // Annual Elite features ($199.99)
+
+  // Elite features ($59.99/year)
   vipDiscord: ["yearly"],
   strategySessions: ["yearly"],
 } as const;
@@ -64,28 +103,42 @@ function checkFeatureAccess(
   accessTier: string | null,
   applicationStatus: string | null,
   feature: FeatureName
-): { hasAccess: boolean; currentTier: string; isActive: boolean; reason?: string } {
+): {
+  hasAccess: boolean;
+  currentTier: string;
+  isActive: boolean;
+  reason?: string;
+} {
   // Check if subscription is active
-  const isActive = subscriptionTier !== "free" && (
-    !subscriptionExpiresAt || subscriptionExpiresAt > new Date()
-  );
+  const isActive =
+    subscriptionTier !== "free" &&
+    (!subscriptionExpiresAt || subscriptionExpiresAt > new Date());
   const currentTier = isActive ? subscriptionTier : "free";
 
   // Check subscription-based access
   const allowedTiers = FEATURE_TIERS[feature];
-  const hasSubscriptionAccess = (allowedTiers as readonly string[]).includes(currentTier);
+  const hasSubscriptionAccess = (allowedTiers as readonly string[]).includes(
+    currentTier
+  );
 
   // Check Edge Terminal access tier (only for approved users)
-  const userAccessTier = (accessTier || "free") as keyof typeof ACCESS_TIER_FEATURES;
-  const accessTierFeatures = ACCESS_TIER_FEATURES[userAccessTier] || ACCESS_TIER_FEATURES.free;
-  const hasAccessTierAccess = (accessTierFeatures as readonly string[]).includes(feature);
+  const userAccessTier = (accessTier ||
+    "free") as keyof typeof ACCESS_TIER_FEATURES;
+  const accessTierFeatures =
+    ACCESS_TIER_FEATURES[userAccessTier] || ACCESS_TIER_FEATURES.free;
+  const hasAccessTierAccess = (
+    accessTierFeatures as readonly string[]
+  ).includes(feature);
 
   // Access logic:
   // 1. Must have subscription-level access (payment gate)
   // 2. If user has applied and been approved, their accessTier determines additional feature gates
   // 3. Users who haven't applied yet get access based on subscription only (no Edge Terminal restriction)
   const isApproved = applicationStatus === "approved";
-  const hasApplied = applicationStatus === "pending" || applicationStatus === "approved" || applicationStatus === "rejected";
+  const hasApplied =
+    applicationStatus === "pending" ||
+    applicationStatus === "approved" ||
+    applicationStatus === "rejected";
 
   let hasAccess: boolean;
   let reason: string | undefined;
@@ -126,9 +179,13 @@ function getRequiredAccessTier(feature: string): string {
 export const featureRouter = router({
   // Check access to a specific feature
   canAccess: protectedProcedure
-    .input(z.object({
-      feature: z.enum(Object.keys(FEATURE_TIERS) as [FeatureName, ...FeatureName[]]),
-    }))
+    .input(
+      z.object({
+        feature: z.enum(
+          Object.keys(FEATURE_TIERS) as [FeatureName, ...FeatureName[]]
+        ),
+      })
+    )
     .query(async ({ input, ctx }) => {
       if (ctx.user.role === "admin") {
         return {
@@ -149,12 +206,16 @@ export const featureRouter = router({
         };
       }
 
-      const user = await db.select({
-        subscriptionTier: users.subscriptionTier,
-        subscriptionExpiresAt: users.subscriptionExpiresAt,
-        accessTier: users.accessTier,
-        applicationStatus: users.applicationStatus,
-      }).from(users).where(eq(users.id, ctx.user.id)).limit(1);
+      const user = await db
+        .select({
+          subscriptionTier: users.subscriptionTier,
+          subscriptionExpiresAt: users.subscriptionExpiresAt,
+          accessTier: users.accessTier,
+          applicationStatus: users.applicationStatus,
+        })
+        .from(users)
+        .where(eq(users.id, ctx.user.id))
+        .limit(1);
 
       const u = user[0];
       if (!u) {
@@ -180,7 +241,8 @@ export const featureRouter = router({
         requiredTier: FEATURE_TIERS[input.feature][0],
         message: result.hasAccess
           ? "Access granted"
-          : result.reason || `This feature requires ${FEATURE_TIERS[input.feature].join(" or ")} subscription`,
+          : result.reason ||
+            `This feature requires ${FEATURE_TIERS[input.feature].join(" or ")} subscription`,
       };
     }),
 
@@ -205,17 +267,27 @@ export const featureRouter = router({
         accessTier: "free",
         isActive: false,
         features: Object.fromEntries(
-          Object.keys(FEATURE_TIERS).map(f => [f, ["free", "daily", "monthly", "yearly"].includes("free") && (FEATURE_TIERS[f as FeatureName] as readonly string[]).includes("free")])
+          Object.keys(FEATURE_TIERS).map(f => [
+            f,
+            ["free", "daily", "monthly", "yearly"].includes("free") &&
+              (FEATURE_TIERS[f as FeatureName] as readonly string[]).includes(
+                "free"
+              ),
+          ])
         ),
       };
     }
 
-    const user = await db.select({
-      subscriptionTier: users.subscriptionTier,
-      subscriptionExpiresAt: users.subscriptionExpiresAt,
-      accessTier: users.accessTier,
-      applicationStatus: users.applicationStatus,
-    }).from(users).where(eq(users.id, ctx.user.id)).limit(1);
+    const user = await db
+      .select({
+        subscriptionTier: users.subscriptionTier,
+        subscriptionExpiresAt: users.subscriptionExpiresAt,
+        accessTier: users.accessTier,
+        applicationStatus: users.applicationStatus,
+      })
+      .from(users)
+      .where(eq(users.id, ctx.user.id))
+      .limit(1);
 
     const u = user[0];
     if (!u) {
@@ -235,9 +307,9 @@ export const featureRouter = router({
       features[feature] = result.hasAccess;
     }
 
-    const isActive = u.subscriptionTier !== "free" && (
-      !u.subscriptionExpiresAt || u.subscriptionExpiresAt > new Date()
-    );
+    const isActive =
+      u.subscriptionTier !== "free" &&
+      (!u.subscriptionExpiresAt || u.subscriptionExpiresAt > new Date());
 
     return {
       tier: isActive ? u.subscriptionTier : "free",
@@ -250,9 +322,13 @@ export const featureRouter = router({
 
   // Get upgrade info for a locked feature
   getUpgradeInfo: protectedProcedure
-    .input(z.object({
-      feature: z.enum(Object.keys(FEATURE_TIERS) as [FeatureName, ...FeatureName[]]),
-    }))
+    .input(
+      z.object({
+        feature: z.enum(
+          Object.keys(FEATURE_TIERS) as [FeatureName, ...FeatureName[]]
+        ),
+      })
+    )
     .query(({ input }) => {
       const allowedTiers = FEATURE_TIERS[input.feature];
       const requiredTier = allowedTiers[0];
@@ -260,22 +336,41 @@ export const featureRouter = router({
 
       const tierInfo: Record<string, any> = {
         daily: {
-          name: "Daily Pass",
+          name: "Basic",
           price: "$9.99",
-          duration: "24 hours",
-          features: ["All premium picks today", "AI analysis & confidence scores", "Player props & live odds", "Email alerts"],
+          duration: "1 month",
+          features: [
+            "All premium picks daily",
+            "AI analysis & confidence scores",
+            "Player props & live odds",
+            "Email alerts",
+          ],
         },
         monthly: {
-          name: "Monthly Pro",
-          price: "$29.99",
+          name: "Pro",
+          price: "$19.99",
           duration: "1 month",
-          features: ["All premium picks daily", "AI picks generator", "Backtesting engine", "Bet tracker & analytics", "Leaderboard access", "Priority email support"],
+          features: [
+            "All premium picks daily",
+            "AI picks generator",
+            "Backtesting engine",
+            "Bet tracker & analytics",
+            "Leaderboard access",
+            "Priority email support",
+          ],
         },
         yearly: {
-          name: "Annual Elite",
-          price: "$199.99",
+          name: "Elite",
+          price: "$59.99",
           duration: "1 year",
-          features: ["Everything in Monthly", "Early access to new features", "Advanced backtesting", "Custom AI pick generation", "VIP Discord access", "1-on-1 strategy sessions"],
+          features: [
+            "Everything in Pro",
+            "Early access to new features",
+            "Advanced backtesting",
+            "Custom AI pick generation",
+            "VIP Discord access",
+            "1-on-1 strategy sessions",
+          ],
         },
       };
 

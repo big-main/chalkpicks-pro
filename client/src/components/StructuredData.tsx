@@ -79,7 +79,7 @@ const structuredData = {
       featureList: [
         "AI-powered daily picks",
         "Transparent, tracked pick history",
-        "Real-time odds comparison across 18+ sportsbooks",
+        "Real-time odds comparison across available sportsbooks",
         "Confidence scoring on every pick",
         "ROI tracking and performance analytics",
         "Line movement detection",

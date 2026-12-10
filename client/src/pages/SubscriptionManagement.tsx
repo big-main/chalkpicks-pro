@@ -1,8 +1,20 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle2, Calendar, CreditCard, Download } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Calendar,
+  CreditCard,
+  Download,
+} from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -10,7 +22,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 function ManageBillingButton() {
   const [error, setError] = React.useState("");
   const billingMutation = trpc.subscription.getBillingPortalUrl.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       window.location.href = data.url;
     },
     onError: (err: any) => {
@@ -27,11 +39,7 @@ function ManageBillingButton() {
 
   return (
     <>
-      <Button
-        onClick={handleClick}
-        disabled={isLoading}
-        className="w-full"
-      >
+      <Button onClick={handleClick} disabled={isLoading} className="w-full">
         {isLoading ? "Loading..." : "Manage Billing in Stripe"}
       </Button>
       {error && <p className="text-brand-red text-sm mt-2">{error}</p>}
@@ -42,9 +50,12 @@ function ManageBillingButton() {
 export default function SubscriptionManagement() {
   const { user, isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
-  const { data: subscription } = trpc.subscription.mySubscription.useQuery(undefined, {
-    enabled: isAuthenticated,
-  });
+  const { data: subscription } = trpc.subscription.mySubscription.useQuery(
+    undefined,
+    {
+      enabled: isAuthenticated,
+    }
+  );
 
   if (!isAuthenticated) {
     return (
@@ -52,7 +63,9 @@ export default function SubscriptionManagement() {
         <Card className="max-w-md">
           <CardHeader>
             <CardTitle>Sign In Required</CardTitle>
-            <CardDescription>Please sign in to manage your subscription</CardDescription>
+            <CardDescription>
+              Please sign in to manage your subscription
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild className="w-full">
@@ -69,8 +82,12 @@ export default function SubscriptionManagement() {
       {/* Header */}
       <div className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Subscription Management</h1>
-          <p className="text-muted-foreground">Manage your ChalkPicks Pro subscription and billing</p>
+          <h1 className="text-3xl font-bold text-foreground mb-2">
+            Subscription Management
+          </h1>
+          <p className="text-muted-foreground">
+            Manage your ChalkPicks Pro subscription and billing
+          </p>
         </div>
       </div>
 
@@ -110,20 +127,27 @@ export default function SubscriptionManagement() {
                     <div className="bg-card border border-border rounded-lg p-4 mb-4">
                       <div className="flex items-center gap-2 mb-2">
                         <Calendar className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm text-muted-foreground">Renewal Date</span>
+                        <span className="text-sm text-muted-foreground">
+                          Renewal Date
+                        </span>
                       </div>
                       <p className="text-lg font-semibold text-foreground">
-                        {new Date(subscription.expiresAt).toLocaleDateString("en-US", {
-                          year: "numeric",
-                          month: "long",
-                          day: "numeric",
-                        })}
+                        {new Date(subscription.expiresAt).toLocaleDateString(
+                          "en-US",
+                          {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          }
+                        )}
                       </p>
                     </div>
                   )}
 
                   <div className="space-y-2">
-                    <h4 className="font-semibold text-foreground">Plan Features</h4>
+                    <h4 className="font-semibold text-foreground">
+                      Plan Features
+                    </h4>
                     <ul className="space-y-2">
                       {subscription?.tier === "free" && (
                         <>
@@ -137,7 +161,9 @@ export default function SubscriptionManagement() {
                           </li>
                         </>
                       )}
-                      {(subscription?.tier === "daily" || subscription?.tier === "monthly" || subscription?.tier === "yearly") && (
+                      {(subscription?.tier === "daily" ||
+                        subscription?.tier === "monthly" ||
+                        subscription?.tier === "yearly") && (
                         <>
                           <li className="flex items-center gap-2 text-sm text-muted-foreground">
                             <CheckCircle2 className="w-4 h-4 text-brand-green" />
@@ -185,11 +211,14 @@ export default function SubscriptionManagement() {
             {subscription?.isActive && (
               <Card className="mb-6 border-blue-500/20 bg-blue-500/5">
                 <CardHeader>
-                  <CardTitle className="text-blue-400">Manage Billing</CardTitle>
+                  <CardTitle className="text-blue-400">
+                    Manage Billing
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Update your payment method, billing address, and subscription settings in Stripe
+                    Update your payment method, billing address, and
+                    subscription settings in Stripe
                   </p>
                   <ManageBillingButton />
                 </CardContent>
@@ -206,37 +235,36 @@ export default function SubscriptionManagement() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {[
-                    {
-                      date: "2026-03-22",
-                      description: "Pro Subscription",
-                      amount: "$19.99",
-                      status: "Paid",
-                    },
-                    {
-                      date: "2026-02-22",
-                      description: "Pro Subscription",
-                      amount: "$19.99",
-                      status: "Paid",
-                    },
-                    {
-                      date: "2026-01-22",
-                      description: "Pro Subscription",
-                      amount: "$19.99",
-                      status: "Paid",
-                    },
-                  ].map((invoice, idx) => (
+                  <p className="text-sm text-muted-foreground">
+                    Stripe provides the current invoice history through the
+                    secure billing portal above.
+                  </p>
+                  {/* Invoice records are intentionally not fabricated in the client. */}
+                  {(
+                    [] as Array<{
+                      date: string;
+                      description: string;
+                      amount: string;
+                      status: string;
+                    }>
+                  ).map((invoice, idx) => (
                     <div
                       key={idx}
                       className="flex items-center justify-between pb-3 border-b border-border last:border-0"
                     >
                       <div>
-                        <p className="font-semibold text-foreground">{invoice.description}</p>
-                        <p className="text-xs text-muted-foreground">{invoice.date}</p>
+                        <p className="font-semibold text-foreground">
+                          {invoice.description}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {invoice.date}
+                        </p>
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="text-right">
-                          <p className="font-semibold text-foreground">{invoice.amount}</p>
+                          <p className="font-semibold text-foreground">
+                            {invoice.amount}
+                          </p>
                           <Badge variant="outline" className="text-xs">
                             {invoice.status}
                           </Badge>
@@ -264,8 +292,12 @@ export default function SubscriptionManagement() {
                   <div className="flex items-center gap-3 mb-3">
                     <CreditCard className="w-5 h-5 text-muted-foreground" />
                     <div>
-                      <p className="text-sm font-semibold text-foreground">Visa</p>
-                      <p className="text-xs text-muted-foreground">•••• •••• •••• 4242</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        Visa
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        •••• •••• •••• 4242
+                      </p>
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">Expires 12/26</p>
@@ -285,8 +317,12 @@ export default function SubscriptionManagement() {
                 <div className="space-y-2 mb-4">
                   <p className="text-sm text-foreground">{user?.name}</p>
                   <p className="text-sm text-muted-foreground">{user?.email}</p>
-                  <p className="text-sm text-muted-foreground">123 Main Street</p>
-                  <p className="text-sm text-muted-foreground">New York, NY 10001</p>
+                  <p className="text-sm text-muted-foreground">
+                    123 Main Street
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    New York, NY 10001
+                  </p>
                 </div>
                 <Button variant="outline" className="w-full text-sm" disabled>
                   Edit via Stripe Portal
@@ -297,14 +333,17 @@ export default function SubscriptionManagement() {
             {/* Danger Zone */}
             <Card className="border-brand-red/20">
               <CardHeader>
-                <CardTitle className="text-lg text-brand-red">Danger Zone</CardTitle>
+                <CardTitle className="text-lg text-brand-red">
+                  Danger Zone
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="bg-brand-red/10 border border-brand-red/20 rounded-lg p-3 mb-3">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 text-brand-red mt-0.5 flex-shrink-0" />
                     <p className="text-xs text-brand-red">
-                      Canceling your subscription will immediately revoke access to premium features.
+                      Canceling your subscription will immediately revoke access
+                      to premium features.
                     </p>
                   </div>
                 </div>

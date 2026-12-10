@@ -207,6 +207,8 @@ Return JSON: selection, point, modelProbability, aiAnalysis, keyFactors. Do not 
       commenceTime: event.commenceTime,
       marketSource: chosen.bookmaker,
       marketSnapshotAt: snapshotAt,
+      marketSelection: chosen.selection,
+      marketPoint: chosen.point,
     };
   } catch (err) {
     console.error(`[Scheduler] Failed to generate pick for ${matchup.homeTeam} vs ${matchup.awayTeam}:`, err);

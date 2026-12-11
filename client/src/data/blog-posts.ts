@@ -145,7 +145,7 @@ Stop guessing and start investing. [Join ChalkPicks today](/pricing) and let the
 
 Imagine a scenario where you could place a bet on both teams in a sporting event and guarantee a profit regardless of who wins. The math can indicate a positive theoretical return when all outcomes are covered at the displayed prices. It's called **Arbitrage Betting** (or "arbing").
 
-In this guide, we will explain exactly what arbitrage betting is, the math behind it, and how you can systematically find and execute these risk-free opportunities.
+In this guide, we will explain exactly what arbitrage betting is, the math behind it, and how you can systematically find and execute these potential opportunities with execution risk.
 
 ## What is Arbitrage Betting?
 
@@ -434,7 +434,7 @@ Understanding the difference is critical:
 
 ### Manual Detection (Difficult)
 
-You would need to monitor odds at 10+ sportsbooks simultaneously, watching for coordinated 0.5-1 point moves within a 60-second window. This is virtually impossible for a human to do consistently.
+You would need to monitor odds across multiple sportsbooks simultaneously, watching for coordinated 0.5-1 point moves within a 60-second window. This is virtually impossible for a human to do consistently.
 
 ### Automated Detection (Recommended)
 
@@ -465,7 +465,7 @@ If you can identify the same edges that syndicates are targeting — before they
 
 ### Strategy 3: Fade Stale Lines (Arbitrage Adjacent)
 
-After a steam move, some slower books take minutes to adjust. During this window, you can often find arbitrage-adjacent situations where the moved line at one book and the stale line at another create a near-guaranteed profit.
+After a steam move, some slower books take minutes to adjust. During this window, you can often find arbitrage-adjacent situations where the moved line at one book and the stale line at another create a potential positive return before execution risk.
 
 ## Common Steam Move Patterns
 

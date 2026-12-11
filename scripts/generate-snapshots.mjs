@@ -220,13 +220,13 @@ const ROUTE_BODIES = {
 <p>Browse past performance in the <a href="/daily-picks">daily picks archive</a>, or filter by sport: <a href="/nfl-picks">NFL</a>, <a href="/nba-picks">NBA</a>, <a href="/mlb-picks">MLB</a>, <a href="/nhl-picks">NHL</a>. Premium members unlock full analysis for every pick — see <a href="/pricing">pricing</a>.</p>`,
   "/ev-finder": `
 <h2>Find Positive Expected Value Bets in Real Time</h2>
-<p>The ChalkPicks +EV Finder scans live odds across 10+ sportsbooks and compares them against sharp market consensus to surface bets where the math is in your favor. Each opportunity shows the fair price, the offered price, and the expected value percentage.</p>
+<p>The ChalkPicks +EV Finder scans live odds across tracked sportsbooks and compares them against sharp market consensus to surface bets where the math is in your favor. Each opportunity shows the fair price, the offered price, and the expected value percentage.</p>
 <h2>Why +EV Betting Works</h2>
 <p>Betting only when your win probability exceeds the implied probability of the odds is the foundation of professional sports betting. Learn the full methodology in our guide: <a href="/blog/what-is-plus-ev-betting">What is +EV Betting and How to Find +EV Bets</a>.</p>
 <p>Pair the EV finder with the <a href="/clv-tracker">CLV tracker</a> to verify you are beating the closing line, and manage risk with the <a href="/bankroll-tracker">bankroll tracker</a>. <a href="/signup">Start free</a>.</p>`,
   "/arbitrage": `
-<h2>Risk-Free Arbitrage Opportunities, Detected Instantly</h2>
-<p>The ChalkPicks Arbitrage Finder monitors odds across dozens of sportsbooks and alerts you the moment the combined implied probability of all outcomes drops below 100% — a guaranteed-profit arbitrage. The tool calculates the exact stake for each side so your profit is locked in regardless of the result.</p>
+<h2>Potential Arbitrage Opportunities, Detected Instantly</h2>
+<p>The ChalkPicks Arbitrage Finder monitors odds across dozens of sportsbooks and alerts you the moment the combined implied probability of all outcomes drops below 100% — a potential arbitrage. The tool calculates the exact stake for each side so your profit is locked in regardless of the result.</p>
 <h2>How Arbitrage Betting Works</h2>
 <p>When sportsbooks disagree on a line, betting both sides at the right proportions guarantees profit. Margins typically run 1-3% per arb, and speed is everything. Read the full walkthrough: <a href="/blog/how-to-find-arbitrage-bets">How to Find Arbitrage Bets in Sports Betting</a>.</p>
 <p><a href="/pricing">Upgrade to premium</a> for real-time arbitrage alerts.</p>`,
@@ -236,7 +236,7 @@ const ROUTE_BODIES = {
 <h2>What Members Get</h2>
 <ul>
 <li>Daily AI picks with confidence scores and edge ratings for NFL, NBA, MLB, and NHL</li>
-<li>Real-time +EV finder scanning 10+ sportsbooks</li>
+<li>Real-time +EV finder scanning tracked sportsbooks</li>
 <li>Arbitrage finder with exact stake calculations</li>
 <li>Player prop builder and same-game parlay correlation finder</li>
 <li>CLV tracker and bankroll management tools</li>

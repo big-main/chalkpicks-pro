@@ -1226,7 +1226,8 @@ function parsePlayerProps(data: unknown, sport: string): PlayerProp[] {
       for (const market of markets) {
         if (typeof market?.key !== "string" || !market.key.startsWith("player_")) continue;
         const outcomes = Array.isArray(market?.outcomes) ? market.outcomes : [];
-        const grouped = new Map<string, { playerName: string; line: number; overOdds?: number; underOdds?: number }>();
+        type GroupedProp = { playerName: string; line: number; overOdds?: number; underOdds?: number };
+        const grouped = new Map<string, GroupedProp>();
         for (const outcome of outcomes) {
           const playerName = typeof outcome?.description === "string" ? outcome.description.trim() : "";
           const side = typeof outcome?.name === "string" ? outcome.name.toLowerCase() : "";
@@ -1242,7 +1243,7 @@ function parsePlayerProps(data: unknown, sport: string): PlayerProp[] {
           grouped.set(key, row);
         }
 
-        for (const row of grouped.values()) {
+        for (const row of Array.from(grouped.values())) {
           if (row.overOdds === undefined || row.underOdds === undefined) continue;
           const playerKey = row.playerName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
           const propKey = `${bookmaker?.key ?? "unknown"}:${market.key}:${playerKey}:${row.line}`;

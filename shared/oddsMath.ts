@@ -155,6 +155,66 @@ export function calculateEV(trueProb: number, americanOdds: number): number {
   return (trueProb * payout - (1 - trueProb)) * 100;
 }
 
+// ─── First-Half Score Heuristic ─────────────────────────────────────────────
+
+export type FirstHalfScoreInputs = {
+  teamAScoredFirstHalf: number;
+  teamBAllowedFirstHalf: number;
+  teamBScoredFirstHalf: number;
+  teamAAllowedFirstHalf: number;
+  /** Optional, separately sourced matchup adjustments in points. */
+  teamAAdjustment?: number;
+  teamBAdjustment?: number;
+};
+
+export type FirstHalfScoreProjection = {
+  teamABaseline: number;
+  teamBBaseline: number;
+  teamAProjection: number;
+  teamBProjection: number;
+  combinedProjection: number;
+  method: "first-half-scored-plus-opponent-allowed-mean";
+};
+
+/**
+ * Baseline interpretation of the supplied handwritten heuristic:
+ * A = (A first-half scored + B first-half allowed) / 2, and vice versa.
+ * This is an estimator, not a probability model or a guaranteed prediction.
+ */
+export function projectFirstHalfScore(
+  inputs: FirstHalfScoreInputs
+): FirstHalfScoreProjection {
+  const values = [
+    inputs.teamAScoredFirstHalf,
+    inputs.teamBAllowedFirstHalf,
+    inputs.teamBScoredFirstHalf,
+    inputs.teamAAllowedFirstHalf,
+    inputs.teamAAdjustment ?? 0,
+    inputs.teamBAdjustment ?? 0,
+  ];
+  if (values.some(value => !Number.isFinite(value) || value < 0)) {
+    throw new Error(
+      "First-half scoring inputs must be finite non-negative numbers"
+    );
+  }
+
+  const teamABaseline =
+    (inputs.teamAScoredFirstHalf + inputs.teamBAllowedFirstHalf) / 2;
+  const teamBBaseline =
+    (inputs.teamBScoredFirstHalf + inputs.teamAAllowedFirstHalf) / 2;
+  const teamAProjection = teamABaseline + (inputs.teamAAdjustment ?? 0);
+  const teamBProjection = teamBBaseline + (inputs.teamBAdjustment ?? 0);
+
+  return {
+    teamABaseline,
+    teamBBaseline,
+    teamAProjection,
+    teamBProjection,
+    combinedProjection: teamAProjection + teamBProjection,
+    method: "first-half-scored-plus-opponent-allowed-mean",
+  };
+}
+
 /**
  * Find +EV opportunities across multiple bookmakers for a two-outcome market.
  * Uses proportional devig on the sharpest book (lowest hold) to get fair probs.

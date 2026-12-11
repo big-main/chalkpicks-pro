@@ -167,7 +167,7 @@ export const LEARN_PAGES: Record<string, LearnPageContent> = {
             </InternalLink>
             . ChalkPicks'{" "}
             <InternalLink href="/ev-finder">+EV Finder</InternalLink> scans this
-            exact comparison across 10+ sportsbooks in real time.
+            exact comparison across tracked sportsbooks in real time.
           </p>
         ),
       },
@@ -234,7 +234,7 @@ export const LEARN_PAGES: Record<string, LearnPageContent> = {
             your price implies a lower probability than the sharp fair number,
             that gap is your expected value. ChalkPicks'{" "}
             <InternalLink href="/ev-finder">+EV Finder</InternalLink> runs this
-            comparison across 10+ sportsbooks in real time, and once you've
+            comparison across tracked sportsbooks in real time, and once you've
             confirmed a bet is +EV,{" "}
             <InternalLink href="/learn/kelly-criterion">
               Kelly Criterion sizing

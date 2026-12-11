@@ -80,7 +80,7 @@ const FEATURE_CATEGORIES = [
         daily: true,
         monthly: true,
         yearly: true,
-        description: "Real-time stats from 10+ sportsbooks",
+        description: "Real-time stats from tracked sportsbooks",
       },
       {
         name: "Leaderboard access",
@@ -146,7 +146,8 @@ const FEATURE_CATEGORIES = [
         daily: false,
         monthly: true,
         yearly: true,
-        description: "Find risk-free arbitrage opportunities",
+        description:
+          "Find potential arbitrage opportunities with execution-risk warnings",
       },
       {
         name: "Bankroll tracker",

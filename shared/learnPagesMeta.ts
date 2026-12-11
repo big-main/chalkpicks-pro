@@ -94,7 +94,7 @@ export const LEARN_PAGES_META: LearnPageMeta[] = [
       },
       {
         q: "How do you find +EV bets in practice?",
-        a: "Compare a book's offered price against the no-vig fair line from a sharp, high-limit book. If your price implies a lower probability than the sharp no-vig number, the gap between them is your edge. ChalkPicks' +EV Finder automates this comparison across 10+ sportsbooks in real time.",
+        a: "Compare a book's offered price against the no-vig fair line from a sharp, high-limit book. If your price implies a lower probability than the sharp no-vig number, the gap between them is your edge. ChalkPicks' +EV Finder automates this comparison across tracked sportsbooks in real time.",
       },
     ],
   },

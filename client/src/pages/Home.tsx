@@ -144,7 +144,7 @@ const features = [
   {
     icon: Percent,
     title: "+EV Finder",
-    desc: "Scan real-time odds from 10+ sportsbooks to surface positive expected value bets. Only bet when the math is on your side.",
+    desc: "Scan real-time odds from tracked sportsbooks to surface positive expected value candidates. Use the math as a reference, not a guarantee.",
     color: "#f0b800",
   },
   {

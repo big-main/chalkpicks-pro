@@ -257,7 +257,7 @@ export default function EVFinder() {
               style={{ color: "#39ff14" }}
             />
             <p style={{ color: "rgba(180,180,210,0.6)" }}>
-              Scanning odds from 10+ sportsbooks...
+              Scanning odds from tracked sportsbooks...
             </p>
           </NeonCard>
         ) : opportunities.length === 0 ? (

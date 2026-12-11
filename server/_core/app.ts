@@ -521,7 +521,7 @@ export async function createApp({ serverless = false } = {}) {
         },
         "/trpc/odds.live": {
           get: {
-            summary: "Get live odds from 10+ sportsbooks",
+            summary: "Get live odds from tracked sportsbooks",
             description:
               "Returns real-time odds data aggregated from DraftKings, FanDuel, BetMGM, Caesars, and more. Requires Pro tier or higher.",
             tags: ["Odds"],
@@ -580,7 +580,7 @@ export async function createApp({ serverless = false } = {}) {
           get: {
             summary: "Scan for arbitrage opportunities",
             description:
-              "Returns current arbitrage opportunities across all tracked sportsbooks. Profit percentages are guaranteed regardless of outcome. Requires Elite tier.",
+              "Returns potential arbitrage opportunities across tracked sportsbooks. Results are market snapshots and are not guaranteed; prices can move or be rejected. Requires Elite tier.",
             tags: ["Arbitrage"],
             security: [{ cookieAuth: [] }],
             responses: {
@@ -899,10 +899,13 @@ export async function createApp({ serverless = false } = {}) {
           name: "Picks",
           description: "AI-generated sports picks with confidence scores",
         },
-        { name: "Odds", description: "Real-time odds from 10+ sportsbooks" },
+        {
+          name: "Odds",
+          description: "Real-time odds from tracked sportsbooks",
+        },
         {
           name: "Arbitrage",
-          description: "Guaranteed-profit arbitrage opportunity scanner",
+          description: "Potential arbitrage opportunity scanner",
         },
         { name: "Blog", description: "Sports betting content and analysis" },
         {

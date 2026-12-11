@@ -1024,7 +1024,7 @@ export async function createApp({ serverless = false } = {}) {
       spec: { url: "/openapi.json" },
       theme: "saturn",
       layout: "modern",
-      defaultHttpClient: { targetKey: "javascript", clientKey: "fetch" },
+      defaultHttpClient: { targetKey: "js", clientKey: "fetch" },
     })
   );
 

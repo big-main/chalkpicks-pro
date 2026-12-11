@@ -211,6 +211,13 @@
       "when": 1796947200000,
       "tag": "0029_pick_dedupe_key",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "5",
+      "when": 1797033462919,
+      "tag": "0030_player_prop_walk_forward",
+      "breakpoints": true
     }
   ]
 }

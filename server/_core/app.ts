@@ -32,6 +32,8 @@ import { getSitemapXml } from "./sitemap";
 import { registerIndexNowKeyRoute } from "./indexnow";
 import { registerOAuthRoutes } from "./oauth";
 import { canonicalDomainRedirect } from "../middleware/canonicalDomain";
+import { getAgentHealth, getAgentManifest } from "../agentManifest";
+import { getStripePublicStatus } from "../stripePublicStatus";
 
 export async function createApp({ serverless = false } = {}) {
   if (!process.env.JWT_SECRET) {
@@ -85,6 +87,25 @@ export async function createApp({ serverless = false } = {}) {
   // Fast health check endpoint for deployment (responds immediately)
   app.get("/health", (req, res) => {
     res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+  // Public machine-readable discovery endpoints. They expose capability
+  // metadata only; secrets, customer records, and payment mutations remain
+  // behind the existing authenticated routes.
+  app.get("/api/agent/health", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(getAgentHealth());
+  });
+  app.get("/api/agent/manifest", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(getAgentManifest());
+  });
+  app.get("/.well-known/ai-agent.json", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(getAgentManifest());
+  });
+  app.get("/api/stripe/status", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(getStripePublicStatus());
   });
   // Cloud-computer worker API (token-guarded; see cloud-computer/README.md)
   registerWorkerRoutes(app);
@@ -327,6 +348,87 @@ export async function createApp({ serverless = false } = {}) {
         },
       },
       paths: {
+        "/health": {
+          get: {
+            summary: "Read service health",
+            description: "Public, read-only deployment health check.",
+            tags: ["System"],
+            security: [],
+            responses: {
+              "200": {
+                description: "Service is responding",
+                content: {
+                  "application/json": {
+                    schema: {
+                      type: "object",
+                      properties: {
+                        status: { type: "string", example: "ok" },
+                        timestamp: { type: "string", format: "date-time" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        "/api/agent/manifest": {
+          get: {
+            summary: "Read the AI-agent capability manifest",
+            description:
+              "Public read-only discovery metadata for audits and integrations. It never returns secrets, bank details, or private customer records.",
+            tags: ["Agents", "System"],
+            security: [],
+            responses: {
+              "200": {
+                description: "Agent manifest",
+                content: {
+                  "application/json": {
+                    schema: { type: "object" },
+                  },
+                },
+              },
+            },
+          },
+        },
+        "/api/agent/health": {
+          get: {
+            summary: "Read agent-safe service capabilities",
+            description:
+              "Returns public health and capability metadata without exposing credentials or private data.",
+            tags: ["Agents", "System"],
+            security: [],
+            responses: {
+              "200": {
+                description: "Agent-safe health metadata",
+                content: {
+                  "application/json": {
+                    schema: { type: "object" },
+                  },
+                },
+              },
+            },
+          },
+        },
+        "/api/stripe/status": {
+          get: {
+            summary: "Read Stripe integration capabilities",
+            description:
+              "Returns public Stripe checkout, webhook, and entitlement-sync capability metadata. Secret material and bank details are never returned.",
+            tags: ["Subscriptions"],
+            security: [],
+            responses: {
+              "200": {
+                description: "Stripe capability metadata",
+                content: {
+                  "application/json": {
+                    schema: { type: "object" },
+                  },
+                },
+              },
+            },
+          },
+        },
         "/trpc/auth.register": {
           post: {
             summary: "Register a new account",

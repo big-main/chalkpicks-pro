@@ -1,8 +1,22 @@
-# ChalkPicks
+# ChalkPicks Pro
 > AI-powered sports betting analytics platform providing daily picks, +EV finder, arbitrage detection, CLV tracking, and advanced tools for NFL, NBA, MLB, NHL, NCAAF, NCAAB, MMA, Soccer, and Tennis.
 
 ## About
 ChalkPicks uses machine learning and statistical modeling to identify positive expected value (+EV) betting opportunities across major US sportsbooks. The platform serves recreational and professional sports bettors with data-driven tools and transparent performance tracking.
+
+## Agent and API discovery
+- AI-agent manifest: https://chalkpicks.live/.well-known/ai-agent.json
+- Agent manifest mirror: https://chalkpicks.live/api/agent/manifest
+- Agent-safe health: https://chalkpicks.live/api/agent/health
+- General health: https://chalkpicks.live/health
+- OpenAPI JSON: https://chalkpicks.live/openapi.json
+- Interactive API documentation: https://chalkpicks.live/api/docs
+- Stripe capability status (read-only metadata): https://chalkpicks.live/api/stripe/status
+- WebMCP tools are registered in the browser for compatible MCP-B/WebMCP clients.
+
+Compatible agents including ChatGPT, Anthropic/Claude, Gemini, Perplexity, and other standards-based clients may use these public read-only URLs to inspect the website, documentation, published content, capabilities, and health metadata. Use returned timestamps, source labels, and freshness metadata when evaluating dynamic data.
+
+Public agent tools do not expose API keys, Stripe secrets, payout bank details, private customer records, passwords, or authenticated user data. Public tools do not place wagers or create payment charges. Checkout, billing portal actions, account changes, and other mutations require the existing authenticated website flow.
 
 ## Core Features
 - **AI Daily Picks**: Algorithmically generated picks with model confidence scores, edge context, and analysis
@@ -70,6 +84,12 @@ NFL, NBA, MLB, NHL, NCAAF, NCAAB, MMA, Soccer (EPL, MLS, La Liga), Tennis
 - Blog: https://chalkpicks.live/blog
 - Pricing: https://chalkpicks.live/pricing
 - API Access: https://chalkpicks.live/api-access
+
+## Stripe subscriptions
+- Hosted Stripe Checkout supports recurring Basic, Pro, and Elite subscriptions.
+- Promotion-code support, customer billing portal access, signed Stripe webhooks, and database entitlement synchronization are supported.
+- Public Stripe capability metadata: https://chalkpicks.live/api/stripe/status
+- Secret material and payout information are never returned by public endpoints.
 
 ## Contact
 - Website: https://chalkpicks.live

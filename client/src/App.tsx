@@ -16,6 +16,7 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { usePageTracking } from "@/hooks/usePageTracking";
+import { WebMCPTools } from "@/components/WebMCPTools";
 
 import Home from "./pages/Home";
 import NotFound from "@/pages/NotFound";
@@ -338,6 +339,7 @@ function App() {
         <TooltipProvider>
           <Toaster richColors position="top-right" />
           <BackButton />
+          <WebMCPTools />
           <Router />
           <Suspense fallback={null}>
             <DeferredGlobalWidgets />

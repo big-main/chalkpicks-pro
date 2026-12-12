@@ -22,7 +22,8 @@
     "mobile:android": "npx cap open android",
     "mobile:add": "npx cap add ios && npx cap add android",
     "dev:check": "node scripts/dev-server-check.mjs",
-    "sync:github": "node scripts/sync-github-canonical.mjs"
+    "sync:github": "node scripts/sync-github-canonical.mjs",
+    "props:ingest": "node scripts/ingest-prop-snapshots.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.94.0",

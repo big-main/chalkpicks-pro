@@ -25,7 +25,7 @@ export default function BlogBestPicks() {
     if (meta) {
       meta.setAttribute(
         "content",
-        "Get AI-powered sports betting picks with 92% win rate. Daily predictions for NFL, NBA, MLB with confidence scores and ROI tracking. Plans from $9.99/mo."
+        "Get AI-assisted sports betting picks for NFL, NBA, and MLB with confidence scores, odds context, and ROI tracking. Plans from $9.99/month."
       );
     }
   }, []);
@@ -41,7 +41,7 @@ export default function BlogBestPicks() {
             Best Sports Betting Picks Today
           </h1>
           <p className="text-xl text-slate-300 mb-8">
-            Get daily AI-generated picks with 92% historical win rate. Real-time
+            Get daily AI-generated picks with confidence scores and real-time
             odds analysis, confidence scores, and ROI tracking for NFL, NBA,
             MLB, and more.
           </p>
@@ -93,16 +93,14 @@ export default function BlogBestPicks() {
                     Confidence Scored
                   </div>
                   <p className="text-sm">
-                    70-95% confidence ratings based on model certainty
+                    Model confidence scores with supporting factors and uncertainty; scores are not guarantees
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-slate-700/50">
                   <div className="font-semibold text-emerald-400 mb-2">
                     ROI Tracked
                   </div>
-                  <p className="text-sm">
-                    Backtested performance with 92% win rate
-                  </p>
+                  <p className="text-sm">Transparent performance tracking</p>
                 </div>
               </div>
             </CardContent>
@@ -119,7 +117,7 @@ export default function BlogBestPicks() {
                 {
                   num: 1,
                   title: "Data Collection",
-                  desc: "Scrapes real-time odds from 18+ sportsbooks, player stats, injury reports, and game schedules",
+                  desc: "Combines available odds, player statistics, injury reports, and game schedules",
                 },
                 {
                   num: 2,
@@ -134,7 +132,7 @@ export default function BlogBestPicks() {
                 {
                   num: 4,
                   title: "Confidence Scoring",
-                  desc: "Rates each pick 70-95% confidence based on model certainty and historical accuracy",
+                  desc: "Shows a model confidence score alongside supporting factors and uncertainty",
                 },
                 {
                   num: 5,
@@ -168,7 +166,9 @@ export default function BlogBestPicks() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-4">
                 <div className="p-4 rounded-lg bg-slate-700/50 border border-emerald-700/30">
-                  <div className="text-3xl font-bold text-emerald-400">92%</div>
+                  <div className="text-3xl font-bold text-emerald-400">
+                    Live
+                  </div>
                   <p className="text-sm text-slate-400">Win Rate</p>
                 </div>
                 <div className="p-4 rounded-lg bg-slate-700/50 border border-emerald-700/30">
@@ -233,8 +233,8 @@ export default function BlogBestPicks() {
             <CardContent>
               <div className="space-y-3">
                 {[
-                  "Daily AI picks with confidence scores (70-95%)",
-                  "Real-time odds comparison across 18+ sportsbooks",
+                  "Daily AI picks with model confidence scores and analysis",
+                  "Real-time odds comparison across available sportsbooks",
                   "Line movement tracking and steam move alerts",
                   "Bankroll management tools (Kelly Criterion calculator)",
                   "Performance analytics and ROI tracking",
@@ -293,7 +293,7 @@ export default function BlogBestPicks() {
               {[
                 {
                   q: "How accurate are the picks?",
-                  a: "Our AI model has a 92% historical win rate based on 2+ years of backtested data. Always practice responsible bankroll management.",
+                  a: "Performance varies by sport, market, and time period. Review the performance page and use responsible bankroll management.",
                 },
                 {
                   q: "What's the difference between free and premium picks?",
@@ -301,7 +301,7 @@ export default function BlogBestPicks() {
                 },
                 {
                   q: "Can I use the picks on any sportsbook?",
-                  a: "Yes! Our picks work on any sportsbook. We compare odds across 18+ books to help you find the best line.",
+                  a: "Our picks are designed to be compared with the books available for each market. Check the listed odds and confirm availability before placing a wager.",
                 },
                 {
                   q: "Is there a free trial?",

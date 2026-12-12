@@ -12,6 +12,9 @@ export const ENV = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? "",
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
   // LLM — require env in production; empty default avoids leaking infra
+  litellmApiUrl: process.env.LITELLM_API_URL ?? "",
+  litellmApiKey: process.env.LITELLM_API_KEY ?? "",
+  litellmModel: process.env.LITELLM_MODEL ?? "gemini-2.5-flash",
   ollamaApiUrl: process.env.OLLAMA_API_URL ?? "",
   ollamaModel: process.env.OLLAMA_MODEL ?? "qwen2.5:7b",
   xaiApiKey: process.env.XAI_API_KEY ?? "",
@@ -32,10 +35,18 @@ export const ENV = {
   n8nDripWebhookUrl: process.env.N8N_DRIP_WEBHOOK_URL ?? "",
   n8nPicksWebhookUrl: process.env.N8N_PICKS_WEBHOOK_URL ?? "",
   n8nWebhookSecret: process.env.N8N_WEBHOOK_SECRET ?? "",
-  railwayApiToken: process.env.RAILWAY_API_TOKEN ?? "",
+  // Optional quant sidecar — URL and token remain server-only.
+  quantSidecarUrl: (
+    process.env.RAILWAY_QUANT_SERVICE_URL ||
+    process.env.QUANT_SIDECAR_URL ||
+    ""
+  ).replace(/\/$/, ""),
+  quantSidecarToken: process.env.QUANT_SIDECAR_TOKEN ?? "",
   sharpApiKey: process.env.SHARPAPI_KEY ?? "",
   hasOddsApiKey: Boolean(
     process.env.SHARPAPI_KEY ||
+      process.env.SHARPAPI_KEY_2 ||
+      process.env.SHARPAPI_KEY_3 ||
       process.env.ODDS_API_KEY ||
       process.env.ODDS_API_IO_KEY
   ),

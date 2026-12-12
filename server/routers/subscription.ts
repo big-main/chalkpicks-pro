@@ -5,6 +5,11 @@ import { subscriptionOrders, users } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import Stripe from "stripe";
+import { SITE_URL } from "../../shared/seo-routes";
+import {
+  ensureStripeDiscount,
+  type StripeDiscount,
+} from "../services/checkoutHelpers";
 
 // Lazy Stripe client — constructing with an empty key throws at import time,
 // which would crash the whole server (and every test) when the env var is
@@ -12,7 +17,8 @@ import Stripe from "stripe";
 let _stripe: Stripe | null = null;
 function requireStripe(): Stripe {
   if (_stripe) return _stripe;
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key =
+    process.env.CHALKPICKS_STRIPE_SECRET_KEY ?? process.env.STRIPE_SECRET_KEY;
   if (!key) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
@@ -28,9 +34,50 @@ function requireStripe(): Stripe {
 // Kept as a constant so a trial can be re-enabled easily if marketing changes.
 export const TRIAL_DAYS = 0;
 
+/**
+ * Keep expected tRPC validation/configuration errors intact. Unexpected Stripe
+ * failures are logged server-side but never expose provider details to clients.
+ */
+export function toCheckoutError(error: unknown): TRPCError {
+  if (error instanceof TRPCError) return error;
+
+  const detail = error instanceof Error ? error.message : String(error);
+  console.error("[Checkout] Stripe session creation failed:", detail);
+  return new TRPCError({
+    code: "INTERNAL_SERVER_ERROR",
+    message: "We could not start secure checkout. Please try again shortly.",
+  });
+}
+
+const CANONICAL_HOSTS = new Set(["chalkpicks.live", "www.chalkpicks.live"]);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+/** Keep Stripe return URLs on ChalkPicks-controlled hosts. */
+export function resolveCheckoutOrigin(requested: string | undefined): string {
+  if (!requested) return SITE_URL;
+
+  try {
+    const url = new URL(requested);
+    if (
+      LOCAL_HOSTS.has(url.hostname) &&
+      process.env.NODE_ENV !== "production"
+    ) {
+      return url.origin;
+    }
+    if (url.protocol === "https:" && CANONICAL_HOSTS.has(url.hostname)) {
+      return SITE_URL;
+    }
+  } catch {
+    // Fall back to the canonical site for malformed or untrusted origins.
+  }
+
+  return SITE_URL;
+}
+
 export const PLANS = {
   daily: {
     name: "Basic",
+    // Verified active live price for acct_1TovY5JXlShpHPhg.
     priceId: "price_1TyE4dJXlShpHPhg9dzcCcI3",
     amountCents: 999,
     interval: "month",
@@ -45,6 +92,7 @@ export const PLANS = {
   },
   monthly: {
     name: "Pro",
+    // Verified active live price for acct_1TovY5JXlShpHPhg.
     priceId: "price_1TyE4dJXlShpHPhgkvMuFmfz",
     amountCents: 1999,
     interval: "month",
@@ -63,6 +111,7 @@ export const PLANS = {
   },
   yearly: {
     name: "Elite",
+    // Verified active live price for acct_1TovY5JXlShpHPhg.
     priceId: "price_1TyE4dJXlShpHPhg8rAyn1VZ",
     amountCents: 5999,
     interval: "year",
@@ -76,7 +125,7 @@ export const PLANS = {
       "1-on-1 strategy sessions",
     ],
     badge: "Best Value",
-    savings: "Save $14/mo vs Pro",
+    savings: "Save $179.89/year vs monthly Pro billing",
   },
 };
 
@@ -95,43 +144,40 @@ export const subscriptionRouter = router({
       const plan = PLANS[input.tier];
       if (!plan) throw new TRPCError({ code: "BAD_REQUEST" });
 
-      // Look up Stripe promotion code if user provided one
-      let stripePromotionCodeId: string | undefined;
+      let discount: StripeDiscount | undefined;
       let promoCodeDbId: string = "";
 
       if (input.promoCode) {
-        // Validate against our DB first
         const { validatePromoCode, getPromoCodeByCode } = await import("../db");
         const validation = await validatePromoCode(input.promoCode, input.tier);
-
         if (!validation.valid) {
           throw new TRPCError({
             code: "BAD_REQUEST",
             message: validation.message || "Invalid promo code",
           });
         }
-
         const promo = await getPromoCodeByCode(input.promoCode);
-        if (promo) {
-          promoCodeDbId = promo.id.toString();
-        }
+        if (promo) promoCodeDbId = promo.id.toString();
 
-        // Find the Stripe promotion code by code string
+        // Reuse the Stripe promotion code, or self-heal with a coupon so a
+        // code that is valid in our DB always works at checkout.
         try {
-          const promoCodes = await requireStripe().promotionCodes.list({
-            code: input.promoCode.toUpperCase(),
-            active: true,
-            limit: 1,
-          });
-          if (promoCodes.data.length > 0) {
-            stripePromotionCodeId = promoCodes.data[0].id;
-          }
+          discount = await ensureStripeDiscount(
+            requireStripe(),
+            input.promoCode,
+            validation
+          );
         } catch (err) {
-          console.warn("[Checkout] Failed to look up Stripe promo code:", err);
+          console.error("[Checkout] Could not apply promo code:", err);
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "This promotion code could not be applied. Try again.",
+          });
         }
       }
 
       try {
+        const origin = resolveCheckoutOrigin(input.origin);
         // Build session params using actual Stripe price IDs
         const isSubscription =
           plan.interval === "month" || plan.interval === "year";
@@ -150,8 +196,8 @@ export const subscriptionRouter = router({
           ...(isSubscription && TRIAL_DAYS > 0
             ? { subscription_data: { trial_period_days: TRIAL_DAYS } }
             : {}),
-          success_url: `${input.origin}/payment/success?tier=${input.tier}&session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${input.origin}/pricing`,
+          success_url: `${origin}/payment/success?tier=${input.tier}&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${origin}/pricing`,
           client_reference_id: ctx.user.id.toString(),
           metadata: {
             user_id: ctx.user.id.toString(),
@@ -163,27 +209,27 @@ export const subscriptionRouter = router({
           },
         };
 
-        // Apply the Stripe promotion code discount
-        if (stripePromotionCodeId) {
-          // When we have a matching Stripe promo code, apply it directly
-          sessionParams.discounts = [{ promotion_code: stripePromotionCodeId }];
-        } else if (!input.promoCode) {
-          // If no promo code provided, allow users to enter one at Stripe checkout
+        if (discount) {
+          sessionParams.discounts = [discount];
+        } else {
+          // No code supplied: let the buyer enter one at Stripe checkout.
           sessionParams.allow_promotion_codes = true;
         }
-        // If user provided a promo code but it's not in Stripe, we apply it via metadata
-        // and the webhook will handle recording the discount
 
         const session =
           await requireStripe().checkout.sessions.create(sessionParams);
 
+        if (!session.url) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message:
+              "Stripe did not return a checkout URL. Please try again shortly.",
+          });
+        }
+
         return { url: session.url };
-      } catch (err: any) {
-        console.error("[Checkout] Error creating session:", err.message);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: err.message,
-        });
+      } catch (err: unknown) {
+        throw toCheckoutError(err);
       }
     }),
 
@@ -256,14 +302,53 @@ export const subscriptionRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-      let session: Stripe.Checkout.Session | null = null;
+      let session: Stripe.Checkout.Session;
       try {
         session = await requireStripe().checkout.sessions.retrieve(
-          input.sessionId
+          input.sessionId,
+          { expand: ["subscription"] }
         );
       } catch {
-        // If Stripe not configured, use mock activation
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "We could not verify this checkout with Stripe. Please contact support before trying again.",
+        });
       }
+
+      const sessionUserId = Number(
+        session.metadata?.user_id ?? session.client_reference_id ?? 0
+      );
+      const sessionTier = session.metadata?.tier;
+      const expectedTier = input.tier;
+      const paymentVerified =
+        session.mode === "subscription" &&
+        (session.payment_status === "paid" ||
+          session.payment_status === "no_payment_required") &&
+        session.status === "complete" &&
+        sessionUserId === ctx.user.id &&
+        sessionTier === expectedTier &&
+        Boolean(session.subscription);
+
+      if (!paymentVerified) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "This Stripe checkout is not complete or does not match your account.",
+        });
+      }
+
+      if (!session.subscription) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "This checkout does not contain a verified subscription.",
+        });
+      }
+
+      const stripeSubscriptionId =
+        typeof session.subscription === "string"
+          ? session.subscription
+          : session.subscription.id;
 
       const now = new Date();
       const expiresAt = new Date(now);
@@ -282,10 +367,10 @@ export const subscriptionRouter = router({
         .set({
           subscriptionTier,
           subscriptionExpiresAt: expiresAt,
-          stripeSubscriptionId: session?.subscription?.toString() ?? null,
+          stripeSubscriptionId,
           // Persist the Stripe customer id (when the session resolved) so the
           // billing portal works even if the webhook hasn't landed yet.
-          ...(session?.customer
+          ...(session.customer
             ? { stripeCustomerId: session.customer.toString() }
             : {}),
         })
@@ -295,7 +380,7 @@ export const subscriptionRouter = router({
       await db.insert(subscriptionOrders).values({
         userId: ctx.user.id,
         stripeSessionId: input.sessionId,
-        stripeSubscriptionId: session?.subscription?.toString() ?? null,
+        stripeSubscriptionId,
         tier: input.tier,
         status: "active",
         amountCents: PLANS[input.tier].amountCents,
@@ -369,8 +454,7 @@ export const subscriptionRouter = router({
       try {
         const session = await requireStripe().billingPortal.sessions.create({
           customer: u.stripeCustomerId,
-          configuration: "bpc_1TqPBuDksqAHyBc35muDhWXS",
-          return_url: input.origin + "/account-settings",
+          return_url: resolveCheckoutOrigin(input.origin) + "/account-settings",
         });
         return { url: session.url };
       } catch (err) {

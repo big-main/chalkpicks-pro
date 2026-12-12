@@ -14,10 +14,11 @@ import { getDb } from "../db";
 import { invalidateSitemapCache } from "../_core/sitemap";
 import { pingIndexNow } from "../_core/indexnow";
 import { SITE_URL } from "@shared/seo-routes";
+import { ensureResponsibleGamingDisclosure, hasResponsibleGamingDisclosure } from "../_core/contentCompliance";
 
 /** Responsible-gambling disclaimer every publicly published article must carry. */
 export function hasComplianceFooter(text: string): boolean {
-  return /1-800-gambler/i.test(text) && /21\+/.test(text);
+  return hasResponsibleGamingDisclosure(text);
 }
 
 type BlogPostRow = typeof blogPosts.$inferSelect;
@@ -40,7 +41,8 @@ async function publishPostRow(
   }
 
   const relatedBlock = await buildRelatedPostsMarkdown(db, post.slug, post.tags);
-  const content = relatedBlock ? `${post.content}${relatedBlock}` : post.content;
+  const baseContent = ensureResponsibleGamingDisclosure(post.content ?? "");
+  const content = relatedBlock ? `${baseContent}${relatedBlock}` : baseContent;
 
   await db
     .update(blogPosts)
@@ -233,12 +235,13 @@ export const blogRouter = router({
         complexity: "high", // Force Forge (Gemini) — long-form articles too slow for Ollama on CPU
         messages: [
           { role: "system", content: "You are a professional sports betting analyst. Write detailed, SEO-optimized betting analysis articles in markdown format." },
-          { role: "user", content: `Write a 650-750 word SEO article about: ${matchup} | ${pick.sportKey} | ${pick.pickType} | Rec: ${pick.recommendation} | Confidence: ${pick.confidenceScore}% | Odds: ${oddsStr} | Date: ${pick.pickDate}. Use ## H2 headings. Include sections: Why We Like This Pick, Key Factors, Betting Strategy. Return ONLY markdown body.` },
+          { role: "user", content: `Write a 650-750 word SEO article about: ${matchup} | ${pick.sportKey} | ${pick.pickType} | Rec: ${pick.recommendation} | Confidence: ${pick.confidenceScore}% | Odds: ${oddsStr} | Date: ${pick.pickDate}. Use ## H2 headings. Include sections: Why We Like This Pick, Key Factors, Betting Strategy, and an FAQ with 3 search-phrased **Q:** / **A:** pairs. Include contextual Markdown links to /clv-tracker, /line-movement, and /bet-calculator. Never invent line movement, injury news, sources, or statistics; use only supplied facts. Do not claim guaranteed outcomes or unverified historical performance. Return ONLY markdown body.` },
         ],
       });
 
-      const content = typeof response.choices?.[0]?.message?.content === "string"
+      const rawContent = typeof response.choices?.[0]?.message?.content === "string"
         ? response.choices[0].message.content : "";
+      const content = ensureResponsibleGamingDisclosure(rawContent);
       if (!content || content.length < 100) throw new Error("LLM returned empty content");
 
       const excerpt = content.replace(/#{1,3} .+\n/g, "").replace(/\n+/g, " ").slice(0, 200).trim() + "...";
@@ -251,11 +254,11 @@ export const blogRouter = router({
         content,
         seoDescription,
         source: "ai-generated",
-        status: "published",
-        publishedAt: new Date(),
+        status: "draft",
+        publishedAt: null,
       });
 
-      return { success: true, slug };
+      return { success: true, slug, status: "draft" };
     }),
 
   /**

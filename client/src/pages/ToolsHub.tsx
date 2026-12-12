@@ -42,6 +42,7 @@ const tools = [
     label: "Live Sports Stats",
     icon: Activity,
     desc: "Review current game states, player feed results and injury updates.",
+    desc: "Review live game states, player feed results, and injury updates by sport.",
     color: "#22d3ee",
   },
   {
@@ -49,6 +50,7 @@ const tools = [
     label: "Performance Analytics",
     icon: BarChart3,
     desc: "Explore the verified pick record, results by sport and pick type, and monthly performance.",
+    desc: "Explore the verified pick record, sport and pick-type results, and monthly performance.",
     color: "#34d399",
   },
   {
@@ -56,6 +58,7 @@ const tools = [
     label: "Verified Results",
     icon: Shield,
     desc: "Review settled picks and independently verify recorded pick snapshots.",
+    desc: "Review settled picks and inspect the recorded result history.",
     color: "#60a5fa",
   },
   {
@@ -209,7 +212,7 @@ const tools = [
     href: "/tools/free-bet-converter",
     label: "Free Bet Converter",
     icon: Gift,
-    desc: "Convert sportsbook free bets into guaranteed cash profit using hedging. Calculate exact hedge bet needed.",
+    desc: "Estimate the hedge stake and modeled net result for a stake-not-returned free bet. Check offer terms and settlement rules.",
     color: "#22d3ee",
   },
   {

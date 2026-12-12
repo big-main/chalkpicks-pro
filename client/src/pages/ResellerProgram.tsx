@@ -247,7 +247,7 @@ export default function ResellerProgram() {
             Start Your Reseller Journey
           </Button>
           <p className="text-muted-foreground text-sm mt-4">
-            Questions? Email us at partners@chalkpicks.pro
+            Questions? Email us at partners@chalkpicks.live
           </p>
         </motion.div>
       </div>

@@ -217,7 +217,7 @@ export default function ResponsibleGambling() {
               permanently deleted.
             </p>
             <a
-              href="mailto:support@chalkpicks.pro"
+              href="mailto:support@chalkpicks.live"
               className="inline-flex items-center gap-2 text-sm font-medium text-red-400 hover:text-red-300 transition-colors"
             >
               Request account suspension →

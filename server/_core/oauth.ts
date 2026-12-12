@@ -9,8 +9,8 @@ import { COOKIE_NAME, ONE_YEAR_MS } from "../../shared/const";
 const STATE_COOKIE = "chalkpicks_oauth_state";
 function redirectUri(req: Request) {
   const hostname = req.hostname;
-  if (hostname === "chalkpicks.pro")
-    return "https://chalkpicks.pro/api/oauth/callback";
+  if (hostname === "chalkpicks.live")
+    return "https://chalkpicks.live/api/oauth/callback";
   if (
     hostname.endsWith(".manus.space") ||
     hostname.endsWith(".manus.computer")
@@ -94,12 +94,10 @@ export function registerOAuthRoutes(app: Express) {
       if (!user) {
         // Never merge an unrelated identity into an existing paid/admin account by email alone.
         if (profile.email && (await db.getUserByEmail(profile.email))) {
-          res
-            .status(409)
-            .json({
-              error:
-                "This email belongs to another sign-in identity. Use the original sign-in account.",
-            });
+          res.status(409).json({
+            error:
+              "This email belongs to another sign-in identity. Use the original sign-in account.",
+          });
           return;
         }
         user = await db.createOAuthUser({

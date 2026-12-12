@@ -43,7 +43,7 @@
 - broadcastToChannel() and broadcastToAll() exported
 - Cloud Computer: nginx already proxies /api/ with WebSocket upgrade headers
 - What's needed: Wire the steam move data source to broadcast on "steam-moves" channel
-- Frontend hook: useLiveMarketData connecting to wss://chalkpicks.pro/api/ws
+- Frontend hook: useLiveMarketData connecting to wss://chalkpicks.live/api/ws
 
 ## Cloud Computer State
 

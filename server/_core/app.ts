@@ -32,6 +32,8 @@ import { getSitemapXml } from "./sitemap";
 import { registerIndexNowKeyRoute } from "./indexnow";
 import { registerOAuthRoutes } from "./oauth";
 import { canonicalDomainRedirect } from "../middleware/canonicalDomain";
+import { getAgentHealth, getAgentManifest } from "../agentManifest";
+import { getStripePublicStatus } from "../stripePublicStatus";
 
 export async function createApp({ serverless = false } = {}) {
   if (!process.env.JWT_SECRET) {
@@ -86,6 +88,25 @@ export async function createApp({ serverless = false } = {}) {
   app.get("/health", (req, res) => {
     res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
   });
+  // Public machine-readable discovery endpoints. They expose capability
+  // metadata only; secrets, customer records, and payment mutations remain
+  // behind the existing authenticated routes.
+  app.get("/api/agent/health", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(getAgentHealth());
+  });
+  app.get("/api/agent/manifest", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(getAgentManifest());
+  });
+  app.get("/.well-known/ai-agent.json", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(getAgentManifest());
+  });
+  app.get("/api/stripe/status", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(getStripePublicStatus());
+  });
   // Cloud-computer worker API (token-guarded; see cloud-computer/README.md)
   registerWorkerRoutes(app);
 
@@ -100,13 +121,13 @@ export async function createApp({ serverless = false } = {}) {
           "AI-powered sports betting analytics API. Access picks, odds, arbitrage, analytics, and subscription data. All protected endpoints require a valid session cookie obtained by registering or logging in via the auth.register / auth.login tRPC mutations.",
         contact: {
           name: "ChalkPicks Support",
-          email: "admin@chalkpicks.pro",
-          url: "https://chalkpicks.pro",
+          email: "admin@chalkpicks.live",
+          url: "https://chalkpicks.live",
         },
-        license: { name: "Proprietary", url: "https://chalkpicks.pro/terms" },
+        license: { name: "Proprietary", url: "https://chalkpicks.live/terms" },
       },
       servers: [
-        { url: "https://chalkpicks.pro/api", description: "Production" },
+        { url: "https://chalkpicks.live/api", description: "Production" },
         { url: "https://chalkpicks.manus.space/api", description: "Staging" },
       ],
       security: [{ cookieAuth: [] }],
@@ -327,6 +348,87 @@ export async function createApp({ serverless = false } = {}) {
         },
       },
       paths: {
+        "/health": {
+          get: {
+            summary: "Read service health",
+            description: "Public, read-only deployment health check.",
+            tags: ["System"],
+            security: [],
+            responses: {
+              "200": {
+                description: "Service is responding",
+                content: {
+                  "application/json": {
+                    schema: {
+                      type: "object",
+                      properties: {
+                        status: { type: "string", example: "ok" },
+                        timestamp: { type: "string", format: "date-time" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        "/api/agent/manifest": {
+          get: {
+            summary: "Read the AI-agent capability manifest",
+            description:
+              "Public read-only discovery metadata for audits and integrations. It never returns secrets, bank details, or private customer records.",
+            tags: ["Agents", "System"],
+            security: [],
+            responses: {
+              "200": {
+                description: "Agent manifest",
+                content: {
+                  "application/json": {
+                    schema: { type: "object" },
+                  },
+                },
+              },
+            },
+          },
+        },
+        "/api/agent/health": {
+          get: {
+            summary: "Read agent-safe service capabilities",
+            description:
+              "Returns public health and capability metadata without exposing credentials or private data.",
+            tags: ["Agents", "System"],
+            security: [],
+            responses: {
+              "200": {
+                description: "Agent-safe health metadata",
+                content: {
+                  "application/json": {
+                    schema: { type: "object" },
+                  },
+                },
+              },
+            },
+          },
+        },
+        "/api/stripe/status": {
+          get: {
+            summary: "Read Stripe integration capabilities",
+            description:
+              "Returns public Stripe checkout, webhook, and entitlement-sync capability metadata. Secret material and bank details are never returned.",
+            tags: ["Subscriptions"],
+            security: [],
+            responses: {
+              "200": {
+                description: "Stripe capability metadata",
+                content: {
+                  "application/json": {
+                    schema: { type: "object" },
+                  },
+                },
+              },
+            },
+          },
+        },
         "/trpc/auth.register": {
           post: {
             summary: "Register a new account",
@@ -521,7 +623,7 @@ export async function createApp({ serverless = false } = {}) {
         },
         "/trpc/odds.live": {
           get: {
-            summary: "Get live odds from 10+ sportsbooks",
+            summary: "Get live odds from tracked sportsbooks",
             description:
               "Returns real-time odds data aggregated from DraftKings, FanDuel, BetMGM, Caesars, and more. Requires Pro tier or higher.",
             tags: ["Odds"],
@@ -580,7 +682,7 @@ export async function createApp({ serverless = false } = {}) {
           get: {
             summary: "Scan for arbitrage opportunities",
             description:
-              "Returns current arbitrage opportunities across all tracked sportsbooks. Profit percentages are guaranteed regardless of outcome. Requires Elite tier.",
+              "Returns potential arbitrage opportunities across tracked sportsbooks. Results are market snapshots and are not guaranteed; prices can move or be rejected. Requires Elite tier.",
             tags: ["Arbitrage"],
             security: [{ cookieAuth: [] }],
             responses: {
@@ -807,7 +909,7 @@ export async function createApp({ serverless = false } = {}) {
           post: {
             summary: "Create Stripe Checkout Session",
             description:
-              "Creates a Stripe Checkout Session for the selected plan. Supports the CHALK15 promo code for 15% off. Requires authentication.",
+              "Creates a Stripe Checkout Session for the selected plan. Supports promotion codes when active in both the application and Stripe. Requires authentication.",
             tags: ["Subscriptions"],
             security: [{ cookieAuth: [] }],
             requestBody: {
@@ -827,18 +929,18 @@ export async function createApp({ serverless = false } = {}) {
                           },
                           promoCode: {
                             type: "string",
-                            example: "CHALK15",
+                            example: "PROMO2026",
                             description: "Optional promo code for discount",
                           },
                           successUrl: {
                             type: "string",
                             format: "uri",
-                            example: "https://chalkpicks.pro/payment-success",
+                            example: "https://chalkpicks.live/payment-success",
                           },
                           cancelUrl: {
                             type: "string",
                             format: "uri",
-                            example: "https://chalkpicks.pro/pricing",
+                            example: "https://chalkpicks.live/pricing",
                           },
                         },
                         required: ["planId", "successUrl", "cancelUrl"],
@@ -899,10 +1001,13 @@ export async function createApp({ serverless = false } = {}) {
           name: "Picks",
           description: "AI-generated sports picks with confidence scores",
         },
-        { name: "Odds", description: "Real-time odds from 10+ sportsbooks" },
+        {
+          name: "Odds",
+          description: "Real-time odds from tracked sportsbooks",
+        },
         {
           name: "Arbitrage",
-          description: "Guaranteed-profit arbitrage opportunity scanner",
+          description: "Potential arbitrage opportunity scanner",
         },
         { name: "Blog", description: "Sports betting content and analysis" },
         {
@@ -919,7 +1024,7 @@ export async function createApp({ serverless = false } = {}) {
       spec: { url: "/openapi.json" },
       theme: "saturn",
       layout: "modern",
-      defaultHttpClient: { targetKey: "javascript", clientKey: "fetch" },
+      defaultHttpClient: { targetKey: "js", clientKey: "fetch" },
     })
   );
 
@@ -983,12 +1088,13 @@ export async function createApp({ serverless = false } = {}) {
     try {
       const { getDb } = await import("../db");
       const { blogPosts } = await import("../../drizzle/schema");
-      const { desc } = await import("drizzle-orm");
+      const { desc, eq } = await import("drizzle-orm");
       const db = await getDb();
       if (!db) throw new Error("DB unavailable");
       const posts = await db
         .select({ slug: blogPosts.slug, updatedAt: blogPosts.updatedAt })
         .from(blogPosts)
+        .where(eq(blogPosts.status, "published"))
         .orderBy(desc(blogPosts.updatedAt))
         .limit(500);
       const urls = posts
@@ -996,7 +1102,7 @@ export async function createApp({ serverless = false } = {}) {
           const lastmod = p.updatedAt
             ? new Date(p.updatedAt).toISOString().split("T")[0]
             : new Date().toISOString().split("T")[0];
-          return `  <url>\n    <loc>https://chalkpicks.pro/blog/${p.slug}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>`;
+          return `  <url>\n    <loc>https://chalkpicks.live/blog/${p.slug}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>`;
         })
         .join("\n");
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
@@ -1008,11 +1114,11 @@ export async function createApp({ serverless = false } = {}) {
     }
   });
 
-  // IndexNow ownership-proof route (GET /<key>.txt) — must come before SPA catch-all
+  // Register the IndexNow ownership proof route before the SPA catch-all.
   registerIndexNowKeyRoute(app);
 
   // Explicit routes for SEO/verification XML files — must come before SPA catch-all
-  // (chalkpicks2026indexnow.txt is served by registerIndexNowKeyRoute above)
+  // The current INDEXNOW_KEY.txt proof route is registered above.
   const xmlFiles = [
     "BingSiteAuth.xml",
     "sitemap.xsl",

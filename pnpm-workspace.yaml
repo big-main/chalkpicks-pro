@@ -107,6 +107,13 @@ overrides:
   "follow-redirects@>=1.16.0 <=1.16.1": ">=1.16.2"
   "minimatch@<11.0.1": ">=11.0.1"
   "glob@>=9.0.0 <=14.0.1": ">=14.0.2"
+  "dompurify@<3.5.0": ">=3.5.0"
 
+  glob: "14.0.6"
+  cross-spawn: "7.1.1"
+  engine.io: "6.6.13"
+  minimatch: "11.0.10"
+  ws: "8.23.0"
+  tar: "8.0.2"
 patchedDependencies:
   wouter@3.7.1: patches/wouter@3.7.1.patch

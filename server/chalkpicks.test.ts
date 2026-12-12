@@ -92,12 +92,12 @@ describe("auth", () => {
 
 // ─── Picks Tests ──────────────────────────────────────────────────────────────
 describe("picks", () => {
-  it("returns an honest empty state when DB is unavailable", async () => {
+  it("returns an explicit empty state when the picks DB is unavailable", async () => {
     const caller = appRouter.createCaller(createPublicContext());
     const result = await caller.picks.list({ limit: 5 });
-    expect(result.picks).toBeDefined();
-    expect(Array.isArray(result.picks)).toBe(true);
-    expect(result.picks).toHaveLength(0);
+    expect(result.picks).toEqual([]);
+    expect(result.total).toBe(0);
+    expect(result.message).toContain("database reconnects");
   });
 
   it("returns sports list with picks", async () => {
@@ -108,18 +108,18 @@ describe("picks", () => {
     expect(result.sports.length).toBeGreaterThan(0);
   });
 
-  it("filters picks by sport", async () => {
+  it("does not invent sport-filtered picks when the DB is unavailable", async () => {
     const caller = appRouter.createCaller(createPublicContext());
     const result = await caller.picks.list({ sportKey: "nfl", limit: 10 });
-    expect(result.picks).toBeDefined();
-    // No fabricated picks are returned when the database is unavailable.
-    const nflPicks = result.picks.filter((p: any) => p.sportKey === "nfl");
-    expect(nflPicks).toHaveLength(0);
+    expect(result.picks).toEqual([]);
+    expect(result.total).toBe(0);
   });
 
-  it("does not fabricate a specific pick when DB is unavailable", async () => {
+  it("reports unavailable records rather than fabricating a pick by ID", async () => {
     const caller = appRouter.createCaller(createPublicContext());
-    await expect(caller.picks.byId({ id: 1 })).rejects.toThrow();
+    await expect(caller.picks.byId({ id: 1 })).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
   });
 
   it("throws NOT_FOUND for invalid pick ID", async () => {
@@ -133,7 +133,8 @@ describe("picks", () => {
     expect(stats).toBeDefined();
     expect(stats.overall).toBeDefined();
     expect(typeof stats.overall.winRate).toBe("number");
-    expect(typeof stats.overall.roi).toBe("number");
+    expect(stats.overall.roi === null || typeof stats.overall.roi === "number").toBe(true);
+    expect(typeof stats.overall.roiSample).toBe("number");
     expect(Array.isArray(stats.bySport)).toBe(true);
   });
 
@@ -144,21 +145,18 @@ describe("picks", () => {
     ).rejects.toThrow();
   });
 
-  it("generates AI picks for authenticated users", async () => {
+  it("does not publish an AI pick without a fresh scheduled market snapshot", async () => {
     const caller = appRouter.createCaller(createAuthContext());
-    const result = await caller.picks.generateAI({
+    await expect(caller.picks.generateAI({
       sportKey: "nfl",
       matchup: "Chiefs vs Raiders",
-    });
-    expect(result.success).toBe(true);
-    expect(result.pick).toBeDefined();
-    expect(result.pick.recommendation).toBeDefined();
+    })).rejects.toThrow();
   });
 });
 
 // ─── Leaderboard Tests ────────────────────────────────────────────────────────
 describe("leaderboard", () => {
-  it("returns leaderboard entries", async () => {
+  it("returns no fabricated leaderboard entries when the DB is unavailable", async () => {
     const caller = appRouter.createCaller(
       createAuthContext({
         subscriptionTier: "daily",
@@ -166,16 +164,19 @@ describe("leaderboard", () => {
       })
     );
     const entries = await caller.leaderboard.list({ period: "all", limit: 10 });
-    expect(Array.isArray(entries)).toBe(true);
-    expect(entries.length).toBeGreaterThan(0);
+    expect(entries).toEqual([]);
   });
 
-  it("returns leaderboard stats", async () => {
+  it("returns neutral leaderboard stats when the DB is unavailable", async () => {
     const caller = appRouter.createCaller(createPublicContext());
     const stats = await caller.leaderboard.stats();
-    expect(stats.totalBettors).toBeGreaterThan(0);
-    expect(stats.avgWinRate).toBeGreaterThan(0);
-    expect(stats.topROI).toBeGreaterThan(0);
+    expect(stats).toEqual({
+      totalBettors: 0,
+      avgWinRate: 0,
+      avgRoi: 0,
+      topROI: 0,
+      totalPicksTracked: 0,
+    });
   });
 
   it("returns null myRank when DB unavailable", async () => {
@@ -189,7 +190,7 @@ describe("leaderboard", () => {
     expect(rank).toBeNull();
   });
 
-  it("leaderboard entries have required fields", async () => {
+  it("keeps the leaderboard empty instead of inventing profile rows without DB data", async () => {
     const caller = appRouter.createCaller(
       createAuthContext({
         subscriptionTier: "daily",
@@ -197,13 +198,7 @@ describe("leaderboard", () => {
       })
     );
     const entries = await caller.leaderboard.list({ period: "all", limit: 5 });
-    const first = entries[0];
-    expect(first).toHaveProperty("rank");
-    expect(first).toHaveProperty("displayName");
-    expect(first).toHaveProperty("winRate");
-    expect(first).toHaveProperty("roi");
-    expect(first).toHaveProperty("wins");
-    expect(first).toHaveProperty("losses");
+    expect(entries).toEqual([]);
   });
 });
 
@@ -225,6 +220,14 @@ describe("subscription", () => {
     expect(plans.yearly.amountCents).toBe(5999);
     expect(plans.daily.amountCents).toBe(999);
     expect(Array.isArray(plans.monthly.features)).toBe(true);
+  });
+
+  it("uses the verified live Stripe prices for the ChalkPicks account", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+    const plans = await caller.subscription.plans();
+    expect(plans.daily.priceId).toBe("price_1TyE4dJXlShpHPhg9dzcCcI3");
+    expect(plans.monthly.priceId).toBe("price_1TyE4dJXlShpHPhgkvMuFmfz");
+    expect(plans.yearly.priceId).toBe("price_1TyE4dJXlShpHPhg8rAyn1VZ");
   });
 
   it("requires auth to check subscription", async () => {
@@ -338,7 +341,7 @@ describe("stats", () => {
 
 // ─── Backtest Tests ───────────────────────────────────────────────────────────
 describe("backtest", () => {
-  it("runs backtest and returns results", async () => {
+  it("returns an honest empty backtest when no historical database is connected", async () => {
     const caller = appRouter.createCaller(
       createAuthContext({
         subscriptionTier: "monthly",
@@ -357,6 +360,8 @@ describe("backtest", () => {
     });
     expect(result).toBeDefined();
     expect(result.totalPicks).toBe(0);
+    expect(result.source).toBe("no_historical_data");
+    expect(result.message).toContain("database is not connected");
     expect(typeof result.winRate).toBe("number");
     expect(typeof result.roi).toBe("number");
     expect(Array.isArray(result.results)).toBe(true);

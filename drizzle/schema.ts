@@ -1,7 +1,10 @@
 import {
+  bigint,
   boolean,
+  datetime,
   decimal,
   index,
+  uniqueIndex,
   int,
   json,
   mysqlEnum,
@@ -217,6 +220,7 @@ export const picks = mysqlTable(
     homeTeam: varchar("homeTeam", { length: 128 }),
     awayTeam: varchar("awayTeam", { length: 128 }),
     recommendation: varchar("recommendation", { length: 256 }).notNull(),
+    dedupeKey: varchar("dedupeKey", { length: 64 }),
     odds: int("odds"),
     confidenceScore: int("confidenceScore").notNull(),
     edgeScore: decimal("edgeScore", { precision: 5, scale: 2 }),
@@ -238,6 +242,7 @@ export const picks = mysqlTable(
     index("idx_picks_sport").on(table.sportKey),
     index("idx_picks_result").on(table.result),
     index("idx_picks_twitter_posted").on(table.twitterResultPosted),
+    uniqueIndex("uq_picks_dedupe_key").on(table.dedupeKey),
   ]
 );
 
@@ -938,6 +943,66 @@ export const apiKeys = mysqlTable(
 export type ApiKey = typeof apiKeys.$inferSelect;
 export type InsertApiKey = typeof apiKeys.$inferInsert;
 
+// ─── AI review grants ────────────────────────────────────────────────────────
+// Time-boxed, read-only grants for internal agent review. These do not alter
+// subscription, admin, billing, wallet, or betting permissions.
+export const aiReviewGrants = mysqlTable(
+  "ai_review_grants",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    grantId: varchar("grantId", { length: 64 }).notNull().unique(),
+    subjectUserId: int("subjectUserId").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    issuedBy: int("issuedBy")
+      .notNull()
+      .references(() => users.id),
+    reason: text("reason").notNull(),
+    dataClass: mysqlEnum("dataClass", ["synthetic", "sanitized"])
+      .notNull()
+      .default("synthetic"),
+    scopesJson: text("scopesJson").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    expiresAt: timestamp("expiresAt").notNull(),
+    revokedAt: timestamp("revokedAt"),
+    revokedBy: int("revokedBy").references(() => users.id),
+    lastUsedAt: timestamp("lastUsedAt"),
+    useCount: int("useCount").notNull().default(0),
+  },
+  table => [
+    index("idx_ai_review_subject").on(table.subjectUserId),
+    index("idx_ai_review_expiry").on(table.expiresAt),
+  ]
+);
+export type AiReviewGrant = typeof aiReviewGrants.$inferSelect;
+export type InsertAiReviewGrant = typeof aiReviewGrants.$inferInsert;
+
+export const aiReviewAudit = mysqlTable(
+  "ai_review_audit",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    grantId: int("grantId")
+      .notNull()
+      .references(() => aiReviewGrants.id, { onDelete: "cascade" }),
+    actorUserId: int("actorUserId").references(() => users.id),
+    procedure: varchar("procedure", { length: 128 }).notNull(),
+    dataClass: mysqlEnum("dataClass", ["synthetic", "sanitized"])
+      .notNull()
+      .default("synthetic"),
+    outcome: mysqlEnum("outcome", [
+      "allowed",
+      "denied",
+      "expired",
+      "revoked",
+    ]).notNull(),
+    redacted: boolean("redacted").notNull().default(true),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => [index("idx_ai_review_audit_grant").on(table.grantId)]
+);
+export type AiReviewAudit = typeof aiReviewAudit.$inferSelect;
+export type InsertAiReviewAudit = typeof aiReviewAudit.$inferInsert;
+
 // ─── Announcements ────────────────────────────────────────────────────────────
 export const announcements = mysqlTable(
   "announcements",
@@ -1080,3 +1145,142 @@ export const oddsApiQuotaLog = mysqlTable(
   table => [index("idx_quota_recorded_at").on(table.recordedAt)]
 );
 export type OddsApiQuotaLog = typeof oddsApiQuotaLog.$inferSelect;
+
+// User-owned live odds filter presets. Browser storage remains the anonymous fallback.
+export const liveOddsPresets = mysqlTable(
+  "live_odds_presets",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull(),
+    name: varchar("name", { length: 80 }).notNull(),
+    config: json("config").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    index("idx_live_odds_presets_user_updated").on(
+      table.userId,
+      table.updatedAt
+    ),
+  ]
+);
+export type LiveOddsPreset = typeof liveOddsPresets.$inferSelect;
+
+// User planning records only. Never sportsbook orders or platform pick-ledger edits.
+export const pickOrganizerPlans = mysqlTable(
+  "pick_organizer_plans",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull(),
+    title: varchar("title", { length: 120 }).notNull(),
+    kind: mysqlEnum("kind", ["pick", "parlay", "trade"]).notNull(),
+    status: mysqlEnum("status", ["draft", "ready", "archived"])
+      .default("draft")
+      .notNull(),
+    sport: varchar("sport", { length: 32 }).notNull(),
+    eventAt: timestamp("eventAt"),
+    stake: decimal("stake", { precision: 12, scale: 2 }).notNull(),
+    notes: text("notes").notNull(),
+    legs: json("legs")
+      .$type<import("../shared/pickOrganizer").OrganizerPlanInput["legs"]>()
+      .notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => [
+    index("idx_organizer_user_updated").on(table.userId, table.updatedAt),
+  ]
+);
+
+
+// ─── Immutable player-prop research ledger ────────────────────────────────────
+// These tables preserve point-in-time evidence. They are append-only by contract;
+// corrections are new settlement rows, never edits to historical records.
+export const propMarketSnapshots = mysqlTable(
+  "prop_market_snapshots",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    provider: varchar("provider", { length: 64 }).notNull(),
+    providerRecordId: varchar("provider_record_id", { length: 128 }),
+    eventId: varchar("event_id", { length: 128 }).notNull(),
+    sportKey: varchar("sport_key", { length: 32 }).notNull(),
+    playerId: varchar("player_id", { length: 128 }).notNull(),
+    playerName: varchar("player_name", { length: 128 }).notNull(),
+    marketKey: varchar("market_key", { length: 64 }).notNull(),
+    periodKey: varchar("period_key", { length: 32 }).default("full_game").notNull(),
+    lineValue: decimal("line_value", { precision: 10, scale: 3 }).notNull(),
+    side: varchar("side", { length: 8 }).notNull(),
+    americanOdds: int("american_odds").notNull(),
+    bookmaker: varchar("bookmaker", { length: 64 }).notNull(),
+    jurisdiction: varchar("jurisdiction", { length: 32 }),
+    sourceUpdatedAt: datetime("source_updated_at", { mode: "date", fsp: 3 }),
+    fetchedAt: datetime("fetched_at", { mode: "date", fsp: 3 }).notNull(),
+    eventStartAt: datetime("event_start_at", { mode: "date", fsp: 3 }).notNull(),
+    rawPayloadSha256: varchar("raw_payload_sha256", { length: 64 }),
+    verificationStatus: varchar("verification_status", { length: 24 }).default("unverified").notNull(),
+  },
+  table => [
+    index("idx_prop_snapshot_event_market_time").on(table.eventId, table.marketKey, table.fetchedAt),
+    index("idx_prop_snapshot_player_time").on(table.playerId, table.fetchedAt),
+    index("idx_prop_snapshot_provider_record").on(table.provider, table.providerRecordId),
+  ]
+);
+export type PropMarketSnapshot = typeof propMarketSnapshots.$inferSelect;
+export type InsertPropMarketSnapshot = typeof propMarketSnapshots.$inferInsert;
+
+export const propPredictionRecords = mysqlTable(
+  "prop_prediction_records",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    predictionKey: varchar("prediction_key", { length: 160 }).notNull(),
+    eventId: varchar("event_id", { length: 128 }).notNull(),
+    sportKey: varchar("sport_key", { length: 32 }).notNull(),
+    playerId: varchar("player_id", { length: 128 }).notNull(),
+    marketKey: varchar("market_key", { length: 64 }).notNull(),
+    periodKey: varchar("period_key", { length: 32 }).default("full_game").notNull(),
+    lineValue: decimal("line_value", { precision: 10, scale: 3 }).notNull(),
+    selection: varchar("selection", { length: 8 }).notNull(),
+    modelVersion: varchar("model_version", { length: 64 }).notNull(),
+    featureCutoffAt: datetime("feature_cutoff_at", { mode: "date", fsp: 3 }).notNull(),
+    predictedAt: datetime("predicted_at", { mode: "date", fsp: 3 }).notNull(),
+    eventStartAt: datetime("event_start_at", { mode: "date", fsp: 3 }).notNull(),
+    pOver: decimal("p_over", { precision: 9, scale: 8 }).notNull(),
+    pUnder: decimal("p_under", { precision: 9, scale: 8 }).notNull(),
+    pPush: decimal("p_push", { precision: 9, scale: 8 }).default("0").notNull(),
+    offeredAmericanOdds: int("offered_american_odds"),
+    bookmaker: varchar("bookmaker", { length: 64 }),
+    sourceSnapshotId: bigint("source_snapshot_id", { mode: "number", unsigned: true }),
+    featurePayload: json("feature_payload").$type<Record<string, unknown>>().notNull(),
+    featurePayloadSha256: varchar("feature_payload_sha256", { length: 64 }).notNull(),
+    createdAt: datetime("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("uq_prop_prediction_key").on(table.predictionKey),
+    index("idx_prop_prediction_time_event").on(table.predictedAt, table.eventId),
+    index("idx_prop_prediction_player_market").on(table.playerId, table.marketKey, table.predictedAt),
+  ]
+);
+export type PropPredictionRecord = typeof propPredictionRecords.$inferSelect;
+export type InsertPropPredictionRecord = typeof propPredictionRecords.$inferInsert;
+
+export const propSettlements = mysqlTable(
+  "prop_settlements",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    predictionKey: varchar("prediction_key", { length: 160 }).notNull(),
+    eventId: varchar("event_id", { length: 128 }).notNull(),
+    settledAt: datetime("settled_at", { mode: "date", fsp: 3 }).notNull(),
+    actualValue: decimal("actual_value", { precision: 10, scale: 3 }),
+    outcome: varchar("outcome", { length: 12 }).notNull(),
+    settlementSource: varchar("settlement_source", { length: 64 }).notNull(),
+    settlementSourceRecordId: varchar("settlement_source_record_id", { length: 128 }),
+    rulesVersion: varchar("rules_version", { length: 64 }).notNull(),
+    correctionOfId: bigint("correction_of_id", { mode: "number", unsigned: true }),
+  },
+  table => [
+    uniqueIndex("uq_prop_settlement_source").on(table.predictionKey, table.settlementSource, table.settlementSourceRecordId),
+    index("idx_prop_settlement_event_time").on(table.eventId, table.settledAt),
+  ]
+);
+export type PropSettlement = typeof propSettlements.$inferSelect;
+export type InsertPropSettlement = typeof propSettlements.$inferInsert;

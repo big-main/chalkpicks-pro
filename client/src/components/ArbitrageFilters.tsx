@@ -169,10 +169,10 @@ export function ArbitrageFilters({
             </div>
           </div>
 
-          {/* Minimum Guaranteed Profit */}
+          {/* Minimum modeled return threshold */}
           <div className="space-y-2">
             <label className="text-sm font-medium text-foreground">
-              Minimum Guaranteed Profit: ${filters.minGuaranteedProfit}
+              Minimum modeled net profit: ${filters.minGuaranteedProfit}
             </label>
             <Select
               value={filters.minGuaranteedProfit.toString()}

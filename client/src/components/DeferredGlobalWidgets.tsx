@@ -1,8 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 
-const WebMCPTools = lazy(() =>
-  import("@/components/WebMCPTools").then(m => ({ default: m.WebMCPTools }))
-);
 const SocialProofTicker = lazy(() =>
   import("@/components/SocialProofTicker").then(m => ({
     default: m.SocialProofTicker,
@@ -42,7 +39,6 @@ export default function DeferredGlobalWidgets() {
 
   return (
     <Suspense fallback={null}>
-      <WebMCPTools />
       <SocialProofTicker />
       <MobileBottomNav />
       <AiChatWidget />

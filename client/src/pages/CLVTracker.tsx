@@ -7,20 +7,26 @@ import { trpc } from "../lib/trpc";
 import { FeatureGate } from "@/components/FeatureGate";
 
 function CLVTrackerContent() {
-  const { data: stats, isLoading: statsLoading } = trpc.clv.getClvStats.useQuery();
-  const { data: byBetType, isLoading: byTypeLoading } = trpc.clv.getClvByBetType.useQuery();
-  const { data: bestBets } = trpc.clv.getBestClvBets.useQuery();
-  const { data: worstBets } = trpc.clv.getWorstClvBets.useQuery();
-  const { data: insights } = trpc.clv.getClvInsights.useQuery();
+  const { data: stats, isLoading: statsLoading } = trpc.clv.getClvStats.useQuery(undefined, { staleTime: 30_000, refetchInterval: 120_000 });
+  const { data: byBetType, isLoading: byTypeLoading } = trpc.clv.getClvByBetType.useQuery(undefined, { staleTime: 30_000, refetchInterval: 120_000 });
+  const { data: bestBets } = trpc.clv.getBestClvBets.useQuery(undefined, { staleTime: 30_000, refetchInterval: 120_000 });
+  const { data: worstBets } = trpc.clv.getWorstClvBets.useQuery(undefined, { staleTime: 30_000, refetchInterval: 120_000 });
+  const { data: insights } = trpc.clv.getClvInsights.useQuery(undefined, { staleTime: 30_000, refetchInterval: 120_000 });
 
   if (statsLoading) {
-    return <div className="text-center py-12">Loading CLV data...</div>;
+    return <div className="container py-12 text-center text-muted-foreground">Loading CLV data…</div>;
   }
 
   if (!stats) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">No bet data available. Start tracking your bets to see CLV analysis.</p>
+      <div className="container py-12">
+        <Card className="border-border bg-card">
+          <CardContent className="py-12 text-center">
+            <Target className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+            <p className="font-semibold text-foreground">No bet data available yet</p>
+            <p className="mt-2 text-sm text-muted-foreground">Start tracking entries and closing prices to build a meaningful CLV sample.</p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -46,6 +52,11 @@ function CLVTrackerContent() {
         <div className="mb-8">
           <h1 className="font-display text-4xl tracking-tight text-foreground mb-2">CLV Tracker</h1>
           <p className="text-muted-foreground">Measure whether your entry prices beat the closing market—and inspect the sample behind the result.</p>
+    <div className="container py-10 pb-16">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-foreground mb-2">CLV Tracker</h1>
+          <p className="text-brand-blue">Analyze your closing line value performance</p>
         </div>
 
         {/* Key Metrics */}
@@ -97,7 +108,7 @@ function CLVTrackerContent() {
 
         {/* Charts */}
         <Tabs defaultValue="distribution" className="mb-8">
-          <TabsList className="bg-slate-800 border border-slate-700">
+          <TabsList className="bg-secondary border border-border">
             <TabsTrigger value="distribution">Distribution</TabsTrigger>
             <TabsTrigger value="winrate">Win Rate</TabsTrigger>
             <TabsTrigger value="bytype">By Bet Type</TabsTrigger>
@@ -107,7 +118,7 @@ function CLVTrackerContent() {
             <Card className="bg-card border-border p-6">
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={clvChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="name" stroke="#9ca3af" />
                   <YAxis stroke="#9ca3af" />
                   <Tooltip contentStyle={{ backgroundColor: "#1f2937", border: "1px solid #374151" }} />
@@ -121,7 +132,7 @@ function CLVTrackerContent() {
             <Card className="bg-card border-border p-6">
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={winRateData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="name" stroke="#9ca3af" />
                   <YAxis stroke="#9ca3af" />
                   <Tooltip contentStyle={{ backgroundColor: "#1f2937", border: "1px solid #374151" }} />
@@ -137,6 +148,7 @@ function CLVTrackerContent() {
               <div className="space-y-4">
                 {byBetType && byBetType.map((type) => (
                   <div key={type.betType} className="p-4 bg-secondary rounded border border-slate-700">
+                  <div key={type.betType} className="p-4 bg-secondary rounded border border-border">
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="font-semibold text-foreground capitalize">{type.betType}</h3>
                       <span className="text-sm text-muted-foreground">{type.count} bets</span>
@@ -231,7 +243,6 @@ function CLVTrackerContent() {
             </CardContent>
           </Card>
         )}
-      </div>
     </div>
   );
 }
@@ -239,7 +250,12 @@ function CLVTrackerContent() {
 export default function CLVTracker() {
   return (
     <FeatureGate feature="clvTracker">
-      <CLVTrackerContent />
+      <div className="min-h-screen bg-background text-foreground">
+        <Navbar />
+        <main className="page-top">
+          <CLVTrackerContent />
+        </main>
+      </div>
     </FeatureGate>
   );
 }

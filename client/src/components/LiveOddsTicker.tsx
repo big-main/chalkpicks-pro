@@ -2,13 +2,24 @@
  * LiveOddsTicker — Real-time scrolling odds ticker powered by SharpAPI SSE stream.
  * Features: interactive click → game detail, sport filter tabs, premium gate with blur.
  */
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useOddsStream, StreamOddsRow } from "@/hooks/useOddsStream";
 import { formatSportLabel } from "@/lib/badges";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { Lock } from "lucide-react";
-import { useLocation } from "wouter";
+import {
+  Bell,
+  Lock,
+  Save,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
+import {
+  filterAndSortLiveOdds,
+  type LiveOddsSort,
+} from "@shared/liveOddsFilters";
 
 interface LiveOddsTickerProps {
   className?: string;
@@ -24,6 +35,40 @@ const SPORT_TABS = [
   { key: "ncaaf", label: "NCAAF" },
   { key: "soccer", label: "Soccer" },
 ];
+const ODDS_PRESETS_STORAGE_KEY = "chalkpicks:live-odds-presets:v1";
+type OddsPreset = {
+  id?: number;
+  name: string;
+  selectedSport: string;
+  search: string;
+  selectedBook: string;
+  selectedMarket: string;
+  movementOnly: boolean;
+  sort: LiveOddsSort;
+};
+
+function readOddsPresets(): OddsPreset[] {
+  try {
+    const value = JSON.parse(
+      safeStorageGet(ODDS_PRESETS_STORAGE_KEY) ?? "[]"
+    );
+    return Array.isArray(value)
+      ? value.filter(
+          (preset): preset is OddsPreset =>
+            preset &&
+            typeof preset.name === "string" &&
+            typeof preset.selectedSport === "string" &&
+            typeof preset.search === "string" &&
+            typeof preset.selectedBook === "string" &&
+            typeof preset.selectedMarket === "string" &&
+            typeof preset.movementOnly === "boolean" &&
+            typeof preset.sort === "string"
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 function OddsChip({
   row,
@@ -198,6 +243,19 @@ export function LiveOddsTicker({
 }: LiveOddsTickerProps) {
   const [selectedSport, setSelectedSport] = useState("");
   const [selectedRow, setSelectedRow] = useState<StreamOddsRow | null>(null);
+  const [search, setSearch] = useState("");
+  const [selectedBook, setSelectedBook] = useState("all");
+  const [selectedMarket, setSelectedMarket] = useState("all");
+  const [movementOnly, setMovementOnly] = useState(false);
+  const [sort, setSort] = useState<LiveOddsSort>("latest");
+  const [presets, setPresets] = useState<OddsPreset[]>(() =>
+    typeof window === "undefined" ? [] : readOddsPresets()
+  );
+  const [presetName, setPresetName] = useState("");
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
+  const [alertThreshold, setAlertThreshold] = useState(10);
+  const alertedRowsRef = useRef<Set<string>>(new Set());
+  const presetMigrationAttemptedRef = useRef(false);
   const { user } = useAuth();
   const { data: subscription } = trpc.subscription.mySubscription.useQuery(
     undefined,
@@ -211,31 +269,171 @@ export function LiveOddsTicker({
     (subscription?.tier === "daily" ||
       subscription?.tier === "monthly" ||
       subscription?.tier === "yearly");
+  const { data: remotePresets } = trpc.liveOddsPresets.list.useQuery(
+    undefined,
+    { enabled: Boolean(user && isPremium) }
+  );
+  const trpcUtils = trpc.useUtils();
+  const saveRemotePreset = trpc.liveOddsPresets.save.useMutation({
+    onSuccess: () => trpcUtils.liveOddsPresets.list.invalidate(),
+  });
+  const removeRemotePreset = trpc.liveOddsPresets.remove.useMutation({
+    onSuccess: () => trpcUtils.liveOddsPresets.list.invalidate(),
+  });
+
+  useEffect(() => {
+    if (
+      presetMigrationAttemptedRef.current ||
+      !isPremium ||
+      remotePresets === undefined ||
+      remotePresets.length > 0 ||
+      presets.length === 0
+    )
+      return;
+    presetMigrationAttemptedRef.current = true;
+    presets.slice(0, 50).forEach(preset => {
+      saveRemotePreset.mutate({
+        name: preset.name,
+        config: {
+          selectedSport: preset.selectedSport,
+          search: preset.search,
+          selectedBook: preset.selectedBook,
+          selectedMarket: preset.selectedMarket,
+          movementOnly: preset.movementOnly,
+          sort: preset.sort,
+        },
+      });
+    });
+  }, [isPremium, presets, remotePresets, saveRemotePreset]);
 
   const { rows, connected, error } = useOddsStream({
     enabled: true,
     league: selectedSport || undefined,
     maxRows: maxItems,
   });
+  useEffect(() => {
+    if (!alertsEnabled || typeof window === "undefined" || !rows.length) return;
+    if (!("Notification" in window) || Notification.permission !== "granted")
+      return;
+    rows.forEach(row => {
+      const movement =
+        row.prevOdds === undefined
+          ? 0
+          : Math.abs(row.oddsAmerican - row.prevOdds);
+      if (row.direction === "stable" || movement < alertThreshold) return;
+      const key = `${row.eventId}:${row.sportsbook}:${row.marketType}:${row.selection}:${row.timestamp}`;
+      if (alertedRowsRef.current.has(key)) return;
+      alertedRowsRef.current.add(key);
+      new Notification("ChalkPicks line movement", {
+        body: `${row.awayTeam} @ ${row.homeTeam}: ${row.selection} moved ${movement} points at ${row.sportsbook}.`,
+      });
+    });
+    if (alertedRowsRef.current.size > 200) {
+      alertedRowsRef.current = new Set(
+        Array.from(alertedRowsRef.current).slice(-100)
+      );
+    }
+  }, [alertThreshold, alertsEnabled, rows]);
 
-  // Filter by sport if selected
-  const filteredRows = selectedSport
-    ? rows.filter(r =>
-        r.league.toLowerCase().includes(selectedSport.toLowerCase())
-      )
-    : rows;
+  const filteredRows = useMemo(() => {
+    const sportRows = selectedSport
+      ? rows.filter(r =>
+          r.league.toLowerCase().includes(selectedSport.toLowerCase())
+        )
+      : rows;
+    return filterAndSortLiveOdds(sportRows, {
+      search,
+      sportsbook: selectedBook,
+      market: selectedMarket,
+      movementOnly,
+      sort,
+    });
+  }, [
+    movementOnly,
+    rows,
+    search,
+    selectedBook,
+    selectedMarket,
+    selectedSport,
+    sort,
+  ]);
 
-  // Prioritize rows with movement
-  const recentRows = filteredRows
-    .filter(
-      r =>
-        r.direction !== "stable" ||
-        Date.now() - new Date(r.timestamp).getTime() < 60_000
-    )
-    .slice(0, maxItems);
-
-  const displayRows =
-    recentRows.length > 0 ? recentRows : filteredRows.slice(0, 15);
+  const displayRows = filteredRows.slice(0, maxItems);
+  const sportsbooks = useMemo(
+    () =>
+      Array.from(
+        new Set(rows.map(row => row.sportsbook).filter(Boolean))
+      ).sort(),
+    [rows]
+  );
+  const markets = useMemo(
+    () =>
+      Array.from(
+        new Set(rows.map(row => row.marketType).filter(Boolean))
+      ).sort(),
+    [rows]
+  );
+  const currentPreset: Omit<OddsPreset, "name"> = {
+    selectedSport,
+    search,
+    selectedBook,
+    selectedMarket,
+    movementOnly,
+    sort,
+  };
+  const availablePresets: OddsPreset[] =
+    remotePresets && (remotePresets.length > 0 || presets.length === 0)
+      ? remotePresets.map(record => ({
+          id: record.id,
+          name: record.name,
+          ...(record.config as Omit<OddsPreset, "id" | "name">),
+        }))
+      : presets;
+  const savePreset = () => {
+    const name = presetName.trim().slice(0, 40);
+    if (!name) return;
+    const next = [
+      ...presets.filter(
+        preset => preset.name.toLowerCase() !== name.toLowerCase()
+      ),
+      { name, ...currentPreset },
+    ].slice(-10);
+    setPresets(next);
+    setPresetName("");
+    safeStorageSet(ODDS_PRESETS_STORAGE_KEY, JSON.stringify(next));
+    if (remotePresets) {
+      const existing = availablePresets.find(
+        preset => preset.name.toLowerCase() === name.toLowerCase()
+      );
+      saveRemotePreset.mutate({
+        id: existing?.id,
+        name,
+        config: currentPreset,
+      });
+    }
+  };
+  const deletePreset = (name: string) => {
+    const next = availablePresets.filter(preset => preset.name !== name);
+    setPresets(next);
+    safeStorageSet(ODDS_PRESETS_STORAGE_KEY, JSON.stringify(next));
+    const remote = availablePresets.find(preset => preset.name === name);
+    if (remote?.id) removeRemotePreset.mutate({ id: remote.id });
+  };
+  const applyPreset = (name: string) => {
+    const preset = availablePresets.find(item => item.name === name);
+    if (!preset) return;
+    setSelectedSport(preset.selectedSport);
+    setSearch(preset.search);
+    setSelectedBook(preset.selectedBook);
+    setSelectedMarket(preset.selectedMarket);
+    setMovementOnly(preset.movementOnly);
+    setSort(preset.sort);
+  };
+  const enableAlerts = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") setAlertsEnabled(true);
+  };
 
   // Premium gate: show blurred preview for free users
   if (!isPremium) {
@@ -346,6 +544,140 @@ export function LiveOddsTicker({
             {tab.label}
           </button>
         ))}
+      </div>
+
+      {/* Advanced live filters */}
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <label className="relative min-w-[170px] flex-1 sm:flex-none">
+          <Search className="pointer-events-none absolute left-2 top-1.5 h-3.5 w-3.5 text-muted-foreground" />
+          <input
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder="Search teams or markets"
+            aria-label="Search live odds"
+            className="h-7 w-full rounded-md border border-border/60 bg-background/50 pl-7 pr-2 text-[10px] text-foreground outline-none focus:border-primary/60"
+          />
+        </label>
+        <select
+          value={selectedBook}
+          onChange={event => setSelectedBook(event.target.value)}
+          aria-label="Filter live odds by sportsbook"
+          className="h-7 rounded-md border border-border/60 bg-background/50 px-2 text-[10px] text-foreground"
+        >
+          <option value="all">All books</option>
+          {sportsbooks.map(book => (
+            <option key={book} value={book}>
+              {book}
+            </option>
+          ))}
+        </select>
+        <select
+          value={selectedMarket}
+          onChange={event => setSelectedMarket(event.target.value)}
+          aria-label="Filter live odds by market"
+          className="h-7 rounded-md border border-border/60 bg-background/50 px-2 text-[10px] text-foreground"
+        >
+          <option value="all">All markets</option>
+          {markets.map(market => (
+            <option key={market} value={market}>
+              {market.replace(/_/g, " ")}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sort}
+          onChange={event => setSort(event.target.value as LiveOddsSort)}
+          aria-label="Sort live odds"
+          className="h-7 rounded-md border border-border/60 bg-background/50 px-2 text-[10px] text-foreground"
+        >
+          <option value="latest">Latest update</option>
+          <option value="odds_desc">Highest odds</option>
+          <option value="odds_asc">Lowest odds</option>
+          <option value="line_desc">Highest line</option>
+          <option value="line_asc">Lowest line</option>
+          <option value="team">Team A–Z</option>
+        </select>
+        <button
+          type="button"
+          onClick={() => setMovementOnly(value => !value)}
+          aria-pressed={movementOnly}
+          className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[10px] transition-colors ${movementOnly ? "border-primary/60 bg-primary/15 text-primary" : "border-border/60 text-muted-foreground hover:text-foreground"}`}
+        >
+          <SlidersHorizontal className="h-3 w-3" /> Movement only
+        </button>
+      </div>
+
+      {/* Saved presets and movement alerts */}
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <select
+          defaultValue=""
+          onChange={event => applyPreset(event.target.value)}
+          aria-label="Apply saved odds preset"
+          className="h-7 max-w-[150px] rounded-md border border-border/60 bg-background/50 px-2 text-[10px] text-foreground"
+        >
+          <option value="">Saved presets</option>
+          {availablePresets.map(preset => (
+            <option key={preset.name} value={preset.name}>
+              {preset.name}
+            </option>
+          ))}
+        </select>
+        <input
+          value={presetName}
+          onChange={event => setPresetName(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === "Enter") savePreset();
+          }}
+          maxLength={40}
+          placeholder="Preset name"
+          aria-label="New odds preset name"
+          className="h-7 w-28 rounded-md border border-border/60 bg-background/50 px-2 text-[10px] text-foreground outline-none focus:border-primary/60"
+        />
+        <button
+          type="button"
+          onClick={savePreset}
+          disabled={!presetName.trim()}
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-border/60 px-2 text-[10px] text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Save className="h-3 w-3" /> Save
+        </button>
+        {availablePresets.length > 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              deletePreset(availablePresets[availablePresets.length - 1].name)
+            }
+            title={`Delete ${availablePresets[availablePresets.length - 1].name}`}
+            aria-label={`Delete ${availablePresets[availablePresets.length - 1].name}`}
+            className="inline-flex h-7 items-center rounded-md border border-border/60 px-2 text-[10px] text-muted-foreground hover:text-red-400"
+          >
+            <Trash2 className="h-3 w-3" />
+          </button>
+        )}
+        <span className="mx-1 h-4 w-px bg-border/60" />
+        <label className="flex items-center gap-1 text-[10px] text-muted-foreground">
+          Alert move ≥
+          <input
+            type="number"
+            min={1}
+            max={1000}
+            value={alertThreshold}
+            onChange={event =>
+              setAlertThreshold(Math.max(1, Number(event.target.value) || 1))
+            }
+            aria-label="Minimum odds movement alert threshold"
+            className="h-7 w-14 rounded-md border border-border/60 bg-background/50 px-1 text-center text-[10px] text-foreground"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={alertsEnabled ? () => setAlertsEnabled(false) : enableAlerts}
+          aria-pressed={alertsEnabled}
+          className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[10px] transition-colors ${alertsEnabled ? "border-primary/60 bg-primary/15 text-primary" : "border-border/60 text-muted-foreground hover:text-foreground"}`}
+        >
+          <Bell className="h-3 w-3" />{" "}
+          {alertsEnabled ? "Alerts on" : "Notify me"}
+        </button>
       </div>
 
       {/* Scrolling ticker */}

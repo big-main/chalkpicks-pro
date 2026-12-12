@@ -1,6 +1,6 @@
 <p align="center">
-  <a href="https://chalkpicks.pro">
-    <img src="https://chalkpicks.pro/favicon.ico" width="64" alt="ChalkPicks Logo" />
+  <a href="https://chalkpicks.live">
+    <img src="https://chalkpicks.live/favicon.ico" width="64" alt="ChalkPicks Logo" />
   </a>
 </p>
 
@@ -11,10 +11,10 @@
 </p>
 
 <p align="center">
-  <a href="https://chalkpicks.pro">Live Site</a> &bull;
-  <a href="https://chalkpicks.pro/methodology">Methodology</a> &bull;
-  <a href="https://chalkpicks.pro/pricing">Pricing</a> &bull;
-  <a href="https://chalkpicks.pro/blog">Blog</a>
+  <a href="https://chalkpicks.live">Live Site</a> &bull;
+  <a href="https://chalkpicks.live/methodology">Methodology</a> &bull;
+  <a href="https://chalkpicks.live/pricing">Pricing</a> &bull;
+  <a href="https://chalkpicks.live/blog">Blog</a>
 </p>
 
 <p align="center">
@@ -22,17 +22,21 @@
   <img src="https://img.shields.io/badge/React-19-61dafb?logo=react" alt="React 19" />
   <img src="https://img.shields.io/badge/tRPC-11-2596be?logo=trpc" alt="tRPC" />
   <img src="https://img.shields.io/badge/Stripe-Subscriptions-635bff?logo=stripe" alt="Stripe" />
-  <img src="https://img.shields.io/badge/AI-Grok--4%20%7C%20Claude%20%7C%20Gemini-ff6600" alt="AI Models" />
-  <img src="https://img.shields.io/badge/Tests-180%20passing-brightgreen" alt="Tests" />
+  <img src="https://img.shields.io/badge/AI-Provider%20Routing-ff6600" alt="AI Models" />
+  <img src="https://img.shields.io/badge/Tests-Vitest%20suite-brightgreen" alt="Tests" />
 </p>
 
 ---
 
+## Source of truth
+
+See `docs/CHALKPICKS_MASTER_BLUEPRINT.md` for the reconciled engineering, SEO, compliance, and growth roadmap. Features marked Phase 2 are not to be marketed as generally available until verified in production.
+
 ## Overview
 
-ChalkPicks is a production SaaS platform that gives sports bettors a mathematical edge through multi-model AI analysis, real-time odds from 10+ sportsbooks, and professional-grade tools. The platform processes live market data 24/7 and generates picks with calculated edge scores, confidence ratings, and closing-line value tracking.
+ChalkPicks is a sports analytics and research platform with AI-assisted analysis, supported odds feeds, expected-value tools, CLV tracking, and a pre-game Pick Ledger. Data coverage and freshness vary by sport, market, and provider.
 
-**Live at:** [chalkpicks.pro](https://chalkpicks.pro)
+**Live at:** [chalkpicks.live](https://chalkpicks.live)
 
 ---
 
@@ -46,30 +50,28 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 │  └── PWA: Offline caching, push notifications                   │
 ├─────────────────────────────────────────────────────────────────┤
 │  API Layer (tRPC 11 + Express 4)                                │
-│  ├── 15+ feature routers (picks, strategy, kalshi, clv, etc.)   │
+│  ├── Feature routers (picks, strategy, kalshi, clv, etc.)      │
 │  ├── Stripe webhooks + subscription gating                      │
 │  └── n8n webhook integration for automation                     │
 ├─────────────────────────────────────────────────────────────────┤
 │  AI Engine                                                      │
-│  ├── Grok-4 (xAI) — Strategy analysis + deep reasoning         │
-│  ├── Claude (Anthropic) — Pick analysis + qualitative insights  │
-│  ├── Gemini (Google) — Blog content + structured output         │
-│  ├── Ollama (local) — Free-tier volume processing               │
-│  └── OpenRouter — Fallback routing                              │
+│  ├── invokeLLM provider abstraction — server-side routing       │
+│  ├── Ollama cloud-computer worker — drafts-only workflow         │
+│  └── Configured hosted-model fallback; no vendor hard-coding     │
 ├─────────────────────────────────────────────────────────────────┤
 │  Data Sources                                                   │
-│  ├── The Odds API — 10+ sportsbook lines (live)                 │
+│  ├── The Odds API — sportsbook lines (live)                 │
 │  ├── ESPN — Scores, stats, injury reports                       │
 │  ├── Kalshi — Prediction market contracts                       │
 │  ├── Open-Meteo — Weather impact for outdoor games              │
-│  └── OddsHarvester — OddsPortal historical scraping             │
+│  └── Permitted historical sources when configured              │
 ├─────────────────────────────────────────────────────────────────┤
 │  Infrastructure                                                 │
 │  ├── TiDB Cloud (MySQL-compatible, serverless)                  │
-│  ├── Manus Autoscale (production hosting)                       │
+│  ├── Manus always-on application server                         │
 │  ├── Cloud Computer (GCE) — Ollama, Quant Sidecar, PM2          │
 │  ├── S3 — File storage                                          │
-│  └── GitLab CI/CD + k3s + Lighthouse CI                         │
+│  └── GitHub Actions + Vercel preview builds                      │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -79,36 +81,36 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 
 ### AI Picks Engine
 
-- Multi-model ensemble (Grok-4, Claude, Gemini, Ollama) with confidence scoring
+- AI-assisted analysis through the existing server-side LLM provider abstraction
 - Edge calculation against market consensus
 - Weather impact modeling for outdoor sports (NFL, MLB)
 - Automated daily generation across NFL, NBA, MLB, NHL
-- Closing Line Value (CLV) tracking and post-game grading
+- CLV tracking when matching entry and closing prices are available
 
 ### Professional Tools
 
-| Tool                    | Description                                         |
-| ----------------------- | --------------------------------------------------- |
-| **+EV Finder**          | Identifies positive expected value across 10+ books |
-| **Steam Move Detector** | Real-time sharp money flow alerts                   |
-| **Arbitrage Finder**    | Guaranteed profit from line discrepancies           |
-| **Strategy Builder**    | Grok-4 powered custom strategy analysis             |
-| **Kalshi Markets**      | Prediction market tracking + implied odds           |
-| **CLV Tracker**         | Closing line value on every bet                     |
-| **Parlay Builder**      | Correlation-aware AI optimizer                      |
-| **Kelly Calculator**    | Optimal bet sizing                                  |
-| **Bankroll Tracker**    | P&L, ROI, CSV export                                |
-| **Free Bet Converter**  | Maximize free bet value                             |
-| **Middles Finder**      | Identify middling opportunities                     |
+| Tool                    | Description                                               |
+| ----------------------- | --------------------------------------------------------- |
+| **+EV Finder**          | Identifies positive expected value across available books |
+| **Steam Move Detector** | Real-time sharp money flow alerts                         |
+| **Arbitrage Finder**    | Potential profit opportunities from line discrepancies    |
+| **Strategy Builder**    | Phase 2 planned: natural-language rules and validated backtesting |
+| **Kalshi Markets**      | Prediction market tracking + implied odds                 |
+| **CLV Tracker**         | Compare entry and closing prices when matching data is available |
+| **Parlay Builder**      | Correlation-aware AI optimizer                            |
+| **Kelly Calculator**    | Optimal bet sizing                                        |
+| **Bankroll Tracker**    | P&L, ROI, CSV export                                      |
+| **Free Bet Converter**  | Phase 2 planned calculator expansion                             |
+| **Middles Finder**      | Phase 2 planned calculator expansion                             |
 
 ### Platform
 
-- Stripe subscriptions (Daily $9.99 / Monthly $29.99 / Yearly $199.99)
+- Stripe subscriptions (Basic $9.99/month / Pro $19.99/month / Elite $59.99/year)
 - Tier-gated access with paywall enforcement
-- Real-time WebSocket live scores and odds streaming
+- Live scores and odds updates from supported data providers
 - PWA with offline support and push notifications
 - Blog with AI-generated SEO content pipeline
-- Programmatic SEO pages (sport-specific picks, daily archive)
+- Hand-curated SEO hubs and a database-backed published-article sitemap
 - Bot pre-rendering for search engine crawlers (Googlebot, GPTBot, etc.)
 
 ---
@@ -117,27 +119,27 @@ ChalkPicks is a production SaaS platform that gives sports bettors a mathematica
 
 | Layer    | Technology                                                |
 | -------- | --------------------------------------------------------- |
-| Frontend | React 19, TypeScript 5, Vite 6, Tailwind CSS 4, shadcn/ui |
+| Frontend | React 19, TypeScript 5, Vite 7, Tailwind CSS 4, shadcn/ui |
 | Backend  | Node.js 22, tRPC 11, Express 4, Drizzle ORM               |
 | Database | TiDB Cloud (MySQL-compatible serverless)                  |
 | Payments | Stripe (subscriptions, webhooks, promo codes)             |
-| AI       | Grok-4 (xAI), Claude (Anthropic), Gemini (Google), Ollama |
+| AI       | Existing `invokeLLM` provider abstraction + Ollama worker      |
 | Auth     | Manus OAuth + bcrypt session cookies                      |
 | Storage  | S3-compatible object storage                              |
-| CI/CD    | GitLab CI + Lighthouse CI + ESLint 9 + Husky              |
-| Infra    | Manus Autoscale + GCE Cloud Computer (PM2, nginx)         |
-| Data     | The Odds API, ESPN, Kalshi, Open-Meteo, OddsHarvester     |
+| CI/CD    | GitHub Actions + ESLint 10 + Husky                        |
+| Infra    | Manus always-on server + GCE Cloud Computer (PM2, nginx)  |
+| Data     | The Odds API, ESPN, Kalshi, Open-Meteo, and permitted sources |
 
 ---
 
 ## Subscription Plans
 
-| Plan        | Price   | Billing   | Access                          |
-| ----------- | ------- | --------- | ------------------------------- |
-| Free        | $0      | —         | Limited picks, blurred analysis |
-| Daily Pass  | $9.99   | Per day   | Full access for 24h             |
-| Monthly Pro | $29.99  | Per month | All tools + priority picks      |
-| Yearly Pro  | $199.99 | Per year  | Everything + 2 months free      |
+| Plan  | Price  | Billing   | Access                          |
+| ----- | ------ | --------- | ------------------------------- |
+| Free  | $0     | —         | Limited picks, blurred analysis |
+| Basic | $9.99  | Per month | Essential picks and analytics   |
+| Pro   | $19.99 | Per month | Premium picks and analytics     |
+| Elite | $59.99 | Per year  | Pro features plus elite access  |
 
 ---
 
@@ -156,7 +158,7 @@ pnpm check
 # Lint (ESLint 9 flat config, 0 errors)
 pnpm lint
 
-# Run tests (180 specs passing)
+# Run tests
 pnpm test
 
 # Build for production
@@ -176,16 +178,16 @@ client/src/
   App.tsx          ← Routes & lazy loading
 
 server/
-  routers/         ← 15+ tRPC feature routers
+  routers/         ← tRPC feature routers
   services/        ← AI, odds, weather, closing-line services
   middleware/      ← Security headers, rate limiting, prerender
   scheduler.ts     ← Daily picks, results resolution, blog gen
 
 drizzle/
-  schema.ts        ← 20+ tables (picks, users, subscriptions, etc.)
+  schema.ts        ← Application tables (picks, users, subscriptions, ledger, etc.)
 
 shared/
-  seo-routes.ts    ← 80+ route SEO metadata entries
+  seo-routes.ts    ← Shared route SEO metadata
 
 scripts/           ← Sitemap gen, snapshots, IndexNow, seed
 ```
@@ -194,13 +196,13 @@ scripts/           ← Sitemap gen, snapshots, IndexNow, seed
 
 ## Deployment
 
-**Production:** Manus Autoscale (serverless, auto-publish on checkpoint)
+**Production:** Manus always-on Node application server. The Express server serves the Vite frontend and dynamic APIs together. Publication is explicit; checkpoints and GitHub pushes do not auto-publish.
 
 **Domains:**
 
-- [chalkpicks.pro](https://chalkpicks.pro)
-- [www.chalkpicks.pro](https://www.chalkpicks.pro)
-- [bet.chalkpicks.pro](https://bet.chalkpicks.pro)
+- [chalkpicks.live](https://chalkpicks.live)
+- [www.chalkpicks.live](https://www.chalkpicks.live)
+- [bet.chalkpicks.live](https://bet.chalkpicks.live)
 
 **Cloud Computer Mirror:** GCE VM with nginx, PM2, Ollama, Quant Sidecar
 

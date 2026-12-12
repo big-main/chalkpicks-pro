@@ -163,10 +163,10 @@ export default function Terms() {
             <p>
               For questions about these Terms, please contact us at{" "}
               <a
-                href="mailto:legal@chalkpicks.pro"
+                href="mailto:legal@chalkpicks.live"
                 className="text-lime-400 hover:underline"
               >
-                legal@chalkpicks.pro
+                legal@chalkpicks.live
               </a>
               .
             </p>

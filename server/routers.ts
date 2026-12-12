@@ -1,3 +1,4 @@
+import { pickOrganizerRouter } from "./routers/pickOrganizer";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import bcrypt from "bcryptjs";
 import { TRPCError } from "@trpc/server";
@@ -28,7 +29,7 @@ import { adminRouter } from "./routers/admin";
 import { betsExportPdfRouter } from "./routers/betsExportPdf";
 import { pushNotificationsRouter } from "./routers/pushNotifications";
 import { ogImageRouter } from "./routers/ogImage";
-import { newsletterRouter } from "./newsletter";
+import { newsletterRouter } from "./routers/newsletter";
 import { oddsComparisonRouter } from "./routers/oddsComparison";
 import { oddsMathRouter } from "./routers/oddsMath";
 import { assistantRouter } from "./routers/assistant";
@@ -45,13 +46,15 @@ import { apiKeysRouter } from "./routers/apiKeys";
 import { consensusRouter } from "./routers/consensus";
 import { trackingRouter } from "./routers/tracking";
 import { profileRouter } from "./routers/profile";
-import { railwayRouter } from "./routers/railway";
 import { n8nWebhookRouter } from "./routers/n8nWebhook";
 import { antigravityRouter } from "./routers/antigravity";
 import { strategyRouter } from "./routers/strategy";
 import { pageSpeedRouter } from "./routers/pageSpeed";
 import { directoryTrackerRouter } from "./routers/directoryTracker";
 import { heartbeatRouter } from "./routers/heartbeat";
+import { newsRadarRouter } from "./routers/newsRadar";
+import { liveOddsPresetsRouter } from "./routers/liveOddsPresets";
+import { aiReviewRouter } from "./routers/aiReview";
 // leaderboardPayouts and draftKings routers disabled — schema not yet migrated
 // import { leaderboardPayoutsRouter } from "./routers/leaderboardPayouts";
 // import { draftKingsRouter } from "./routers/draftkings";
@@ -85,6 +88,8 @@ async function issueSessionCookie(
 
 export const appRouter = router({
   system: systemRouter,
+  pickOrganizer: pickOrganizerRouter,
+  liveOddsPresets: liveOddsPresetsRouter,
   ogImage: ogImageRouter,
   antigravity: antigravityRouter,
   newsletter: newsletterRouter,
@@ -293,13 +298,14 @@ export const appRouter = router({
   consensus: consensusRouter,
   tracking: trackingRouter,
   profile: profileRouter,
-  railway: railwayRouter,
   n8nWebhook: n8nWebhookRouter,
   strategy: strategyRouter,
   pageSpeed: pageSpeedRouter,
   directoryTracker: directoryTrackerRouter,
   sharpOpportunities: sharpOpportunitiesRouter,
   heartbeat: heartbeatRouter,
+  newsRadar: newsRadarRouter,
+  aiReview: aiReviewRouter,
 });
 
 export type AppRouter = typeof appRouter;

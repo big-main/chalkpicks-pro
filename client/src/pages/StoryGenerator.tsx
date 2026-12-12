@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
+import { safeStorageGet, safeStorageRemove, safeStorageSet } from "@/lib/safeStorage";
 import { toast } from "sonner";
 
 const SPORTS = [
@@ -66,29 +67,20 @@ const DRAFT_STORAGE_KEY = "chalkpicks_story_draft";
 const AUTO_SAVE_INTERVAL = 3000;
 
 function saveDraftToStorage(form: StoryForm) {
-  try {
-    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(form));
-  } catch (e) {
-    console.error("Failed to save draft", e);
-  }
+  safeStorageSet(DRAFT_STORAGE_KEY, JSON.stringify(form));
 }
 
 function loadDraftFromStorage(): StoryForm | null {
   try {
-    const draft = localStorage.getItem(DRAFT_STORAGE_KEY);
+    const draft = safeStorageGet(DRAFT_STORAGE_KEY);
     return draft ? JSON.parse(draft) : null;
-  } catch (e) {
-    console.error("Failed to load draft", e);
+  } catch {
     return null;
   }
 }
 
 function clearDraftFromStorage() {
-  try {
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
-  } catch (e) {
-    console.error("Failed to clear draft", e);
-  }
+  safeStorageRemove(DRAFT_STORAGE_KEY);
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {

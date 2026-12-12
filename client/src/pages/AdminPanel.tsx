@@ -12,11 +12,9 @@ import {
   BarChart3,
   Settings,
   Eye,
-  Ban,
   CheckCircle2,
   AlertCircle,
   Crown,
-  Calendar,
   Search,
   RefreshCw,
   Bell,
@@ -24,6 +22,7 @@ import {
   Megaphone,
   Gauge,
   Database,
+  Radio,
 } from "lucide-react";
 import { useState as useLocalState } from "react";
 import { toast } from "sonner";
@@ -58,8 +57,9 @@ export default function AdminPanel() {
     | "performance"
     | "directories"
     | "cache"
+    | "news"
   >("overview");
-  const [psUrl, setPsUrl] = useState("https://www.chalkpicks.pro");
+  const [psUrl, setPsUrl] = useState("https://www.chalkpicks.live");
   const [psResult, setPsResult] = useState<null | {
     mobile: ReturnType<typeof Object.create>;
     desktop: ReturnType<typeof Object.create>;
@@ -78,13 +78,21 @@ export default function AdminPanel() {
   const PAGE_SIZE = 25;
 
   // Fetch platform stats
-  const { data: leaderboardData } = trpc.leaderboard.list.useQuery({
-    limit: 10,
-  });
   const { data: picksData } = trpc.picks.list.useQuery({
     limit: 5,
     tier: "all",
   });
+  const [newsSport, setNewsSport] = useState<
+    "all" | "nfl" | "nba" | "mlb" | "nhl"
+  >("all");
+  const {
+    data: newsRadar,
+    isLoading: newsLoading,
+    refetch: refetchNews,
+  } = trpc.newsRadar.latest.useQuery(
+    { sport: newsSport },
+    { enabled: activeTab === "news", staleTime: 5 * 60_000 }
+  );
 
   // Fetch real users from DB
   const {
@@ -111,24 +119,6 @@ export default function AdminPanel() {
     },
     onError: err => toast.error(err.message || "Failed to elevate user"),
   });
-
-  // Redirect non-admins
-  if (!isAuthenticated || user?.role !== "admin") {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground">
-        <Shield className="w-16 h-16 mb-4" style={{ color: "#ff4444" }} />
-        <h1 style={{ fontWeight: 700, fontSize: "2rem", color: "white" }}>
-          Access Denied
-        </h1>
-        <p style={{ color: "rgba(200,200,220,0.6)", marginTop: "0.5rem" }}>
-          Admin privileges required.
-        </p>
-        <Link href="/">
-          <button className="mt-6 btn-premium">Go Home</button>
-        </Link>
-      </div>
-    );
-  }
 
   // Notifications mutations
   const broadcastPush = trpc.notifications.broadcastPush.useMutation({
@@ -182,6 +172,21 @@ export default function AdminPanel() {
     onError: e => toast.error(e.message || "Test post failed"),
   });
 
+  const { data: cloudSyncStatus, refetch: refetchCloudSyncStatus } =
+    trpc.admin.cloudSyncStatus.useQuery(undefined, {
+      enabled: activeTab === "overview" && user?.role === "admin",
+      retry: false,
+    });
+  const retryCloudSync = trpc.admin.retryCloudSync.useMutation({
+    onSuccess: result => {
+      if (result.ok) toast.success(result.message);
+      else toast.error(result.message);
+      refetchCloudSyncStatus();
+    },
+    onError: () =>
+      toast.error("Cloud sync is unavailable right now. Please retry shortly."),
+  });
+
   const tabs = [
     { id: "overview", label: "Overview", icon: BarChart3 },
     { id: "users", label: "User Management", icon: Users },
@@ -191,20 +196,40 @@ export default function AdminPanel() {
     { id: "performance", label: "PageSpeed", icon: Gauge },
     { id: "directories", label: "Directories", icon: Eye },
     { id: "cache", label: "API Cache", icon: Database },
+    { id: "news", label: "News Radar", icon: Radio },
   ] as const;
 
+  // Redirect non-admins (must stay below every hook call — an early return
+  // above a hook changes the hook count once auth resolves and crashes React).
+  if (!isAuthenticated || user?.role !== "admin") {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground">
+        <Shield className="w-16 h-16 mb-4" style={{ color: "#ff4444" }} />
+        <h1 style={{ fontWeight: 700, fontSize: "2rem", color: "white" }}>
+          Access Denied
+        </h1>
+        <p style={{ color: "rgba(200,200,220,0.6)", marginTop: "0.5rem" }}>
+          Admin privileges required.
+        </p>
+        <Link href="/">
+          <button className="mt-6 btn-premium">Go Home</button>
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen mobile-nav-page bg-background text-foreground">
       <Navbar />
 
-      <div className="container py-8">
+      <div className="page-top container py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
             <img
               src={LOGO_URL}
               alt="ChalkPicks"
-              className="h-12 w-auto"
+              className="h-10 w-auto shrink-0 sm:h-12"
               style={{
                 filter:
                   "drop-shadow(0 0 14px rgba(245, 158, 11, 0.55)) drop-shadow(0 0 6px rgba(239, 68, 68, 0.35))",
@@ -234,7 +259,7 @@ export default function AdminPanel() {
             </div>
           </div>
           <div
-            className="flex items-center gap-2 px-3 py-1.5"
+            className="flex max-w-full items-center gap-2 self-start px-3 py-1.5 sm:self-auto"
             style={{
               background: "rgba(57,255,20,0.1)",
               border: "1px solid rgba(57,255,20,0.3)",
@@ -243,6 +268,7 @@ export default function AdminPanel() {
           >
             <Shield className="w-4 h-4" style={{ color: "#39ff14" }} />
             <span
+              className="truncate"
               style={{ color: "#39ff14", fontSize: "0.8rem", fontWeight: 700 }}
             >
               ADMIN: {user?.name || user?.email}
@@ -252,11 +278,12 @@ export default function AdminPanel() {
 
         {/* Tab Navigation */}
         <div
-          className="flex gap-1 mb-8 p-1"
+          className="mb-8 flex max-w-full gap-1 overflow-x-auto p-1"
           style={{
             background: "rgba(0,0,0,0.4)",
             borderRadius: "8px",
             width: "fit-content",
+            minWidth: "100%",
           }}
         >
           {tabs.map(tab => {
@@ -266,7 +293,7 @@ export default function AdminPanel() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all"
+                className="flex min-h-11 shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-all sm:px-4"
                 style={{
                   background: active ? "rgba(57,255,20,0.15)" : "transparent",
                   border: active
@@ -480,6 +507,69 @@ export default function AdminPanel() {
               </div>
             </div>
 
+            {/* Cloud sync */}
+            <div style={cardStyle}>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3
+                    style={{
+                      fontWeight: 700,
+                      color: cloudSyncStatus?.available ? "#39ff14" : "#f59e0b",
+                      textTransform: "uppercase",
+                      fontSize: "0.85rem",
+                      letterSpacing: "0.05em",
+                      marginBottom: "0.5rem",
+                    }}
+                  >
+                    <RefreshCw className="w-4 h-4 inline mr-2" />
+                    Cloud Computer Sync
+                  </h3>
+                  <p
+                    style={{
+                      color: "rgba(180,180,210,0.75)",
+                      fontSize: "0.8rem",
+                    }}
+                  >
+                    {cloudSyncStatus?.message ??
+                      "Checking the dedicated worker…"}
+                  </p>
+                  <p
+                    style={{
+                      color: "rgba(140,140,170,0.6)",
+                      fontSize: "0.75rem",
+                      marginTop: "0.35rem",
+                    }}
+                  >
+                    Retry is admin-only and never exposes SSH credentials or
+                    deployment logs.
+                  </p>
+                </div>
+                <button
+                  onClick={() => retryCloudSync.mutate()}
+                  disabled={retryCloudSync.isPending}
+                  className="shrink-0 px-3 py-2 text-xs font-bold"
+                  style={{
+                    background:
+                      cloudSyncStatus?.available === false
+                        ? "rgba(245,158,11,0.12)"
+                        : "#39ff14",
+                    color:
+                      cloudSyncStatus?.available === false
+                        ? "#fbbf24"
+                        : "#080814",
+                    border: "1px solid rgba(57,255,20,0.25)",
+                    borderRadius: "6px",
+                    cursor: retryCloudSync.isPending
+                      ? "not-allowed"
+                      : "pointer",
+                    opacity: retryCloudSync.isPending ? 0.7 : 1,
+                  }}
+                >
+                  {retryCloudSync.isPending ? "Retrying…" : "Retry Sync"}
+                </button>
+              </div>
+            </div>
+
             {/* Test Post */}
             <div style={cardStyle}>
               <h3
@@ -615,6 +705,147 @@ export default function AdminPanel() {
                 </p>
               )}
             </div>
+          </div>
+        )}
+
+        {/* News Radar Tab */}
+        {activeTab === "news" && (
+          <div style={cardStyle}>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h3
+                  style={{
+                    fontWeight: 700,
+                    color: "#39ff14",
+                    textTransform: "uppercase",
+                    fontSize: "0.85rem",
+                    letterSpacing: "0.05em",
+                  }}
+                >
+                  <Radio className="w-4 h-4 inline mr-2" />
+                  Breaking Sports News Radar
+                </h3>
+                <p
+                  className="text-xs mt-1"
+                  style={{ color: "rgba(180,180,210,0.65)" }}
+                >
+                  Cached ESPN headlines for editorial review. Nothing is
+                  auto-published.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={newsSport}
+                  onChange={e =>
+                    setNewsSport(e.target.value as typeof newsSport)
+                  }
+                  className="px-3 py-2 text-xs"
+                  style={{
+                    background: "rgba(255,255,255,0.05)",
+                    border: "1px solid rgba(57,255,20,0.25)",
+                    borderRadius: "6px",
+                    color: "white",
+                  }}
+                >
+                  <option value="all">All sports</option>
+                  <option value="nfl">NFL</option>
+                  <option value="nba">NBA</option>
+                  <option value="mlb">MLB</option>
+                  <option value="nhl">NHL</option>
+                </select>
+                <button
+                  onClick={() => refetchNews()}
+                  className="p-2 rounded"
+                  style={{
+                    background: "rgba(57,255,20,0.1)",
+                    border: "1px solid rgba(57,255,20,0.25)",
+                    color: "#39ff14",
+                  }}
+                  title="Refresh news"
+                >
+                  <RefreshCw
+                    className={`w-4 h-4 ${newsLoading ? "animate-spin" : ""}`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {newsLoading ? (
+              <div
+                className="py-10 text-center text-sm"
+                style={{ color: "rgba(180,180,210,0.65)" }}
+              >
+                Loading verified source headlines…
+              </div>
+            ) : newsRadar?.items?.length ? (
+              <div className="space-y-3">
+                {newsRadar.items.map(item => (
+                  <article
+                    key={`${item.sport}-${item.id}`}
+                    className="p-4"
+                    style={{
+                      background: "rgba(255,255,255,0.03)",
+                      border: "1px solid rgba(255,255,255,0.07)",
+                      borderRadius: "8px",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <span
+                        className="text-xs font-bold uppercase"
+                        style={{ color: "#a855f7" }}
+                      >
+                        {item.sport}
+                      </span>
+                      <time
+                        className="text-xs"
+                        style={{ color: "rgba(180,180,210,0.6)" }}
+                      >
+                        {new Date(item.published).toLocaleString()}
+                      </time>
+                    </div>
+                    <h4
+                      className="font-semibold text-sm"
+                      style={{ color: "white" }}
+                    >
+                      {item.headline}
+                    </h4>
+                    {item.description && (
+                      <p
+                        className="text-xs mt-2"
+                        style={{ color: "rgba(200,200,220,0.72)" }}
+                      >
+                        {item.description}
+                      </p>
+                    )}
+                    <a
+                      href={item.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block mt-3 text-xs font-semibold"
+                      style={{ color: "#39ff14" }}
+                    >
+                      Open source article ↗
+                    </a>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div
+                className="py-10 text-center text-sm"
+                style={{ color: "rgba(180,180,210,0.65)" }}
+              >
+                No headlines are available for this sport right now.
+              </div>
+            )}
+            <p
+              className="text-[11px] mt-5"
+              style={{ color: "rgba(180,180,210,0.5)" }}
+            >
+              Source: {newsRadar?.source ?? "ESPN"} · Last checked:{" "}
+              {newsRadar?.fetchedAt
+                ? new Date(newsRadar.fetchedAt).toLocaleString()
+                : "—"}
+            </p>
           </div>
         )}
 
@@ -1511,7 +1742,7 @@ export default function AdminPanel() {
                 <input
                   value={psUrl}
                   onChange={e => setPsUrl(e.target.value)}
-                  placeholder="https://www.chalkpicks.pro"
+                  placeholder="https://www.chalkpicks.live"
                   className="flex-1 px-3 py-2 rounded text-sm"
                   style={{
                     background: "rgba(255,255,255,0.05)",

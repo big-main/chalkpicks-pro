@@ -22,8 +22,37 @@ import {
   postSteamAlertToDiscord,
 } from "../services/discordBot";
 import { ENV } from "../_core/env";
+import { runCloudSync } from "../handlers/cloudSyncHandler";
 
 export const adminRouter = router({
+  /** Safe operational status for the dedicated cloud-sync worker. */
+  cloudSyncStatus: adminProcedure.query(() => ({
+    available:
+      process.env.NODE_ENV !== "production" ||
+      process.env.CLOUD_SYNC_WORKER_ENABLED === "true",
+    message:
+      process.env.NODE_ENV === "production" &&
+      process.env.CLOUD_SYNC_WORKER_ENABLED !== "true"
+        ? "Cloud sync is unavailable because the dedicated worker is not connected."
+        : "Cloud sync is ready to retry.",
+  })),
+
+  /** Retry the protected sync from an authenticated admin surface. */
+  retryCloudSync: adminProcedure.mutation(async () => {
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.CLOUD_SYNC_WORKER_ENABLED !== "true"
+    ) {
+      return {
+        ok: false,
+        timestamp: new Date().toISOString(),
+        message:
+          "Cloud sync is unavailable because the dedicated worker is not connected. Retry after the worker is restored.",
+      };
+    }
+    return runCloudSync();
+  }),
+
   /**
    * Get all pending applications for review
    */
@@ -382,7 +411,7 @@ export const adminRouter = router({
     // Telegram
     if (ENV.telegramBotToken && ENV.telegramChatId) {
       try {
-        const msg = `🧪 *ChalkPicks Test Post*\n\nBot is live and connected. Daily picks will be posted here at 8 AM PT.\n\n[View Picks →](https://chalkpicks.pro/picks)`;
+        const msg = `🧪 *ChalkPicks Test Post*\n\nBot is live and connected. Daily picks will be posted here at 8 AM PT.\n\n[View Picks →](https://chalkpicks.live/picks)`;
         const tgRes = await fetch(
           `https://api.telegram.org/bot${ENV.telegramBotToken}/sendMessage`,
           {

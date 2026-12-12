@@ -29,6 +29,9 @@ function ArbitrageFinderContent() {
   const [customOddsA, setCustomOddsA] = useState<string>("-110");
   const [customOddsB, setCustomOddsB] = useState<string>("-110");
   const [customStake, setCustomStake] = useState<string>("100");
+  const [activeTab, setActiveTab] = useState("sharp");
+  const [customInputError, setCustomInputError] = useState<string | null>(null);
+  const [lastCalculatedKey, setLastCalculatedKey] = useState<string | null>(null);
 
   // Filter state
   const [filters, setFilters] = useState<ArbitrageFilterOptions>({
@@ -65,11 +68,23 @@ function ArbitrageFinderContent() {
   });
 
   // Calculate custom stakes
+  const customOddsANumber = customOddsA.trim() === "" ? Number.NaN : Number(customOddsA);
+  const customOddsBNumber = customOddsB.trim() === "" ? Number.NaN : Number(customOddsB);
+  const customStakeNumber = customStake.trim() === "" ? Number.NaN : Number(customStake);
+  const customInputsValid =
+    Number.isFinite(customOddsANumber) &&
+    customOddsANumber !== 0 &&
+    Number.isFinite(customOddsBNumber) &&
+    customOddsBNumber !== 0 &&
+    Number.isFinite(customStakeNumber) &&
+    customStakeNumber > 0;
+  const calculationKey = [customOddsA, customOddsB, customStake].join("|");
+
   const calculateCustom = trpc.arbitrage.calculateStakes.useQuery(
     {
-      oddsA: parseFloat(customOddsA) || -110,
-      oddsB: parseFloat(customOddsB) || -110,
-      totalStake: parseFloat(customStake) || 100,
+      oddsA: customInputsValid ? customOddsANumber : 0,
+      oddsB: customInputsValid ? customOddsBNumber : 0,
+      totalStake: customInputsValid ? customStakeNumber : 0,
     },
     { enabled: false }
   );
@@ -77,11 +92,31 @@ function ArbitrageFinderContent() {
   // Get stats
   const stats = trpc.arbitrage.getStats.useQuery();
 
-  // Record trade
-  const recordTrade = trpc.arbitrage.recordTrade.useMutation();
+  const handleCalculate = async () => {
+    if (!customInputsValid) {
+      setLastCalculatedKey(null);
+      setCustomInputError(
+        "Enter two valid, non-zero American odds and a total stake greater than $0."
+      );
+      return;
+    }
 
-  const handleCalculate = () => {
-    calculateCustom.refetch();
+    setCustomInputError(null);
+    setLastCalculatedKey(null);
+    const result = await calculateCustom.refetch();
+    if (result.error) {
+      setCustomInputError(result.error.message);
+      return;
+    }
+    setLastCalculatedKey(calculationKey);
+  };
+
+  const useOpportunityInCalculator = (oddsA: number, oddsB: number) => {
+    setCustomOddsA(String(oddsA));
+    setCustomOddsB(String(oddsB));
+    setCustomInputError(null);
+    setLastCalculatedKey(null);
+    setActiveTab("calculator");
   };
 
   return (
@@ -97,14 +132,17 @@ function ArbitrageFinderContent() {
                 </span>
               </h1>
               <p className="text-slate-400">
-                Find guaranteed profit opportunities across sportsbooks
+                Compare potential cross-book price discrepancies and modeled outcomes
               </p>
             </div>
             <div className="text-right hidden md:block">
               <div className="text-3xl font-bold text-brand-gold">
-                {(liveArb.data?.count || 0) + (opportunities.data?.length || 0)}
+                {liveArb.data?.count ?? 0}
               </div>
-              <p className="text-sm text-slate-400">Active Opportunities</p>
+              <p className="text-sm text-slate-400">Live feed</p>
+              <p className="text-xs text-slate-500">
+                Tracked: {opportunities.data?.length ?? 0}
+              </p>
             </div>
           </div>
         </div>
@@ -177,7 +215,7 @@ function ArbitrageFinderContent() {
         )}
 
         {/* Tabs */}
-        <Tabs defaultValue="sharp" className="mb-8">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
           <TabsList className="bg-slate-800 border border-slate-700">
             <TabsTrigger
               value="sharp"
@@ -204,7 +242,7 @@ function ArbitrageFinderContent() {
             {liveArb.isLoading ? (
               <Card className="bg-slate-800 border-slate-700 p-8 text-center">
                 <p className="text-slate-400">
-                  Loading live arbitrage from 25 sportsbooks...
+                  Checking supported live market feeds...
                 </p>
               </Card>
             ) : liveArb.data?.opportunities &&
@@ -235,7 +273,7 @@ function ArbitrageFinderContent() {
                             <div className="text-2xl font-bold text-amber-400">
                               +{arb.estimatedNetProfitPercent.toFixed(1)}%
                             </div>
-                            <p className="text-xs text-slate-400">net profit</p>
+                            <p className="text-xs text-slate-400">modeled margin</p>
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -374,7 +412,7 @@ function ArbitrageFinderContent() {
                         {/* Stakes */}
                         <div className="bg-slate-700/30 rounded p-3">
                           <p className="text-xs text-slate-400 mb-2">
-                            Stakes ($100 total)
+                            Illustrative stake split
                           </p>
                           <div className="flex items-center justify-between">
                             <div>
@@ -398,9 +436,16 @@ function ArbitrageFinderContent() {
                         </div>
 
                         {/* Trade Button */}
-                        <Button className="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700">
+                        <Button
+                          type="button"
+                          onClick={event => {
+                            event.stopPropagation();
+                            useOpportunityInCalculator(arb.oddsA, arb.oddsB);
+                          }}
+                          className="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700"
+                        >
                           <Zap className="w-4 h-4 mr-2" />
-                          Execute Trade
+                          Use in Calculator
                         </Button>
                       </div>
                     </CardContent>
@@ -475,7 +520,7 @@ function ArbitrageFinderContent() {
                   Calculate Arbitrage
                 </Button>
 
-                {calculateCustom.data && (
+                {calculateCustom.data && lastCalculatedKey === calculationKey && (
                   <div className="bg-slate-700/50 rounded-lg p-6 space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -493,7 +538,7 @@ function ArbitrageFinderContent() {
                     </div>
                     <div className="border-t border-slate-600 pt-4">
                       <p className="text-sm text-slate-400 mb-2">
-                        Guaranteed Profit
+                        Modeled Net Profit
                       </p>
                       <div className="flex items-baseline gap-2">
                         <p className="text-3xl font-bold text-brand-green">
@@ -511,11 +556,11 @@ function ArbitrageFinderContent() {
                   </div>
                 )}
 
-                {calculateCustom.error && (
+                {(customInputError || calculateCustom.error) && (
                   <div className="bg-brand-red/10 border border-brand-red/30 rounded-lg p-4 flex items-start gap-3">
                     <AlertCircle className="w-5 h-5 text-brand-red flex-shrink-0 mt-0.5" />
                     <p className="text-sm text-red-300">
-                      {calculateCustom.error.message}
+                      {customInputError || calculateCustom.error?.message}
                     </p>
                   </div>
                 )}

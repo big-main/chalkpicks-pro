@@ -14,6 +14,8 @@ import {
   edgeVsFairLine,
   kellyFraction,
   closingLineValue,
+  calculateFreeBetHedge,
+  calculateRoiScenario,
 } from "@shared/oddsMath";
 
 describe("odds conversions", () => {
@@ -128,5 +130,77 @@ describe("closing line value", () => {
 
   it("is ~zero when you bet the closing number", () => {
     expect(closingLineValue(-110, -110)).toBeCloseTo(0, 9);
+  });
+});
+
+
+describe("free-bet hedge calculations", () => {
+  it("balances a stake-not-returned free bet hedge to cents", () => {
+    const result = calculateFreeBetHedge(100, 200, -220);
+    expect(result).not.toBeNull();
+    expect(result?.hedgeBet).toBe(137.5);
+    expect(result?.profitIfFreeWins).toBeCloseTo(62.5, 2);
+    expect(result?.profitIfHedgeWins).toBeCloseTo(62.5, 2);
+    expect(result?.modeledNetProfit).toBeCloseTo(62.5, 2);
+  });
+
+  it("rejects empty amounts and invalid odds instead of silently defaulting", () => {
+    expect(calculateFreeBetHedge(0, 200, -220)).toBeNull();
+    expect(calculateFreeBetHedge(100, 0, -220)).toBeNull();
+    expect(calculateFreeBetHedge(100, 200, Number.NaN)).toBeNull();
+  });
+});
+
+describe("ROI calculator scenarios", () => {
+  it("uses net profit divided by amount wagered for historical ROI", () => {
+    const result = calculateRoiScenario({
+      startingBankroll: 1000,
+      totalWagered: 2000,
+      netProfitLoss: 100,
+      averageAmericanOdds: -110,
+      averageUnitSize: 25,
+      expectedWinRatePercent: 55,
+    });
+    expect(result?.currentBankroll).toBe(1100);
+    expect(result?.roiPercent).toBe(5);
+    expect(result?.estimatedBetCount).toBe(80);
+    expect(result?.breakEvenWinRatePercent).toBeCloseTo(52.381, 2);
+    expect(result?.projectedProfit100Bets).toBeCloseTo(125, 2);
+    expect(result?.projectedRoi100Bets).toBeCloseTo(5, 2);
+  });
+
+  it("rejects invalid odds and win-rate assumptions", () => {
+    expect(
+      calculateRoiScenario({
+        startingBankroll: 1000,
+        totalWagered: 1000,
+        netProfitLoss: 10,
+        averageAmericanOdds: 0,
+        averageUnitSize: 25,
+        expectedWinRatePercent: 55,
+      })
+    ).toBeNull();
+    expect(
+      calculateRoiScenario({
+        startingBankroll: 1000,
+        totalWagered: 1000,
+        netProfitLoss: 10,
+        averageAmericanOdds: -110,
+        averageUnitSize: 25,
+        expectedWinRatePercent: 120,
+      })
+    ).toBeNull();
+  });
+
+  it("leaves ROI undefined when no amount has been wagered", () => {
+    const result = calculateRoiScenario({
+      startingBankroll: 1000,
+      totalWagered: 0,
+      netProfitLoss: 0,
+      averageAmericanOdds: -110,
+      averageUnitSize: 25,
+      expectedWinRatePercent: 55,
+    });
+    expect(result?.roiPercent).toBeNull();
   });
 });

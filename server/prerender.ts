@@ -8,7 +8,7 @@
  * Strategy: serve a static HTML snapshot to bot user-agents, SPA to everyone else.
  * In dev mode, we generate a minimal inline HTML shell with the JSON-LD baked in.
  *
- * Sanity check: curl -A "GPTBot" https://chalkpicks.pro/<page> must return
+ * Sanity check: curl -A "GPTBot" https://chalkpicks.live/<page> must return
  * full HTML with JSON-LD visible.
  */
 
@@ -61,7 +61,7 @@ function isBot(userAgent: string): boolean {
 
 // ─── JSON-LD builders ─────────────────────────────────────────────────────────
 
-const BASE_URL = "https://chalkpicks.pro";
+const BASE_URL = "https://chalkpicks.live";
 const LOGO_URL =
   "https://files.manuscdn.com/user_upload_by_module/session_file/310519663518369468/UFErFNbZfWFixyyI.png";
 
@@ -108,9 +108,9 @@ interface PageMeta {
 
 const PAGE_META: Record<string, PageMeta> = {
   "/": {
-    title: "ChalkPicks — AI Sports Betting Picks & +EV Finder",
+    title: "ChalkPicks | Sports Analytics and +EV Tools",
     description:
-      "AI-powered sports betting picks with +EV finder, CLV tracker, arbitrage detector, and steam move alerts. Beat the closing line every time.",
+      "AI-assisted sports analytics with odds comparison, +EV analysis, arbitrage calculations, pick research, and closing-line tracking. Data coverage and freshness vary by sport, market, and provider.",
     canonicalPath: "/",
     jsonLd: [
       orgLd(),
@@ -153,28 +153,28 @@ const CURATED_PAGES: CuratedPage[] = [
     path: "/ev-finder",
     title: "+EV Finder — Real Expected Value Bets | ChalkPicks",
     description:
-      "Find positive expected value (+EV) bets in real time. Devigged odds from 15+ sportsbooks with Pinnacle as the sharp reference line.",
+      "Compare supported sportsbook prices with no-vig market estimates and probability inputs to identify potential +EV opportunities. Data availability and freshness vary by book and market; calculated edges are estimates, not guarantees.",
     breadcrumb: [{ name: "+EV Finder", path: "/ev-finder" }],
   },
   {
     path: "/arbitrage",
     title: "Sports Betting Arbitrage Finder — ChalkPicks",
     description:
-      "Lock in guaranteed profit by betting both sides across sportsbooks. Real-time arbitrage scanner across DraftKings, FanDuel, BetMGM, Caesars, and more.",
+      "Find potential price discrepancies across supported sportsbooks and calculate theoretical hedge stakes. Execution depends on both prices remaining available, accepted limits, matching market rules, and settlement.",
     breadcrumb: [{ name: "Arbitrage", path: "/arbitrage" }],
   },
   {
     path: "/clv-tracker",
     title: "Closing Line Value (CLV) Tracker — ChalkPicks",
     description:
-      "Track your closing line value to measure betting sharpness. CLV is the #1 predictor of long-term profitability in sports betting.",
+      "Compare recorded entry prices with closing market prices. CLV is one process metric, not a guarantee; accurate timestamps and comparable markets matter.",
     breadcrumb: [{ name: "CLV Tracker", path: "/clv-tracker" }],
   },
   {
     path: "/line-movement",
     title: "Line Movement Tracker & Steam Moves — ChalkPicks",
     description:
-      "Track real-time line movement, steam moves, and reverse line movement (RLM) across all major sportsbooks. Follow the sharp money.",
+      "Review supported price movement, possible steam signals, and reverse line movement (RLM). Coverage and freshness vary by sport, market, and provider; movement alone does not prove sharp action.",
     breadcrumb: [{ name: "Line Movement", path: "/line-movement" }],
   },
   {

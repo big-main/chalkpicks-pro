@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import type { RecentSettledPick } from "@/lib/pick-types";
 import { formatSportLabel } from "@/lib/badges";
 import { Link } from "wouter";
 import Navbar from "@/components/Navbar";
@@ -60,6 +61,12 @@ function ResultBadge({ result }: { result: string }) {
     return (
       <span className="badge-loss px-2.5 py-0.5 text-[11px] font-bold tracking-wider">
         LOSS
+      </span>
+    );
+  if (result === "void")
+    return (
+      <span className="badge-push px-2.5 py-0.5 text-[11px] font-bold tracking-wider">
+        VOID
       </span>
     );
   return (
@@ -147,7 +154,7 @@ export default function Performance() {
         <div className="container relative z-10 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full glass-card-static text-xs font-semibold">
             <span className="live-dot" />
-            <span className="text-white/60">Verified Track Record</span>
+            <span className="text-white/60">Public Pre-Game Pick Ledger</span>
           </div>
 
           <h1
@@ -158,8 +165,7 @@ export default function Performance() {
             Record
           </h1>
           <p className="text-lg text-white/45 max-w-xl mx-auto mb-8">
-            Every pick tracked. Every result verified. No cherry-picking — this
-            is the full record.
+            Only picks locked to the public ledger before event start are included. Win rate, ROI, and CLV are calculated from settled ledger records with their available sample sizes.
           </p>
 
           {hasAccess ? (
@@ -181,8 +187,8 @@ export default function Performance() {
       <div className="container pb-20">
         {/* Overall Stats Grid */}
         {perfLoading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-12">
-            {[...Array(6)].map((_, i) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4 mb-12">
+            {[...Array(7)].map((_, i) => (
               <div key={i} className="h-[130px] skeleton rounded-xl" />
             ))}
           </div>
@@ -191,14 +197,14 @@ export default function Performance() {
             <StatCard
               label="Win Rate"
               value={perf ? `${perf.overall.winRate}%` : "—"}
-              sub="All-time settled"
+              sub="Settled ledger picks; pushes excluded"
               color="#39ff14"
               icon={Target}
             />
             <StatCard
               label="Total Picks"
               value={perf ? perf.overall.totalPicks.toLocaleString() : "—"}
-              sub="Generated"
+              sub="Public ledger entries"
               color="#f0b800"
               icon={TrendingUp}
             />
@@ -232,14 +238,22 @@ export default function Performance() {
             <StatCard
               label="ROI"
               value={
-                perf
+                perf?.overall.roi != null
                   ? `${perf.overall.roi >= 0 ? "+" : ""}${perf.overall.roi}%`
                   : "—"
               }
-              sub="$100 flat bet"
+              sub={perf ? `${perf.overall.roiSample} locked-odds picks · $100 flat stake` : "Awaiting verified sample"}
               color="#a855f7"
               icon={TrendingUp}
             />
+            <StatCard
+              label="Average CLV"
+              value={perf?.overall.clvAverage != null ? `${perf.overall.clvAverage}%` : "—"}
+              sub={perf ? `${perf.overall.clvSample} graded ledger entries` : "Awaiting verified sample"}
+              color="#60a5fa"
+              icon={Shield}
+            />
+
           </div>
         )}
 
@@ -330,6 +344,21 @@ export default function Performance() {
                 <Bar dataKey="winRate" fill="#f0b800" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead><tr className="text-white/35 border-b border-white/5"><th className="py-2 text-left">Sport</th><th className="py-2 text-right">ROI</th><th className="py-2 text-right">Avg CLV</th><th className="py-2 text-right">Samples</th></tr></thead>
+                <tbody>
+                  {(perf?.bySport ?? []).map(sport => (
+                    <tr key={sport.sport} className="border-b border-white/[0.03]">
+                      <td className="py-2 text-white/65">{sport.sport}</td>
+                      <td className="py-2 text-right text-white/65">{sport.roi == null ? "—" : `${sport.roi >= 0 ? "+" : ""}${sport.roi}%`} <span className="text-white/30">({sport.roiSample})</span></td>
+                      <td className="py-2 text-right text-white/65">{sport.clvAverage == null ? "—" : `${sport.clvAverage}%`} <span className="text-white/30">({sport.clvSample})</span></td>
+                      <td className="py-2 text-right text-white/45">{sport.wins + sport.losses}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </NeonCard>
         </div>
 
@@ -424,7 +453,7 @@ export default function Performance() {
                       "Matchup",
                       "Pick",
                       "Odds",
-                      "Confidence",
+                      "Model score",
                       "Result",
                     ].map(h => (
                       <th
@@ -437,74 +466,76 @@ export default function Performance() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(recent?.picks ?? []).map((pick, i) => (
-                    <tr
-                      key={pick.id ?? i}
-                      className="border-b border-white/[0.03] transition-colors hover:bg-white/[0.02]"
-                      style={{
-                        background:
-                          pick.result === "win"
-                            ? "rgba(57,255,20,0.02)"
-                            : pick.result === "loss"
-                              ? "rgba(255,59,59,0.02)"
-                              : "transparent",
-                      }}
-                    >
-                      <td className="px-3 py-3">
-                        <span className="text-base mr-1">
-                          {SPORT_ICONS[
-                            formatSportLabel(pick.sportKey)?.toUpperCase()
-                          ] ?? "🎯"}
-                        </span>
-                        <span className="text-xs text-white/40">
-                          {formatSportLabel(pick.sportKey)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 text-white/70">
-                        {pick.awayTeam && pick.homeTeam
-                          ? `${pick.awayTeam} @ ${pick.homeTeam}`
-                          : "—"}
-                      </td>
-                      <td className="px-3 py-3 font-semibold text-white">
-                        {pick.recommendation}
-                      </td>
-                      <td
-                        className="px-3 py-3 data-table"
+                  {(recent?.picks ?? []).map(
+                    (pick: RecentSettledPick, i: number) => (
+                      <tr
+                        key={pick.id ?? i}
+                        className="border-b border-white/[0.03] transition-colors hover:bg-white/[0.02]"
                         style={{
-                          color:
-                            (pick.odds ?? 0) > 0
-                              ? "var(--accent-mint)"
-                              : "rgba(255,255,255,0.5)",
+                          background:
+                            pick.result === "win"
+                              ? "rgba(57,255,20,0.02)"
+                              : pick.result === "loss"
+                                ? "rgba(255,59,59,0.02)"
+                                : "transparent",
                         }}
                       >
-                        {(pick.odds ?? 0) > 0 ? `+${pick.odds}` : pick.odds}
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-2">
-                          <ConfidenceBar
-                            score={pick.confidenceScore ?? 0}
-                            showLabel={false}
-                            height="h-1.5"
-                            className="w-10"
-                          />
-                          <span
-                            className="data-table text-xs font-bold"
-                            style={{
-                              color:
-                                (pick.confidenceScore ?? 0) >= 80
-                                  ? "var(--accent-cyan)"
-                                  : "#f0b800",
-                            }}
-                          >
-                            {pick.confidenceScore}%
+                        <td className="px-3 py-3">
+                          <span className="text-base mr-1">
+                            {SPORT_ICONS[
+                              formatSportLabel(pick.sportKey)?.toUpperCase()
+                            ] ?? "🎯"}
                           </span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <ResultBadge result={pick.result ?? "pending"} />
-                      </td>
-                    </tr>
-                  ))}
+                          <span className="text-xs text-white/40">
+                            {formatSportLabel(pick.sportKey)}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-white/70">
+                          {pick.awayTeam && pick.homeTeam
+                            ? `${pick.awayTeam} @ ${pick.homeTeam}`
+                            : "—"}
+                        </td>
+                        <td className="px-3 py-3 font-semibold text-white">
+                          {pick.recommendation}
+                        </td>
+                        <td
+                          className="px-3 py-3 data-table"
+                          style={{
+                            color:
+                              (pick.odds ?? 0) > 0
+                                ? "var(--accent-mint)"
+                                : "rgba(255,255,255,0.5)",
+                          }}
+                        >
+                          {pick.odds == null ? "—" : pick.odds > 0 ? `+${pick.odds}` : pick.odds}
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="flex items-center gap-2">
+                            <ConfidenceBar
+                              score={pick.confidenceScore ?? 0}
+                              showLabel={false}
+                              height="h-1.5"
+                              className="w-10"
+                            />
+                            <span
+                              className="data-table text-xs font-bold"
+                              style={{
+                                color:
+                                  (pick.confidenceScore ?? 0) >= 80
+                                    ? "var(--accent-cyan)"
+                                    : "#f0b800",
+                              }}
+                            >
+                              {pick.confidenceScore == null ? "—" : `${pick.confidenceScore}%`}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <ResultBadge result={pick.result ?? "pending"} />
+                        </td>
+                      </tr>
+                    )
+                  )}
                 </tbody>
               </table>
               {(recent?.picks ?? []).length === 0 && (
@@ -562,17 +593,17 @@ export default function Performance() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-white/70 mb-3 uppercase tracking-wider">
-                  Transparency Guarantees
+                  Transparency Practices
                 </h3>
                 <ul className="space-y-2.5 text-sm text-white/50">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
-                    Full pick history available to all members (free and paid)
+                    Public ledger entries can be independently checked through the /verify page
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
-                    CLV (Closing Line Value) tracked on every bet — the #1
-                    predictor of long-term edge
+                    CLV (Closing Line Value) is reported only when a comparable closing quote
+                    is available; it is a process metric, not a guarantee
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
@@ -581,13 +612,14 @@ export default function Performance() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
-                    No cherry-picked timeframes — lifetime record shown by
-                    default
+                    Lifetime public-ledger sample shown by default; non-ledger records
+                    are excluded
                   </li>
                 </ul>
               </div>
             </div>
           </NeonCard>
+          <p className="mt-4 text-xs text-white/35 leading-relaxed">ROI uses a $100 flat-stake convention and includes only settled ledger entries with locked American odds; records without locked odds are excluded. CLV is included only when a comparable closing quote is available. Historical metrics do not predict or guarantee future outcomes.</p>
         </div>
 
         {/* Bottom CTA */}
@@ -600,8 +632,7 @@ export default function Performance() {
             Ready to Bet <span className="text-emerald-gradient">Smarter?</span>
           </h2>
           <p className="text-white/45 mb-8 max-w-md mx-auto">
-            Get access to every pick, real-time odds, +EV finder, and all
-            premium tools.
+            Get access to available picks, supported odds comparisons, +EV tools, and premium analytics.
           </p>
           <div className="flex gap-4 justify-center flex-wrap">
             <Link href="/pricing">

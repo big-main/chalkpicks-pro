@@ -1,6 +1,6 @@
 import express from "express";
 import Stripe from "stripe";
-import { getDb } from "./db";
+import { getDb, incrementPromoCodeUsage, logPromoCodeUsage } from "./db";
 import { users, subscriptionOrders } from "../drizzle/schema";
 import { eq, sql } from "drizzle-orm";
 import { sendWelcomeEmail } from "./email";
@@ -11,7 +11,8 @@ import { PLANS } from "./routers/subscription";
 let _stripe: Stripe | null = null;
 function getStripe(): Stripe | null {
   if (_stripe) return _stripe;
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key =
+    process.env.CHALKPICKS_STRIPE_SECRET_KEY ?? process.env.STRIPE_SECRET_KEY;
   if (!key) return null;
   _stripe = new Stripe(key);
   return _stripe;
@@ -39,6 +40,14 @@ export function registerStripeWebhook(app: express.Application) {
       const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
       const stripe = getStripe();
 
+      // A request with no signature is a client error regardless of server
+      // config, so report it before the "not configured" server error.
+      if (!sig) {
+        return res
+          .status(400)
+          .json({ error: "Missing stripe-signature header" });
+      }
+
       // Fail closed: never process unverified webhook payloads. Accepting
       // unsigned events would let anyone grant themselves a subscription.
       if (!stripe || !webhookSecret) {
@@ -47,11 +56,6 @@ export function registerStripeWebhook(app: express.Application) {
             "Stripe will retry once secrets are set."
         );
         return res.status(500).json({ error: "Webhook not configured" });
-      }
-      if (!sig) {
-        return res
-          .status(400)
-          .json({ error: "Missing stripe-signature header" });
       }
 
       let event: Stripe.Event;
@@ -88,6 +92,18 @@ export function registerStripeWebhook(app: express.Application) {
               | "yearly";
 
             if (!userId) break;
+
+            if (
+              session.mode !== "subscription" ||
+              session.status !== "complete" ||
+              (session.payment_status !== "paid" &&
+                session.payment_status !== "no_payment_required")
+            ) {
+              console.warn(
+                `[Webhook] Checkout ${session.id} is not a completed paid subscription; ignoring`
+              );
+              break;
+            }
 
             const db = await getDb();
             if (!db) break;
@@ -162,6 +178,27 @@ export function registerStripeWebhook(app: express.Application) {
               .catch(() => {
                 // Ignore duplicate key errors — already recorded by activate mutation
               });
+
+            // Count the promo redemption (enforces maxUses, powers admin stats).
+            // Runs after the idempotency guard so Stripe retries never double count.
+            const promoCodeId = parseInt(session.metadata?.promoCodeId ?? "0");
+            if (promoCodeId) {
+              try {
+                const original = PLANS[tier].amountCents / 100;
+                const paid = (session.amount_total ?? 0) / 100;
+                await incrementPromoCodeUsage(promoCodeId);
+                await logPromoCodeUsage({
+                  userId,
+                  codeId: promoCodeId,
+                  originalPrice: original.toFixed(2),
+                  discountAmount: Math.max(0, original - paid).toFixed(2),
+                  finalPrice: paid.toFixed(2),
+                  stripeSessionId: session.id,
+                });
+              } catch (err) {
+                console.error("[Webhook] Failed to record promo usage:", err);
+              }
+            }
 
             // Send welcome email using the pre-update snapshot
             if (userBefore[0]?.email && userBefore[0]?.name) {
@@ -319,10 +356,16 @@ export function registerStripeWebhook(app: express.Application) {
             const priceId = item?.price?.id ?? "";
             const amount = item?.price?.unit_amount ?? 0;
 
-            let tier: "daily" | "monthly" | "yearly" = "monthly";
-            if (amount <= 999)
-              tier = "daily"; // $9.99 or less
-            else if (amount >= 19999) tier = "yearly"; // $199.99 or more
+            const tierByPrice: Record<string, "daily" | "monthly" | "yearly"> =
+              {
+                [PLANS.daily.priceId]: "daily",
+                [PLANS.monthly.priceId]: "monthly",
+                [PLANS.yearly.priceId]: "yearly",
+              };
+            let tier = tierByPrice[priceId];
+            if (!tier) {
+              tier = amount <= PLANS.daily.amountCents ? "daily" : "monthly";
+            }
 
             const status = sub.status;
             if (status === "active" || status === "trialing") {

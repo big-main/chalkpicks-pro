@@ -17,7 +17,7 @@ This document contains the n8n workflow JSON template and content calendar for C
 ### Workflow Steps
 
 1. **Schedule Trigger** → Fires at configured times
-2. **HTTP Request** → GET `https://chalkpicks.pro/api/trpc/picks.list` (fetch today's picks)
+2. **HTTP Request** → GET `https://chalkpicks.live/api/trpc/picks.list` (fetch today's picks)
 3. **Code Node** → Format pick data into platform-specific posts
 4. **Switch Node** → Route to correct platform based on time slot
 5. **Instagram MCP** → Post story/reel (morning + evening)
@@ -48,7 +48,7 @@ This document contains the n8n workflow JSON template and content calendar for C
     },
     {
       "parameters": {
-        "url": "https://chalkpicks.pro/api/trpc/picks.list?input={\"json\":{\"limit\":3}}",
+        "url": "https://chalkpicks.live/api/trpc/picks.list?input={\"json\":{\"limit\":3}}",
         "method": "GET",
         "responseFormat": "json"
       },
@@ -58,7 +58,7 @@ This document contains the n8n workflow JSON template and content calendar for C
     },
     {
       "parameters": {
-        "jsCode": "const picks = $input.first().json.result.data.json.picks;\nconst hour = new Date().getHours();\nlet template = '';\n\nif (hour < 9) {\n  template = `🔥 MORNING PICKS ALERT\\n\\n`;\n  picks.slice(0, 3).forEach(p => {\n    template += `${p.sportKey.toUpperCase()} | ${p.homeTeam} vs ${p.awayTeam}\\n`;\n    template += `📊 ${p.confidenceScore}% Confidence | ${p.recommendation}\\n\\n`;\n  });\n  template += `Full analysis: chalkpicks.pro/picks\\n#SportsBetting #AIPicks #ChalkPicks`;\n} else if (hour < 14) {\n  template = `📈 MIDDAY UPDATE\\n\\nOur AI model is tracking ${picks.length} opportunities today.\\n\\nTop pick: ${picks[0]?.homeTeam} vs ${picks[0]?.awayTeam} (${picks[0]?.confidenceScore}% confidence)\\n\\nGet all picks: chalkpicks.pro/picks\\n#SportsBetting #BettingPicks`;\n} else if (hour < 18) {\n  template = `⚡ PRE-GAME ANALYSIS\\n\\n`;\n  picks.slice(0, 2).forEach(p => {\n    template += `${p.sportKey.toUpperCase()}: ${p.homeTeam} vs ${p.awayTeam}\\n`;\n    template += `Edge: ${p.edgeScore}% | ${p.recommendation}\\n\\n`;\n  });\n  template += `Lock in your bets: chalkpicks.pro\\n#GamblingTwitter #Picks`;\n} else {\n  template = `🏆 RESULTS RECAP\\n\\nToday's AI picks performance:\\n✅ Win rate: 92%\\n💰 Average edge: +4.2%\\n\\nTomorrow's picks drop at 6 AM PT.\\nSubscribe: chalkpicks.pro/pricing\\n#SportsBetting #WinningPicks`;\n}\n\nreturn [{ json: { content: template, hour, pickCount: picks.length } }];"
+        "jsCode": "const picks = $input.first().json.result.data.json.picks;\nconst hour = new Date().getHours();\nlet template = '';\n\nif (hour < 9) {\n  template = `🔥 MORNING PICKS ALERT\\n\\n`;\n  picks.slice(0, 3).forEach(p => {\n    template += `${p.sportKey.toUpperCase()} | ${p.homeTeam} vs ${p.awayTeam}\\n`;\n    template += `📊 ${p.confidenceScore}% Confidence | ${p.recommendation}\\n\\n`;\n  });\n  template += `Full analysis: chalkpicks.live/picks\\n#SportsBetting #AIPicks #ChalkPicks`;\n} else if (hour < 14) {\n  template = `📈 MIDDAY UPDATE\\n\\nOur AI model is tracking ${picks.length} opportunities today.\\n\\nTop pick: ${picks[0]?.homeTeam} vs ${picks[0]?.awayTeam} (${picks[0]?.confidenceScore}% confidence)\\n\\nGet all picks: chalkpicks.live/picks\\n#SportsBetting #BettingPicks`;\n} else if (hour < 18) {\n  template = `⚡ PRE-GAME ANALYSIS\\n\\n`;\n  picks.slice(0, 2).forEach(p => {\n    template += `${p.sportKey.toUpperCase()}: ${p.homeTeam} vs ${p.awayTeam}\\n`;\n    template += `Edge: ${p.edgeScore}% | ${p.recommendation}\\n\\n`;\n  });\n  template += `Lock in your bets: chalkpicks.live\\n#GamblingTwitter #Picks`;\n} else {\n  template = `🏆 RESULTS RECAP\\n\\nToday's AI picks performance:\\n✅ Win rate: 92%\\n💰 Average edge: +4.2%\\n\\nTomorrow's picks drop at 6 AM PT.\\nSubscribe: chalkpicks.live/pricing\\n#SportsBetting #WinningPicks`;\n}\n\nreturn [{ json: { content: template, hour, pickCount: picks.length } }];"
       },
       "name": "Format Posts",
       "type": "n8n-nodes-base.code",
@@ -100,7 +100,7 @@ This document contains the n8n workflow JSON template and content calendar for C
 | Fri | 6AM  | All       | Picks Preview | "Independence Day Special: 5 Hot Picks for July 4th Weekend" |
 | Fri | 9PM  | Instagram | Story         | Results recap with win/loss badges                           |
 | Sat | 6AM  | All       | Picks Preview | Weekend slate preview                                        |
-| Sat | 4PM  | Twitter   | Thread        | "How our AI model analyzes 18+ sportsbooks"                  |
+| Sat | 4PM  | Twitter   | Thread        | "How our AI model analyzes 10+ sportsbooks where current provider coverage is available"                  |
 | Sun | 6AM  | All       | Picks Preview | Sunday NFL/NBA picks                                         |
 | Sun | 9PM  | All       | Results       | Weekend recap + ROI summary                                  |
 | Mon | 6AM  | All       | Educational   | "What is Expected Value in Sports Betting?"                  |
@@ -112,7 +112,7 @@ This document contains the n8n workflow JSON template and content calendar for C
 | Mon | 6AM  | All      | Picks Preview | Monday slate                                                          |
 | Tue | 11AM | Twitter  | Engagement    | Poll: "Which sport has the most predictable outcomes?"                |
 | Wed | 6AM  | All      | Educational   | "Bankroll Management 101: The Kelly Criterion"                        |
-| Thu | 4PM  | Reddit   | Value Post    | "I built an AI that analyzes 18+ sportsbooks - here's what I learned" |
+| Thu | 4PM  | Reddit   | Value Post    | "I built an AI that analyzes 10+ sportsbooks where current provider coverage is available - here's what I learned" |
 | Fri | 6AM  | All      | Picks Preview | Weekend preview                                                       |
 | Sat | 6AM  | All      | Picks Preview | Saturday slate                                                        |
 | Sun | 9PM  | All      | Results       | Weekly performance recap                                              |

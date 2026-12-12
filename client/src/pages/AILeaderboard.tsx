@@ -97,11 +97,11 @@ export default function AILeaderboard() {
       <PageMeta />
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://chalkpicks.pro" },
-          { name: "Performance", url: "https://chalkpicks.pro/performance" },
+          { name: "Home", url: "https://chalkpicks.live" },
+          { name: "Performance", url: "https://chalkpicks.live/performance" },
           {
             name: "AI Leaderboard",
-            url: "https://chalkpicks.pro/ai-leaderboard",
+            url: "https://chalkpicks.live/ai-leaderboard",
           },
         ]}
       />
@@ -110,17 +110,17 @@ export default function AILeaderboard() {
           {
             question: "What is the ChalkPicks AI leaderboard?",
             answer:
-              "The ChalkPicks leaderboard shows real-time AI pick performance broken down by sport, including win rates, ROI, current streaks, and total picks. It updates automatically as picks are graded.",
+              "The ChalkPicks leaderboard summarizes recorded picks and settled outcomes by sport, including win rates, ROI, streaks, and sample counts where data is available. Review the displayed date range and sample size before comparing results.",
           },
           {
             question: "Which sport does ChalkPicks AI perform best on?",
             answer:
-              "Performance varies by season and sample size. Check the leaderboard for the latest rankings — historically, NBA and NHL have shown the highest win rates.",
+              "Performance varies by season, market, and sample size. Compare the current settled records by sport; we do not name a best-performing sport without a comparable, current sample.",
           },
           {
             question: "How often is the leaderboard updated?",
             answer:
-              "The leaderboard updates in real-time as games are completed and picks are graded. Results are typically posted within 30 minutes of game completion.",
+              "The leaderboard updates as final results are ingested and grading completes. Timing depends on provider availability and any result-correction window.",
           },
         ]}
       />
@@ -170,9 +170,13 @@ export default function AILeaderboard() {
                 </div>
                 <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4 text-center">
                   <div className="text-2xl font-bold text-emerald-400">
-                    +{overallStats.roi}%
+                    {overallStats.roi === null
+                      ? "—"
+                      : `${overallStats.roi >= 0 ? "+" : ""}${overallStats.roi}%`}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">ROI</div>
+                  <div className="text-xs text-slate-500 mt-1">
+                    ROI · {overallStats.roiSample} locked-odds picks
+                  </div>
                 </div>
               </div>
             )}
@@ -357,7 +361,7 @@ export default function AILeaderboard() {
                 },
                 {
                   q: "How often is the leaderboard updated?",
-                  a: "The leaderboard updates in real-time as games are completed and picks are graded. Results are typically posted within 30 minutes of game completion.",
+                  a: "The leaderboard updates as final results are ingested and grading completes. Timing depends on provider availability and any result-correction window.",
                 },
                 {
                   q: "Can I filter by time range?",

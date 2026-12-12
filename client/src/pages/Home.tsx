@@ -29,10 +29,10 @@ import NeonCard from "@/components/NeonCard";
 import { HeroBackground } from "@/components/HeroBackground";
 import { FadeIn } from "@/components/animations";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import AnnouncementBanner from "@/components/AnnouncementBanner";
+import { useEffect, useRef, useState } from "react";
 
 // Lazy-load Recharts to reduce TBT on initial page load
-const LazyRechartsChart = lazy(() => import("@/components/LazyRechartsChart"));
 import DeferredHomeTicker from "@/components/DeferredHomeTicker";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -85,10 +85,12 @@ function AnimatedCounter({
 }
 
 function LiveDashboardPreview() {
-  const { data: previewData } = trpc.picks.preview.useQuery(undefined, {
+  const { data: previewData, isLoading } = trpc.picks.preview.useQuery(undefined, {
     staleTime: 60_000,
   });
   const pick = previewData?.pick;
+  const confidence = pick?.confidenceScore != null ? `${pick.confidenceScore}%` : "—";
+  const edge = pick?.edgeScore != null ? `${Number(pick.edgeScore).toFixed(1)}%` : "—";
 
   return (
     <motion.div
@@ -97,82 +99,35 @@ function LiveDashboardPreview() {
       transition={{ duration: 0.8, delay: 0.6 }}
       className="relative max-w-md mx-auto"
     >
-      <div
-        className="absolute inset-0 rounded-2xl"
-        style={{
-          background:
-            "radial-gradient(ellipse at center, rgba(57, 255, 20, 0.08) 0%, transparent 70%)",
-          filter: "blur(40px)",
-          transform: "scale(1.2)",
-        }}
-      />
-
-      <div
-        className="relative glass-card p-6 rounded-2xl border border-white/10"
-        style={{
-          background: "rgba(10, 10, 20, 0.85)",
-          boxShadow:
-            "0 24px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(57, 255, 20, 0.04), inset 0 1px 0 rgba(255,255,255,0.06)",
-        }}
-      >
+      <div className="absolute inset-0 rounded-2xl" style={{ background: "radial-gradient(ellipse at center, rgba(57, 255, 20, 0.08) 0%, transparent 70%)", filter: "blur(40px)", transform: "scale(1.2)" }} />
+      <div className="relative glass-card p-6 rounded-2xl border border-white/10" style={{ background: "rgba(10, 10, 20, 0.85)", boxShadow: "0 24px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(57, 255, 20, 0.04), inset 0 1px 0 rgba(255,255,255,0.06)" }}>
         <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-[#39ff14] animate-pulse" />
-            <span className="text-xs font-semibold text-white/50 uppercase tracking-wider">
-              AI Pick Engine
-            </span>
-          </div>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#39ff14]/10 text-[#39ff14] font-bold">
-            LIVE
-          </span>
+          <span className="text-xs font-semibold text-white/50 uppercase tracking-wider">Live Pick Preview</span>
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-white/60 font-bold">{isLoading ? "LOADING" : pick ? "LIVE DATA" : "NO LIVE PREVIEW"}</span>
         </div>
-
-        <div className="mb-5">
-          <div className="text-lg font-bold text-white mb-1">
-            {pick
-              ? `${pick.awayTeam || "Away"} vs ${pick.homeTeam || "Home"}`
-              : "Yankees vs Red Sox"}
-          </div>
-          <div className="text-sm text-white/40">
-            {pick?.sportKey || "MLB"} · {pick?.pickType || "Moneyline"} ·{" "}
-            {pick?.recommendation || "Yankees ML"}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-4 gap-3">
-          <div className="text-center">
-            <div className="text-xl font-bold text-[#39ff14]">
-              {pick?.confidenceScore || 92}%
+        {pick ? (
+          <>
+            <div className="mb-5">
+              <div className="text-lg font-bold text-white mb-1">{pick.awayTeam || "Away"} vs {pick.homeTeam || "Home"}</div>
+              <div className="text-sm text-white/40">{pick.sportKey} · {pick.pickType} · {pick.recommendation}</div>
             </div>
-            <div className="text-[10px] text-white/35 mt-0.5">Confidence</div>
-          </div>
-          <div className="text-center">
-            <div className="text-xl font-bold text-[#f0b800]">
-              +{pick?.edgeScore ? Number(pick.edgeScore).toFixed(1) : "7.3"}%
+            <div className="grid grid-cols-2 gap-3">
+              <div className="text-center rounded-lg bg-white/5 p-3">
+                <div className="text-xl font-bold text-[#39ff14]">{confidence}</div>
+                <div className="text-[10px] text-white/45 mt-0.5">Model confidence</div>
+              </div>
+              <div className="text-center rounded-lg bg-white/5 p-3">
+                <div className="text-xl font-bold text-[#f0b800]">{edge}</div>
+                <div className="text-[10px] text-white/45 mt-0.5">Estimated edge</div>
+              </div>
             </div>
-            <div className="text-[10px] text-white/35 mt-0.5">+EV Edge</div>
-          </div>
-          <div className="text-center">
-            <div className="text-xl font-bold text-[#60a5fa]">2.1%</div>
-            <div className="text-[10px] text-white/35 mt-0.5">Kelly Bet</div>
-          </div>
-          <div className="text-center">
-            <div className="text-xl font-bold text-[#06b6d4]">14.2%</div>
-            <div className="text-[10px] text-white/35 mt-0.5">Exp. ROI</div>
-          </div>
-        </div>
-
-        <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Flame className="w-3.5 h-3.5 text-[#f97316]" />
-            <span className="text-xs text-white/50">Steam Detected</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-[#39ff14] font-semibold">
-              Strong Buy
-            </span>
-            <ArrowRight className="w-3 h-3 text-[#39ff14]" />
-          </div>
+            <p className="text-[11px] text-white/40 mt-4">Scores are model outputs, not win probabilities or guarantees. Market coverage and freshness vary by source.</p>
+          </>
+        ) : (
+          <div className="py-8 text-center text-sm text-white/50">{isLoading ? "Checking current pick data…" : "No current pick preview is available. Missing data is not replaced with sample picks."}</div>
+        )}
+        <div className="mt-4 pt-4 border-t border-white/5 flex justify-end">
+          <Link href="/picks" className="inline-flex items-center gap-2 text-xs font-semibold text-[#39ff14]">View picks <ArrowRight className="w-3 h-3" /></Link>
         </div>
       </div>
     </motion.div>
@@ -183,13 +138,13 @@ const features = [
   {
     icon: Brain,
     title: "AI Pick Engine",
-    desc: "Neural network analyzes thousands of data points — player stats, matchup history, weather, injuries — generating picks with confidence scores.",
+    desc: "Models evaluate available statistical, matchup, and market inputs, with confidence and uncertainty context.",
     color: "#39ff14",
   },
   {
     icon: Percent,
     title: "+EV Finder",
-    desc: "Scan real-time odds from 10+ sportsbooks to surface positive expected value bets. Only bet when the math is on your side.",
+    desc: "Scan real-time odds from tracked sportsbooks to surface positive expected value candidates. Use the math as a reference, not a guarantee.",
     color: "#f0b800",
   },
   {
@@ -225,13 +180,13 @@ const features = [
   {
     icon: BarChart3,
     title: "Advanced Backtesting",
-    desc: "Test any strategy against years of historical data. Filter by sport, confidence, bet type, and date range.",
+    desc: "Phase 2 planned: historical strategy evaluation with documented data coverage, sample sizes, and cost assumptions.",
     color: "#a855f7",
   },
   {
     icon: Target,
     title: "CLV Tracker",
-    desc: "Track your closing line value on every bet. CLV is the #1 predictor of long-term profitability.",
+    desc: "Compare entry prices with matching closing market prices when available. CLV is a process metric, not a guarantee of profit.",
     color: "#06b6d4",
   },
 ];
@@ -268,16 +223,25 @@ export default function Home() {
   });
   const handleEmailCapture = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!emailCapture || !emailCapture.includes("@")) {
+    const normalizedEmail = emailCapture.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       toast.error("Enter a valid email.");
       return;
     }
-    newsletterMutation.mutate({ email: emailCapture, source: "home" });
+    newsletterMutation.mutate({ email: normalizedEmail, source: "home" });
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-16 md:pb-0">
+    <div className="min-h-screen mobile-nav-page bg-background text-foreground">
       <Navbar />
+      <AnnouncementBanner
+        storageKey="cp_domain_migration_pro_v1"
+        returningUsersOnly
+        message="ChalkPicks is now on chalkpicks.live. Update your bookmark for the official site."
+        ctaLabel="Open .pro"
+        ctaHref="https://chalkpicks.live/"
+        variant="cyan"
+      />
 
       {/* ─── HERO SECTION ─── */}
       <section className="relative pt-28 pb-20 sm:pt-32 lg:pt-36 lg:pb-28 overflow-hidden">
@@ -542,22 +506,10 @@ export default function Home() {
             </FadeIn>
 
             <FadeIn direction="right">
-              <NeonCard className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-sm font-medium text-white/50">
-                    Model ROI — 6 Month
-                  </span>
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-card-static text-xs font-semibold text-[#39ff14]">
-                    <Activity className="w-3 h-3" /> +23.1%
-                  </div>
-                </div>
-                <Suspense
-                  fallback={
-                    <div className="w-full h-[240px] animate-pulse rounded-lg bg-white/5" />
-                  }
-                >
-                  <LazyRechartsChart />
-                </Suspense>
+              <NeonCard className="p-6 flex flex-col justify-center min-h-[300px]">
+                <h3 className="text-lg font-semibold text-white mb-2">Performance transparency</h3>
+                <p className="text-sm text-white/55 mb-5">Review settled picks, sample sizes, ROI methodology, and closing-line value where verified ledger data is available.</p>
+                <Link href="/performance" className="inline-flex items-center gap-2 text-sm font-semibold text-[#39ff14]">View verified performance <ArrowRight className="w-4 h-4" /></Link>
               </NeonCard>
             </FadeIn>
           </div>
@@ -773,7 +725,10 @@ export default function Home() {
                     </span>
                   </div>
                 ) : (
-                  <form onSubmit={handleEmailCapture} className="flex gap-2">
+                  <form
+                    onSubmit={handleEmailCapture}
+                    className="flex flex-col gap-3 sm:flex-row"
+                  >
                     <Input
                       type="email"
                       placeholder="your@email.com"
@@ -781,12 +736,13 @@ export default function Home() {
                       onChange={e => setEmailCapture(e.target.value)}
                       aria-label="Email address for free daily pick"
                       autoComplete="email"
-                      className="flex-1 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-[#39ff14]/50 h-11"
+                      required
+                      className="w-full min-w-0 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-[#39ff14]/50 h-11 sm:flex-1"
                     />
                     <button
                       type="submit"
                       disabled={newsletterMutation.isPending}
-                      className="btn-premium px-6 py-2.5 text-sm font-semibold whitespace-nowrap h-11"
+                      className="btn-premium w-full px-6 py-2.5 text-sm font-semibold whitespace-nowrap h-11 sm:w-auto"
                     >
                       {newsletterMutation.isPending
                         ? "Sending..."
@@ -1010,12 +966,45 @@ export default function Home() {
               </div>
             </div>
           </div>
+          <section
+            aria-label="Important legal and informational notice"
+            className="mb-8 rounded-xl border border-white/8 bg-white/[0.02] px-4 py-4 sm:px-5"
+          >
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-white/55 mb-2">
+              Important Information
+            </h4>
+            <p className="text-[11px] sm:text-xs leading-relaxed text-white/40">
+              ChalkPicks is an independent sports analytics and research
+              platform. We do not accept, place, transmit, or process wagers,
+              operate a sportsbook or betting exchange, or hold customer funds.
+              Our content, statistics, projections, picks, ratings, and tools
+              are provided for informational and educational purposes only and
+              are not financial, investment, legal, or gambling advice. Nothing
+              on this website is a promise or guarantee of accuracy, a winning
+              outcome, or profit. Sports data, odds, and other third-party
+              information may be delayed, incomplete, or inaccurate; always
+              verify current information independently before making decisions.
+              Past performance is not indicative of future results. If you
+              choose to wager with an independent third-party operator, you do
+              so at your own risk and are responsible for complying with all
+              applicable laws, age requirements, and location restrictions.
+              Please gamble responsibly.
+            </p>
+            <p className="text-[11px] sm:text-xs leading-relaxed text-white/40 mt-2">
+              ChalkPicks is not affiliated with, endorsed by, or sponsored by
+              Pinnacle, PrizePicks, Underdog, DraftKings, FanDuel, or any
+              professional sports league or governing body. All third-party
+              names, trademarks, and logos are the property of their respective
+              owners and are used only to identify their respective products or
+              organizations.
+            </p>
+          </section>
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-white/5">
             <div className="text-xs text-white/45">
               © 2026 ChalkPicks Pro. All rights reserved. Analyze responsibly.
             </div>
             <div className="text-xs text-white/45">
-              Predictive sports analysis involves variance. Past performance
+              Predictive sports analysis involves uncertainty. Past performance
               does not guarantee future results.
             </div>
           </div>

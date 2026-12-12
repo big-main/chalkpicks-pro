@@ -1,14 +1,18 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 
-const LOGO_URL = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663518369468/UFErFNbZfWFixyyI.png";
+const LOGO_URL =
+  "https://files.manuscdn.com/user_upload_by_module/session_file/310519663518369468/UFErFNbZfWFixyyI.png";
 
 interface AuthPageShellProps {
   children: React.ReactNode;
   rightLink: { href: string; label: string; variant?: "default" | "outline" };
 }
 
-export default function AuthPageShell({ children, rightLink }: AuthPageShellProps) {
+export default function AuthPageShell({
+  children,
+  rightLink,
+}: AuthPageShellProps) {
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground relative overflow-hidden">
       {/* Ambient background glow */}
@@ -17,35 +21,34 @@ export default function AuthPageShell({ children, rightLink }: AuthPageShellProp
       {/* Top bar */}
       <div className="relative z-10 border-b border-border/50 backdrop-blur-sm">
         <div className="container h-16 flex items-center justify-between">
-          <Link href="/">
-            <a className="flex items-center gap-2 group">
-              <img
-                src={LOGO_URL}
-                alt="ChalkPicks"
-                className="h-14 w-auto transition-all group-hover:scale-105"
-                style={{ filter: "drop-shadow(0 0 14px rgba(245, 158, 11, 0.55)) drop-shadow(0 0 6px rgba(239, 68, 68, 0.35))" }}
-              />
-            </a>
+          <Link href="/" className="flex items-center gap-2 group">
+            <img
+              src={LOGO_URL}
+              alt="ChalkPicks"
+              className="h-14 w-auto transition-all group-hover:scale-105"
+              style={{
+                filter:
+                  "drop-shadow(0 0 14px rgba(245, 158, 11, 0.55)) drop-shadow(0 0 6px rgba(239, 68, 68, 0.35))",
+              }}
+            />
           </Link>
           <Link href={rightLink.href}>
-            <a>
-              <Button
-                className={rightLink.variant === "outline"
+            <Button
+              className={
+                rightLink.variant === "outline"
                   ? "btn-outline-premium text-sm"
-                  : "btn-premium text-sm"}
-              >
-                {rightLink.label}
-              </Button>
-            </a>
+                  : "btn-premium text-sm"
+              }
+            >
+              {rightLink.label}
+            </Button>
           </Link>
         </div>
       </div>
 
       {/* Main content */}
       <div className="relative z-10 flex-1 flex items-center justify-center p-4">
-        <div className="w-full max-w-md">
-          {children}
-        </div>
+        <div className="w-full max-w-md">{children}</div>
       </div>
 
       {/* Footer */}

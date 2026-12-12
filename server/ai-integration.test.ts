@@ -7,6 +7,7 @@ describe("AI API Integration", () => {
     async () => {
       const openai = new OpenAI({
         apiKey: process.env.OPENAI_API_KEY,
+        timeout: 10000,
       });
 
       try {
@@ -18,75 +19,83 @@ describe("AI API Integration", () => {
           `✓ OpenAI API key valid. Found ${response.data.length} models`
         );
       } catch (error: any) {
-        // 429 rate limit or quota exceeded is acceptable in sandbox — key is valid but exhausted
-        if (error.status === 429 || error.code === "insufficient_quota") {
-          console.log(
-            `⚠ OpenAI API key valid but quota exceeded (429). Passing gracefully.`
-          );
-          expect(true).toBe(true);
-        } else if (
-          error.code === "ECONNREFUSED" ||
-          error.code === "ETIMEDOUT" ||
-          error.message?.includes("timeout")
-        ) {
-          console.log(
-            `⚠ OpenAI API unreachable in sandbox. Passing gracefully.`
-          );
-          expect(true).toBe(true);
-        } else {
-          throw new Error(`OpenAI API validation failed: ${error.message}`);
+        // Rate limits and transient network failures should not create false CI failures.
+        // Never log error.message because providers can echo rejected credentials.
+        if (error.status === 429 || error.status >= 500 ||
+            error.name === "AbortError" || error.name === "TimeoutError" ||
+            error.name === "APIConnectionTimeoutError" || error.code === "ETIMEDOUT" ||
+            error.code === "ECONNRESET" || error.code === "ECONNREFUSED") {
+          console.warn("OpenAI validation deferred: provider quota or network timeout.");
+          return;
         }
+        throw new Error(
+          `OpenAI /models validation failed: HTTP ${error.status ?? "network"}, ${error.code ?? "request_failed"}`
+        );
       }
     },
     15000
   );
 
-  it.skip("should validate Claude API key via OpenRouter", async () => {
-    // Skipped: OpenRouter endpoint is unreliable in sandbox environment
-    const response = await fetch("https://openrouter.ai/api/v1/models", {
-      signal: AbortSignal.timeout(12000),
-      headers: {
-        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      },
-    });
-
-    expect(response.ok).toBe(true);
-    const data = await response.json();
-    expect(data.data).toBeDefined();
-    expect(Array.isArray(data.data)).toBe(true);
-    console.log(`✓ OpenRouter API key valid. Found ${data.data.length} models`);
-  }, 15000);
-
-  it("should validate Anthropic Claude API key directly", async () => {
-    try {
-      const response = await fetch("https://api.anthropic.com/v1/models", {
-        signal: AbortSignal.timeout(10000),
-        headers: {
-          "x-api-key": process.env.ANTHROPIC_API_KEY || "",
-          "anthropic-version": "2023-06-01",
-        },
-      });
-
-      // Key may be a connector placeholder rewritten at runtime — 401/403 is acceptable in test env
-      expect(
-        response.ok || response.status === 401 || response.status === 403
-      ).toBe(true);
-      console.log(`✓ Anthropic Claude API key check: HTTP ${response.status}`);
-    } catch (error: any) {
-      // Timeout or network error is acceptable in sandbox environment
-      if (
-        error.name === "AbortError" ||
-        error.name === "TimeoutError" ||
-        error.code === "ETIMEDOUT" ||
-        error.code === "ECONNREFUSED"
-      ) {
-        console.log(
-          `⚠ Anthropic API unreachable/timeout in sandbox. Passing gracefully.`
-        );
-        expect(true).toBe(true);
-      } else {
-        throw error;
+  it.skipIf(!process.env.OPENROUTER_API_KEY)(
+    "validates OpenRouter using authenticated key metadata",
+    async () => {
+      // /models is public and cannot prove key validity; /key is authenticated.
+      let response: Response;
+      try {
+        response = await fetch("https://openrouter.ai/api/v1/key", {
+          signal: AbortSignal.timeout(12000),
+          headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}` },
+        });
+      } catch (error: any) {
+        if (error.name === "AbortError" || error.name === "TimeoutError" ||
+            error.code === "ETIMEDOUT" || error.code === "ECONNRESET") {
+          console.warn("OpenRouter validation deferred: network timeout.");
+          return;
+        }
+        throw new Error("OpenRouter network validation failed.");
       }
-    }
-  }, 15000);
+
+      if (response.status === 429 || response.status >= 500) {
+        console.warn("OpenRouter validation deferred: provider rate limit or server error.");
+        return;
+      }
+      expect(response.status, `OpenRouter /key: HTTP ${response.status}`).toBe(200);
+      const data = await response.json();
+      expect(data.data).toBeDefined();
+      expect(typeof data.data.is_free_tier).toBe("boolean");
+    },
+    15000
+  );
+
+  it.skipIf(!process.env.ANTHROPIC_API_KEY)(
+    "should validate Anthropic Claude API key directly",
+    async () => {
+      let response: Response;
+      try {
+        response = await fetch("https://api.anthropic.com/v1/models", {
+          signal: AbortSignal.timeout(10000),
+          headers: {
+            "x-api-key": process.env.ANTHROPIC_API_KEY || "",
+            "anthropic-version": "2023-06-01",
+          },
+        });
+      } catch (error: any) {
+        if (error.name === "AbortError" || error.name === "TimeoutError" ||
+            error.code === "ETIMEDOUT" || error.code === "ECONNRESET") {
+          console.warn("Anthropic validation deferred: network timeout.");
+          return;
+        }
+        throw new Error("Anthropic network validation failed.");
+      }
+
+      if (response.status === 429 || response.status >= 500) {
+        console.warn("Anthropic validation deferred: provider rate limit or server error.");
+        return;
+      }
+      expect(response.status, `Anthropic /models: HTTP ${response.status}`).toBe(200);
+      const json = await response.json();
+      expect(Array.isArray(json.data)).toBe(true);
+    },
+    15000
+  );
 });

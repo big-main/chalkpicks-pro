@@ -8,11 +8,11 @@ import { invokeLLM, type Message } from "../_core/llm";
  *
  * Public but tightly bounded: short history, small responses, per-IP rate
  * limiting, and a system prompt that keeps it on ChalkPicks topics with
- * responsible-gambling guardrails. Uses invokeLLM's normal provider chain
- * (local Ollama for cheap/fast when healthy, hosted model as fallback).
+ * responsible-gambling guardrails. Uses Manus's built-in gpt-5-mini explicitly
+ * so the public assistant does not depend on external provider keys or Ollama.
  */
 
-const SYSTEM_PROMPT = `You are ChalkPal, the friendly in-site assistant for ChalkPicks (chalkpicks.pro), an AI-powered sports betting ANALYTICS platform.
+const SYSTEM_PROMPT = `You are ChalkPal, the friendly in-site assistant for ChalkPicks (chalkpicks.live), an AI-powered sports betting ANALYTICS platform.
 
 What you help with:
 - Explaining ChalkPicks tools: AI Picks (/picks), +EV Finder (/ev-finder), Arbitrage Finder (/arbitrage), Odds Comparison (/odds-comparison), Line Movement (/line-movement), CLV Tracker (/clv-tracker), Parlay Builder (/parlay-builder), Bankroll Tracker (/bankroll-tracker), free calculators under /tools and /bet-calculator.
@@ -84,9 +84,10 @@ export const assistantRouter = router({
 
       try {
         const result = await invokeLLM({
+          model: "gpt-5-mini",
           messages,
           maxTokens: 400,
-          complexity: "medium",
+          reasoning: { effort: "minimal" },
         });
         const content = result.choices[0]?.message?.content;
         const reply =

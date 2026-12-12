@@ -66,19 +66,20 @@ export default function FreePick() {
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes("@")) {
+    const normalizedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       toast.error("Please enter a valid email address.");
       return;
     }
-    newsletterMutation.mutate({ email });
+    newsletterMutation.mutate({ email: normalizedEmail });
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen mobile-nav-page bg-background">
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative pt-24 pb-16 overflow-hidden">
+      <section className="page-top relative pb-16 overflow-hidden">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
@@ -317,18 +318,19 @@ export default function FreePick() {
           ) : (
             <form
               onSubmit={handleSubscribe}
-              className="flex gap-2 max-w-md mx-auto"
+              className="flex w-full max-w-md mx-auto flex-col gap-3 sm:flex-row"
             >
               <Input
                 type="email"
                 placeholder="your@email.com"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="flex-1"
+                className="w-full min-w-0 sm:flex-1"
+                required
               />
               <Button
                 type="submit"
-                className="btn-cta px-6"
+                className="btn-cta w-full px-6 sm:w-auto"
                 disabled={newsletterMutation.isPending}
               >
                 {newsletterMutation.isPending ? "..." : "Subscribe"}
@@ -382,7 +384,7 @@ export default function FreePick() {
                   PREMIUM
                 </Badge>
                 <span className="text-sm font-medium text-foreground">
-                  From $9.99/day
+                  From $9.99/month
                 </span>
               </div>
               <ul className="space-y-2 text-sm text-muted-foreground">

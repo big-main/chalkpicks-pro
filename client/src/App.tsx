@@ -16,10 +16,10 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { usePageTracking } from "@/hooks/usePageTracking";
+import { WebMCPTools } from "@/components/WebMCPTools";
 
 import Home from "./pages/Home";
 import NotFound from "@/pages/NotFound";
-import { SwipeNavProvider } from "@/components/SwipeNavProvider";
 import { BackButton } from "@/components/BackButton";
 const DeferredGlobalWidgets = lazy(
   () => import("@/components/DeferredGlobalWidgets")
@@ -72,6 +72,7 @@ const UserProfile = lazy(() => import("@/pages/UserProfile"));
 const Sportsbooks = lazy(() => import("@/pages/Sportsbooks"));
 const Sponsors = lazy(() => import("@/pages/Sponsors"));
 const AdminPanel = lazy(() => import("@/pages/AdminPanel"));
+const DataIntelligence = lazy(() => import("@/pages/DataIntelligence"));
 const AdminStats = lazy(() =>
   import("@/pages/AdminStats").then(m => ({ default: m.AdminStats }))
 );
@@ -132,6 +133,7 @@ const VerifyIndex = lazy(() => import("@/pages/VerifyIndex"));
 const Methodology = lazy(() => import("@/pages/Methodology"));
 const HowItWorks = lazy(() => import("@/pages/HowItWorks"));
 const AppLinkTest = lazy(() => import("@/pages/AppLinkTest"));
+const AIResearchLibrary = lazy(() => import("@/pages/AIResearchLibrary"));
 
 function PageLoader() {
   return (
@@ -181,6 +183,7 @@ function Router() {
                 component={LeaderboardProfile}
               />
               <Route path="/pricing" component={Pricing} />
+              <Route path="/research" component={AIResearchLibrary} />
               <Route path="/payment/success" component={PaymentSuccess} />
               <Route path="/matchup-analysis" component={MatchupAnalysis} />
               <Route
@@ -226,6 +229,10 @@ function Router() {
               <Route path="/sportsbooks" component={Sportsbooks} />
               <Route path="/sponsors" component={Sponsors} />
               <Route path="/admin" component={AdminPanel} />
+              <Route
+                path="/admin/data-intelligence"
+                component={DataIntelligence}
+              />
               <Route path="/admin/stats" component={AdminStats} />
               <Route path="/credits" component={CreditDashboard} />
               <Route path="/prop-builder" component={PropBuilder} />
@@ -331,13 +338,12 @@ function App() {
       <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
           <Toaster richColors position="top-right" />
-          <SwipeNavProvider>
-            <BackButton />
-            <Router />
-            <Suspense fallback={null}>
-              <DeferredGlobalWidgets />
-            </Suspense>
-          </SwipeNavProvider>
+          <BackButton />
+          <WebMCPTools />
+          <Router />
+          <Suspense fallback={null}>
+            <DeferredGlobalWidgets />
+          </Suspense>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

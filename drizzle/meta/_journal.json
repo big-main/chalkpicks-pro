@@ -183,6 +183,41 @@
       "when": 1785459778683,
       "tag": "0025_chubby_epoch",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1794627339282,
+      "tag": "0026_youthful_rhino",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "5",
+      "when": 1794795277511,
+      "tag": "0027_tired_justin_hammer",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "5",
+      "when": 1796447645409,
+      "tag": "0028_wandering_killmonger",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "5",
+      "when": 1796947200000,
+      "tag": "0029_pick_dedupe_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "5",
+      "when": 1797033462919,
+      "tag": "0030_player_prop_walk_forward",
+      "breakpoints": true
     }
   ]
 }

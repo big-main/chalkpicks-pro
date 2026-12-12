@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import { trpc } from "@/lib/trpc";
 import NeonCard from "@/components/NeonCard";
 import PricingCard from "@/components/PricingCard";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 import {
   Check,
   Zap,
@@ -18,141 +19,8 @@ import {
   Loader2,
   ArrowRight,
   Sparkles,
-  Gift,
   Percent,
-  Clock,
 } from "lucide-react";
-
-// ─── Countdown timer hook ─────────────────────────────────────────────────────
-
-function useCountdown() {
-  // Offer expires 72 hours from the user's first visit (stored in localStorage)
-  const [endTime] = useState(() => {
-    const stored = localStorage.getItem("chalk15_expires");
-    if (stored) return parseInt(stored);
-    const expires = Date.now() + 72 * 60 * 60 * 1000; // 72 hours
-    localStorage.setItem("chalk15_expires", expires.toString());
-    return expires;
-  });
-
-  const [timeLeft, setTimeLeft] = useState(() =>
-    Math.max(0, endTime - Date.now())
-  );
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const remaining = Math.max(0, endTime - Date.now());
-      setTimeLeft(remaining);
-      if (remaining <= 0) clearInterval(interval);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [endTime]);
-
-  const hours = Math.floor(timeLeft / (1000 * 60 * 60));
-  const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
-  const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
-
-  return { hours, minutes, seconds, expired: timeLeft <= 0 };
-}
-
-// ─── Promo Banner with Countdown ─────────────────────────────────────────────
-
-function PromoBanner({ onApply }: { onApply: () => void }) {
-  const { hours, minutes, seconds, expired } = useCountdown();
-
-  if (expired) return null;
-
-  const pad = (n: number) => n.toString().padStart(2, "0");
-
-  return (
-    <div
-      className="relative mb-4 overflow-hidden rounded-xl"
-      style={{
-        background:
-          "linear-gradient(135deg, rgba(57,255,20,0.06) 0%, rgba(212,160,23,0.06) 100%)",
-        border: "1px solid rgba(57,255,20,0.15)",
-      }}
-    >
-      {/* Animated shimmer */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div
-          className="absolute -inset-full animate-[shimmer_3s_ease-in-out_infinite]"
-          style={{
-            background:
-              "linear-gradient(90deg, transparent 0%, rgba(57,255,20,0.03) 50%, transparent 100%)",
-          }}
-        />
-      </div>
-
-      <div className="relative px-6 py-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-10 h-10 flex items-center justify-center rounded-xl"
-              style={{
-                background: "rgba(57,255,20,0.1)",
-                border: "1px solid rgba(57,255,20,0.2)",
-              }}
-            >
-              <Gift className="w-5 h-5 text-brand-green" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">
-                  Limited Time Offer
-                </span>
-                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-brand-green/10 text-brand-green border border-brand-green/20">
-                  15% OFF
-                </span>
-              </div>
-              <p className="text-xs text-white/50 mt-0.5">
-                Use code{" "}
-                <span className="font-mono font-bold text-brand-green">
-                  CHALK15
-                </span>{" "}
-                at checkout for 15% off any plan
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onApply}
-            className="hidden sm:flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-all hover:scale-105"
-            style={{
-              background: "rgba(57,255,20,0.08)",
-              border: "1px solid rgba(57,255,20,0.25)",
-              color: "#39ff14",
-            }}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Apply Code
-          </button>
-        </div>
-
-        {/* Countdown timer */}
-        <div
-          className="flex items-center gap-2 mt-3 pt-3"
-          style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}
-        >
-          <Clock className="w-3.5 h-3.5 text-brand-gold" />
-          <span className="text-xs text-white/50">Offer expires in:</span>
-          <div className="flex items-center gap-1">
-            <span className="px-1.5 py-0.5 text-xs font-mono font-bold rounded bg-white/5 text-brand-green border border-white/10">
-              {pad(hours)}
-            </span>
-            <span className="text-white/30 text-xs">:</span>
-            <span className="px-1.5 py-0.5 text-xs font-mono font-bold rounded bg-white/5 text-brand-green border border-white/10">
-              {pad(minutes)}
-            </span>
-            <span className="text-white/30 text-xs">:</span>
-            <span className="px-1.5 py-0.5 text-xs font-mono font-bold rounded bg-white/5 text-brand-green border border-white/10">
-              {pad(seconds)}
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ─── Plan meta ────────────────────────────────────────────────────────────────
 
@@ -212,7 +80,7 @@ const FEATURE_CATEGORIES = [
         daily: true,
         monthly: true,
         yearly: true,
-        description: "Real-time stats from 10+ sportsbooks",
+        description: "Real-time stats from tracked sportsbooks",
       },
       {
         name: "Leaderboard access",
@@ -278,7 +146,8 @@ const FEATURE_CATEGORIES = [
         daily: false,
         monthly: true,
         yearly: true,
-        description: "Find risk-free arbitrage opportunities",
+        description:
+          "Find potential arbitrage opportunities with execution-risk warnings",
       },
       {
         name: "Bankroll tracker",
@@ -300,7 +169,7 @@ const FEATURE_CATEGORIES = [
         description: "Access to real prediction market data",
       },
       {
-        name: "Odds comparison (18+ books)",
+        name: "Odds comparison across available books",
         daily: false,
         monthly: true,
         yearly: true,
@@ -376,6 +245,9 @@ export default function Pricing() {
   const [showComparison, setShowComparison] = useState(false);
   const [promoCode, setPromoCode] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
+  const [promoValidatedTier, setPromoValidatedTier] = useState<
+    "monthly" | null
+  >(null);
   const [promoError, setPromoError] = useState("");
   const [promoDiscount, setPromoDiscount] = useState(0);
   const [promoDiscountType, setPromoDiscountType] = useState<
@@ -397,17 +269,6 @@ export default function Pricing() {
   const [promoValidating, setPromoValidating] = useState(false);
   const [promoQueryCode, setPromoQueryCode] = useState("");
 
-  // Auto-apply promo code from URL params (e.g. /pricing?promo=EXIT15)
-  React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const urlPromo = params.get("promo");
-    if (urlPromo && !promoApplied && !promoCode) {
-      setPromoCode(urlPromo.toUpperCase());
-      setPromoQueryCode(urlPromo.toUpperCase());
-      setPromoValidating(true);
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   const { data: promoResult, error: promoQueryError } =
     trpc.promoCode.validate.useQuery(
       { code: promoQueryCode, tier: "monthly" },
@@ -421,6 +282,7 @@ export default function Pricing() {
     if (!promoValidating) return;
     if (promoResult) {
       setPromoApplied(true);
+      setPromoValidatedTier("monthly");
       setPromoError("");
       setPromoDiscount(promoResult.discount ?? 0);
       setPromoDiscountType(
@@ -434,6 +296,7 @@ export default function Pricing() {
     if (!promoValidating) return;
     if (promoQueryError) {
       setPromoApplied(false);
+      setPromoValidatedTier(null);
       setPromoError(promoQueryError.message || "Invalid promo code");
       setPromoValidating(false);
     }
@@ -456,6 +319,7 @@ export default function Pricing() {
     if (!promoCode.trim()) return;
     setPromoError("");
     setPromoApplied(false);
+    setPromoValidatedTier(null);
     setPromoValidating(true);
     setPromoQueryCode(promoCode.trim());
   };
@@ -467,6 +331,12 @@ export default function Pricing() {
       window.location.href = "/signup?redirect=/pricing";
       return;
     }
+    if (promoApplied && promoValidatedTier !== tier) {
+      setPromoError(
+        "This promo code is currently available for the Pro plan only. Select Pro or remove the code to continue."
+      );
+      return;
+    }
     setLoadingTier(tier);
     createCheckout.mutate({
       tier,
@@ -475,8 +345,8 @@ export default function Pricing() {
     });
   };
 
-  const getDiscountedPrice = (amountCents: number) => {
-    if (!promoApplied) return amountCents;
+  const getDiscountedPrice = (amountCents: number, tier: string) => {
+    if (!promoApplied || promoValidatedTier !== tier) return amountCents;
     if (promoDiscountType === "percentage") {
       return Math.max(
         0,
@@ -550,12 +420,12 @@ export default function Pricing() {
         description="AI-powered sports betting picks and analytics platform with +EV finder, CLV tracker, arbitrage detector, and line movement alerts. Daily, Monthly, and Yearly subscription plans."
         price="19.99"
         priceCurrency="USD"
-        url="https://chalkpicks.pro/pricing"
+        url="https://chalkpicks.live/pricing"
       />
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://chalkpicks.pro" },
-          { name: "Pricing", url: "https://chalkpicks.pro/pricing" },
+          { name: "Home", url: "https://chalkpicks.live" },
+          { name: "Pricing", url: "https://chalkpicks.live/pricing" },
         ]}
       />
       <Navbar />
@@ -583,8 +453,7 @@ export default function Pricing() {
           </h1>
           <p className="mt-4 text-lg max-w-xl mx-auto text-white/45">
             Join {siteStats ? siteStats.totalMembers.toLocaleString() : "other"}{" "}
-            sharp bettors using AI-powered analytics, real-time odds, and
-            professional tools to beat the books.
+            sports fans and market researchers using AI-assisted analytics, supported odds data, and professional tools to compare markets.
           </p>
           {/* Live social proof pills */}
           <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
@@ -632,11 +501,6 @@ export default function Pricing() {
             PROMO CODE SECTION — Prominent banner + input
             ═══════════════════════════════════════════════════════════════════════ */}
         <div className="max-w-2xl mx-auto mb-14">
-          {/* Promo banner callout with countdown */}
-          {!promoApplied && (
-            <PromoBanner onApply={() => setPromoCode("CHALK15")} />
-          )}
-
           {/* Promo code input card */}
           <NeonCard
             className="p-6"
@@ -664,7 +528,7 @@ export default function Pricing() {
                 </span>
                 <p className="text-xs text-white/40">
                   {promoApplied
-                    ? `${promoDiscountType === "percentage" ? `${promoDiscount}%` : `$${promoDiscount}`} off applied to all plans below`
+                    ? `${promoDiscountType === "percentage" ? `${promoDiscount}%` : `$${promoDiscount}`} off applied to the validated Pro plan below`
                     : "Enter your code below to unlock exclusive savings"}
                 </p>
               </div>
@@ -680,7 +544,7 @@ export default function Pricing() {
                     setPromoApplied(false);
                     setPromoError("");
                   }}
-                  placeholder="CHALK15"
+                  placeholder="Enter promo code"
                   className="w-full px-4 py-3 text-sm font-mono font-semibold tracking-wider rounded-xl bg-white/5 border text-white placeholder:text-white/25 outline-none transition-all"
                   style={{
                     borderColor: promoApplied
@@ -754,7 +618,7 @@ export default function Pricing() {
                   {promoDiscountType === "percentage"
                     ? `${promoDiscount}% off`
                     : `$${promoDiscount} off`}{" "}
-                  all plans! Discount reflected in prices below.
+                  the Pro plan. Discount reflected in the Pro price below.
                 </p>
               </div>
             )}
@@ -779,7 +643,10 @@ export default function Pricing() {
         {/* Pricing cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-5xl mx-auto mb-14">
           {plans.map(plan => {
-            const discountedCents = getDiscountedPrice(plan.amountCents);
+            const discountedCents = getDiscountedPrice(
+              plan.amountCents,
+              plan.key
+            );
             const hasDiscount =
               promoApplied && discountedCents < plan.amountCents;
             const isCurrent = isActive && currentTier === plan.key;

@@ -6,6 +6,7 @@ import express, {
 } from "express";
 import crypto from "crypto";
 import { getDb } from "./db";
+import { ensureResponsibleGamingDisclosure } from "./_core/contentCompliance";
 import { blogPosts, picks, games, oddsSnapshots } from "../drizzle/schema";
 import { and, eq, inArray, asc } from "drizzle-orm";
 
@@ -260,7 +261,7 @@ export function registerWorkerRoutes(app: Express) {
     await db.insert(blogPosts).values({
       title: title.trim(),
       slug,
-      content,
+      content: ensureResponsibleGamingDisclosure(content),
       contentHtml: typeof contentHtml === "string" ? contentHtml : null,
       excerpt: typeof excerpt === "string" ? excerpt.slice(0, 500) : null,
       seoDescription:

@@ -15,7 +15,7 @@
  *       If not set, falls back to ESPN-only data (still works).
  */
 
-// ─── Types ──────────────────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────
 
 export interface GameScore {
   gameId: string;
@@ -37,6 +37,7 @@ export interface PlayerStats {
 
 export interface InjuryReport {
   playerName: string;
+  source?: string;
   team: string;
   status: "Out" | "Doubtful" | "Questionable" | "Probable" | "Day-to-Day";
   description: string;
@@ -61,12 +62,21 @@ const API_SPORTS_HOSTS: Record<string, string> = {
   nhl: "v1.hockey.api-sports.io",
 };
 
-const CURRENT_SEASONS: Record<string, string> = {
-  nfl: "2025",
-  nba: "2025-2026",
-  mlb: "2026",
-  nhl: "2025-2026",
-};
+/** Resolve API-Sports season identifiers at runtime. */
+function getCurrentSeason(sport: string, now = new Date()): string | null {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth() + 1;
+  switch (sport.toLowerCase()) {
+    case "nfl": return String(month >= 7 ? year : year - 1);
+    case "nba":
+    case "nhl": {
+      const startYear = month >= 10 ? year : year - 1;
+      return String(startYear) + "-" + String(startYear + 1);
+    }
+    case "mlb": return String(year);
+    default: return null;
+  }
+}
 
 const LEAGUE_IDS: Record<string, number> = {
   nfl: 1,
@@ -90,7 +100,7 @@ function checkRateLimit(): boolean {
   return dailyRequestCount < DAILY_LIMIT;
 }
 
-// ─── In-Memory Cache ────────────────────────────────────────────────────────
+// ─── In-Memory Cache ───────────────────────────────────────────────────────
 
 const cache = new Map<string, { data: unknown; expires: number }>();
 
@@ -113,7 +123,7 @@ function setCache(key: string, data: unknown, ttlMs: number): void {
   cache.set(key, { data, expires: Date.now() + ttlMs });
 }
 
-// ─── Core Request ───────────────────────────────────────────────────────────
+// ─── Core Request ────────────────────────────────────────────────────────
 
 async function apiSportsRequest<T>(
   sport: string,
@@ -154,7 +164,7 @@ async function apiSportsRequest<T>(
 
     const json = (await response.json()) as { response?: T; errors?: unknown };
     if (json.errors && Object.keys(json.errors as object).length > 0) {
-      console.error(`[SportsData] API error:`, json.errors);
+      console.error("[SportsData] API error:", json.errors);
       return null;
     }
 
@@ -201,7 +211,7 @@ async function espnRequest<T>(sport: string, endpoint: string): Promise<T | null
   }
 }
 
-// ─── Public API ─────────────────────────────────────────────────────────────
+// ─── Public API ────────────────────────────────────────────────────────────
 
 export async function areGamesInProgress(sport: string = "nfl"): Promise<boolean> {
   const scores = await getTodayScores(sport);
@@ -235,7 +245,7 @@ export async function getTodayScores(sport: string = "nfl"): Promise<GameScore[]
 }
 
 export async function getInjuries(sport: string = "nfl"): Promise<InjuryReport[]> {
-  const season = CURRENT_SEASONS[sport.toLowerCase()];
+  const season = getCurrentSeason(sport);
   const leagueId = LEAGUE_IDS[sport.toLowerCase()];
   if (!season || !leagueId) return [];
 
@@ -246,6 +256,7 @@ export async function getInjuries(sport: string = "nfl"): Promise<InjuryReport[]
 
   if (data && Array.isArray(data)) {
     return data.map((injury: any) => ({
+      source: "API-Sports",
       playerName: injury.player?.name ?? "Unknown",
       team: injury.team?.name ?? "",
       status: mapInjuryStatus(injury.player?.status ?? ""),
@@ -258,6 +269,7 @@ export async function getInjuries(sport: string = "nfl"): Promise<InjuryReport[]
   const espnData = await espnRequest<any>(sport, "injuries");
   if (!espnData?.items) return [];
   return espnData.items.slice(0, 50).map((item: any) => ({
+    source: "ESPN",
     playerName: item.athlete?.displayName ?? "Unknown",
     team: item.team?.displayName ?? "",
     status: mapInjuryStatus(item.status ?? ""),
@@ -267,7 +279,7 @@ export async function getInjuries(sport: string = "nfl"): Promise<InjuryReport[]
 }
 
 export async function getStandings(sport: string = "nfl"): Promise<TeamStanding[]> {
-  const season = CURRENT_SEASONS[sport.toLowerCase()];
+  const season = getCurrentSeason(sport);
   const leagueId = LEAGUE_IDS[sport.toLowerCase()];
   if (!season || !leagueId) return [];
 
@@ -336,7 +348,7 @@ export function getRemainingRequests(): { used: number; remaining: number; limit
   return { used: dailyRequestCount, remaining: DAILY_LIMIT - dailyRequestCount, limit: DAILY_LIMIT };
 }
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// ─── Helpers ───────────────────────────────────────────────────────────────
 
 function mapInjuryStatus(status: string): InjuryReport["status"] {
   const s = status.toLowerCase();

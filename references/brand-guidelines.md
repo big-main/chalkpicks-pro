@@ -47,5 +47,5 @@
 - **Pick/Action text:** Neon green with glow effect, slightly distressed/grunge font
 - **Team names:** Clean white on brushed metal nameplates
 - **Data sections:** Dark cards with green/gold accent borders
-- **Branding:** Crown logo at top, @chalkpicks handle, chalkpicks.pro CTA at bottom
+- **Branding:** Crown logo at top, @chalkpicks handle, chalkpicks.live CTA at bottom
 - **Disclaimer:** "For entertainment purposes only. Bet responsibly." at bottom

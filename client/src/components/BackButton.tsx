@@ -25,7 +25,7 @@ export function BackButton() {
       variant="ghost"
       size="sm"
       onClick={handleBack}
-      className="fixed top-20 left-4 z-40 gap-1.5 text-xs font-medium opacity-70 hover:opacity-100 transition-opacity backdrop-blur-sm bg-background/50 border border-border/30 shadow-sm md:top-24 md:left-6"
+      className="fixed header-safe-top left-4 z-40 gap-1.5 text-xs font-medium opacity-70 hover:opacity-100 transition-opacity backdrop-blur-sm bg-background/50 border border-border/30 shadow-sm md:left-6"
       style={{ color: "rgba(200,200,220,0.8)" }}
     >
       <ArrowLeft className="w-3.5 h-3.5" />

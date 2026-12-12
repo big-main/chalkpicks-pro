@@ -225,7 +225,7 @@ export default function MediaPartners() {
               new partners in AI, sports, and technology. Reach out and let's
               grow together.
             </p>
-            <a href="mailto:admin@chalkpicks.pro?subject=Media Partnership Inquiry">
+            <a href="mailto:admin@chalkpicks.live?subject=Media Partnership Inquiry">
               <Button className="bg-purple-600 hover:bg-purple-700 text-white">
                 <Mail className="w-4 h-4 mr-2" /> Contact Us About Partnerships
               </Button>

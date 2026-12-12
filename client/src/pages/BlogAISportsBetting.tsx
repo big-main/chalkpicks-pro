@@ -25,7 +25,7 @@ export default function BlogAISportsBetting() {
     if (meta) {
       meta.setAttribute(
         "content",
-        "How AI and machine learning are revolutionizing sports betting. Learn how ChalkPicks Pro uses neural networks to generate picks with 92% accuracy."
+        "How AI and machine learning support sports betting analysis. Learn how ChalkPicks Pro uses models, odds, and statistical context to evaluate opportunities."
       );
     }
   }, []);
@@ -76,9 +76,9 @@ export default function BlogAISportsBetting() {
                 ChalkPicks Pro leverages advanced neural networks trained on 5+
                 years of historical data across NFL, NBA, MLB, and NHL to
                 identify betting opportunities with positive expected value
-                (+EV). Our model processes real-time odds from 18+ sportsbooks,
-                detecting inefficiencies that create profitable betting
-                opportunities.
+                (+EV). Our model processes real-time odds from available
+                sportsbooks, detecting inefficiencies that create profitable
+                betting opportunities.
               </p>
             </CardContent>
           </Card>
@@ -107,8 +107,8 @@ export default function BlogAISportsBetting() {
                     Real-Time Processing
                   </h4>
                   <p className="text-sm text-slate-400">
-                    Analyzes odds changes across 18+ sportsbooks in real-time,
-                    detecting sharp money and steam moves instantly
+                    Analyzes odds changes across available sportsbooks in real
+                    time, detecting sharp money and steam moves instantly
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-slate-700/50">
@@ -231,7 +231,7 @@ export default function BlogAISportsBetting() {
                     </tr>
                     <tr>
                       <td className="p-3">Win Rate</td>
-                      <td className="p-3 text-blue-400">92%</td>
+                      <td className="p-3 text-blue-400">Varies</td>
                       <td className="p-3">52-55%</td>
                     </tr>
                   </tbody>

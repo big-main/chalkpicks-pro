@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 import { Button } from "./ui/button";
 import { motion } from "framer-motion";
 
@@ -15,7 +16,7 @@ export const ThemeContext = React.createContext<ThemeContextType | undefined>(un
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     // Check localStorage first
-    const saved = localStorage.getItem("theme") as Theme | null;
+    const saved = safeStorageGet("theme") as Theme | null;
     if (saved) return saved;
 
     // Check system preference
@@ -33,7 +34,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } else {
       root.classList.remove("dark");
     }
-    localStorage.setItem("theme", theme);
+    safeStorageSet("theme", theme);
   }, [theme]);
 
   const toggleTheme = () => {

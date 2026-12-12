@@ -7,6 +7,7 @@ import {
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { ENV } from "../_core/env";
+import { priceCountProp } from "../services/quantMath";
 
 // Optional sidecar runtime. Railway can supply RAILWAY_QUANT_SERVICE_URL when
 // connected, while Manus remains the canonical website host. Never fall back
@@ -40,6 +41,40 @@ async function quantFetch<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const quantRouter = router({
+  /**
+   * Deterministically price a supplied wagerable counting prop.
+   * The route never asks an LLM to invent a probability or availability state.
+   */
+  pricePlayerProp: publicProcedure
+    .input(
+      z.object({
+        mean: z.number().finite().positive(),
+        dispersion: z.number().finite().positive(),
+        line: z.number().finite().nonnegative(),
+        odds: z
+          .number()
+          .finite()
+          .refine(value => value !== 0),
+        underOdds: z
+          .number()
+          .finite()
+          .refine(value => value !== 0)
+          .optional(),
+        snapshotAt: z.string().datetime(),
+        playerAvailable: z.boolean(),
+        roleConfirmed: z.boolean(),
+        lineupConfirmed: z.boolean(),
+        depth: z.number().finite().nonnegative().optional(),
+        sport: z
+          .enum(["nba", "nfl", "nhl", "mlb", "ncaab", "ncaaf", "other"])
+          .optional(),
+        starterConfirmed: z.boolean().optional(),
+        weatherConfirmed: z.boolean().optional(),
+        umpireConfirmed: z.boolean().optional(),
+      })
+    )
+    .query(({ input }) => priceCountProp(input)),
+
   /**
    * Health check for the quant sidecar
    */

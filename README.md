@@ -1,6 +1,6 @@
 <p align="center">
-  <a href="https://chalkpicks.pro">
-    <img src="https://chalkpicks.pro/favicon.ico" width="64" alt="ChalkPicks Logo" />
+  <a href="https://chalkpicks.live">
+    <img src="https://chalkpicks.live/favicon.ico" width="64" alt="ChalkPicks Logo" />
   </a>
 </p>
 

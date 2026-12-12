@@ -1156,7 +1156,6 @@ export default function Picks() {
   const [filters, setFilters] = useState<FilterState>(getStoredFilters);
   const [organizerOpen, setOrganizerOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
 
   const dateRange = useMemo(
     () => getPickBoardDateRange(filters),
@@ -1243,76 +1242,6 @@ export default function Picks() {
     return count;
   }, [filters]);
 
-  // Client-side filtering and sorting
-  const filteredAndSortedPicks = useMemo(() => {
-    if (!picksData?.picks) return [];
-    let picks = [...picksData.picks];
-
-    // Apply client-side filters
-    const query = searchQuery.trim().toLowerCase();
-    if (query) {
-      picks = picks.filter((p: any) =>
-        [
-          p.recommendation,
-          p.awayTeam,
-          p.homeTeam,
-          p.sportKey,
-          p.bookmakerName,
-          PICK_TYPE_LABELS[p.pickType] ?? p.pickType,
-        ]
-          .filter(Boolean)
-          .some(value => String(value).toLowerCase().includes(query))
-      );
-    }
-    if (filters.pickType !== "all")
-      picks = picks.filter((p: any) => p.pickType === filters.pickType);
-    // The Picks board is an action queue, not a results archive.
-    picks = picks.filter((p: any) => p.result === "pending" || !p.result);
-    if (filters.minConfidence > 0)
-      picks = picks.filter(
-        (p: any) => (p.confidenceScore || 0) >= filters.minConfidence
-      );
-    if (filters.minEdge > 0)
-      picks = picks.filter((p: any) => (p.edgeScore || 0) >= filters.minEdge);
-    if (filters.sportsbook !== "all")
-      picks = picks.filter(
-        (p: any) =>
-          p.bookmakerName
-            ?.toLowerCase()
-            .includes(filters.sportsbook.toLowerCase()) ||
-          p.aiAnalysis?.toLowerCase().includes(filters.sportsbook.toLowerCase())
-      );
-
-    // Sort
-    picks.sort((a: any, b: any) => {
-      switch (filters.sortBy) {
-        case "confidence_desc":
-          return (b.confidenceScore || 0) - (a.confidenceScore || 0);
-        case "confidence_asc":
-          return (a.confidenceScore || 0) - (b.confidenceScore || 0);
-        case "edge_desc":
-          return (b.edgeScore || 0) - (a.edgeScore || 0);
-        case "edge_asc":
-          return (a.edgeScore || 0) - (b.edgeScore || 0);
-        case "newest":
-          return (
-            new Date(b.createdAt || 0).getTime() -
-            new Date(a.createdAt || 0).getTime()
-          );
-        case "oldest":
-          return (
-            new Date(a.createdAt || 0).getTime() -
-            new Date(b.createdAt || 0).getTime()
-          );
-        case "odds_best":
-          return (b.odds || 0) - (a.odds || 0);
-        default:
-          return 0;
-      }
-    });
-
-    return picks;
-  }, [picksData?.picks, filters, searchQuery]);
   const filteredAndSortedPicks = useMemo(
     () =>
       dedupePickBoardRows(
@@ -1522,18 +1451,12 @@ export default function Picks() {
           <div className="mb-4 flex items-center gap-2">
             <button
               onClick={() => {
-                const nextSport =
-                filters.sport !== "all" && favorites.includes(filters.sport)
-                  ? "all"
-                  : (favorites[0] ?? "all");
-              const next = { ...filters, sport: nextSport };
-              setFilters(next);
-              storeFilters(next);
                 const next = {
                   ...filters,
-                  sport: favorites.includes(filters.sport)
-                    ? "all"
-                    : (favorites[0] ?? "all"),
+                  sport:
+                    filters.sport !== "all" && favorites.includes(filters.sport)
+                      ? "all"
+                      : (favorites[0] ?? "all"),
                 };
                 setFilters(next);
                 storeFilters(next);
@@ -1593,16 +1516,17 @@ export default function Picks() {
           <div className="relative w-full sm:max-w-md">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              value={searchQuery}
-              onChange={event => setSearchQuery(event.target.value)}
+              value={filters.searchQuery}
+              onChange={event => updateFilter("searchQuery", event.target.value)}
               placeholder="Search teams, matchups, picks, sports or books…"
               aria-label="Search active picks"
+              maxLength={200}
               className="h-11 rounded-xl border-border/70 bg-card/70 pl-10 text-sm"
             />
-            {searchQuery && (
+            {filters.searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
+                onClick={() => updateFilter("searchQuery", "")}
                 aria-label="Clear search"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >

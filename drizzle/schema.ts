@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -1252,7 +1253,7 @@ export const propPredictionRecords = mysqlTable(
     sourceSnapshotId: bigint("source_snapshot_id", { mode: "number", unsigned: true }),
     featurePayload: json("feature_payload").$type<Record<string, unknown>>().notNull(),
     featurePayloadSha256: varchar("feature_payload_sha256", { length: 64 }).notNull(),
-    createdAt: datetime("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+    createdAt: datetime("created_at", { mode: "date", fsp: 3 }).default(sql`CURRENT_TIMESTAMP(3)`).notNull(),
   },
   table => [
     uniqueIndex("uq_prop_prediction_key").on(table.predictionKey),

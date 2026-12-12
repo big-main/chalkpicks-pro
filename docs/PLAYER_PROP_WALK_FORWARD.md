@@ -1,29 +1,60 @@
-# Player-prop point-in-time ledger and walk-forward evaluation
+# Player-prop point-in-time ledger and evaluation
 
-## Why this exists
-The current `player_props` table stores a display recommendation and a mutable result, but it does not preserve the quote and feature state available when the recommendation was made. Those rows alone cannot support a leakage-safe historical backtest.
+## Purpose
 
-## Data flow
-1. Persist every permitted bookmaker quote as an append-only `prop_market_snapshots` row. Preserve provider update time and ingestion time separately.
-2. Persist every pregame forecast in `prop_prediction_records`. `predicted_at` and `feature_cutoff_at` must both be earlier than `event_start_at`. Store model version, selected price, line, probability mass including pushes, and a canonical feature JSON plus SHA-256.
-3. Persist official/stat-provider grading as append-only `prop_settlements` rows. Corrections are new rows with `correction_of_id`; do not rewrite the original settlement.
-4. Export joined, settled predictions to JSONL and run `node scripts/backtest-player-props.mjs <file>`.
+ChalkPicks needs an immutable record of what the model and market knew **before an event began**. Mutable display rows and current player statistics cannot reconstruct a historically honest forecast. This ledger separates market observations, model predictions, and official grading.
 
-## JSONL contract
-One object per prediction. Required keys: `prediction_key`, `predicted_at`, `event_start_at`, `settled_at`, `selection` (over/under), `p_over`, `p_under`, `p_push`, and `outcome` (over/under/push/void). Optional: `offered_american_odds`. All timestamps must be ISO-8601 with timezone. Probabilities must sum to 1. Prediction timestamp must precede game start; settlement must not precede game start. Duplicate prediction keys are rejected.
+## Architecture
 
-## Evaluation behavior
-The evaluator sorts chronologically, reserves the earliest half as a warmup period, and reports up to five ordered out-of-sample folds. It calculates Brier score, log loss, hit rate and flat one-unit ROI only when a recorded American price exists. Pushes and voids are excluded from binary probability scoring; pushes and voids are separately counted. It refuses duplicate keys, malformed probabilities, and impossible chronology.
+1. **Market observations — `prop_market_snapshots`**  
+   Append every permitted quote with provider identity, bookmaker, player/market/period, line, side, American price, source update time, ingestion time, event start, jurisdiction, verification state, and a payload fingerprint. Keep provider time distinct from ingestion time.
+2. **Pregame predictions — `prop_prediction_records`**  
+   Persist the forecast before event start. Store model version, feature cutoff, prediction timestamp, event start, full probability mass (`p_over`, `p_under`, `p_push`), selected price, linked quote snapshot, canonical feature payload, and SHA-256.
+3. **Settlements — `prop_settlements`**  
+   Record the actual result, grading source, grading-rules version, and settlement timestamp. A correction is a new row referencing the prior settlement; never rewrite the original evidence.
+4. **Evaluation**  
+   Export one joined, settled prediction per JSONL row and run:
+   `node scripts/backtest-player-props.mjs path/to/settled-predictions.jsonl`
 
-**Important:** this first evaluator assesses already-persisted pregame predictions; it does not train or refit a model. Do not describe its output as a fully retrained walk-forward model backtest. A true retraining loop must fit on earlier data inside each fold, then predict the next fold using only features available before each event.
+## Data contract
 
-## Data integrity / compliance
-- Never fabricate missing odds, injuries, lineups, feature values, predictions or settlements.
-- Never backfill a later injury status or closing line into an earlier feature snapshot.
-- Respect each provider's licensing, retention and display terms. Keep raw payloads only where permitted; a SHA-256 fingerprint can be stored instead.
-- Do not combine different settlement rules, periods, player identities or market definitions.
-- Do not use mutable current `player_props.result` as historical truth without a timestamped source and grading rules.
-- Keep this workflow read-only: it does not place wagers or connect sportsbook accounts.
+Required JSONL fields:
 
-## Migration
-`0008_player_prop_walk_forward.sql` adds the append-only quote, prediction and settlement tables to the existing MySQL data layer. Review and apply it through the project's approved Drizzle/MySQL migration process after verifying the target database and backup. Do not apply it to Supabase: repository architecture specifies MySQL + Drizzle.
+- `prediction_key`
+- `predicted_at`, `feature_cutoff_at`, `event_start_at`, `settled_at` (ISO-8601 with explicit timezone)
+- `selection` (`over` or `under`)
+- `p_over`, `p_under`, `p_push` (numeric probability mass summing to 1)
+- `outcome` (`over`, `under`, `push`, or `void`)
+
+Optional: `offered_american_odds` as an integer American price with absolute value at least 100. Invalid or absent prices are never inferred.
+
+Chronology must satisfy:
+
+`feature_cutoff_at ≤ predicted_at < event_start_at ≤ settled_at`
+
+Prediction keys must be unique. The evaluator rejects malformed timestamps, missing fields, invalid probability mass, invalid odds, duplicate keys, and impossible chronology.
+
+## Evaluation methodology
+
+The evaluator sorts records by prediction time, reserves the earliest 50% as a warmup period, then evaluates the remaining records in up to five chronological folds. It reports sample counts, hit rate, Brier score, log loss, priced-record count, and flat one-unit ROI when valid offered prices exist.
+
+Brier score and log loss condition on a non-push outcome; pushes and voids are excluded from binary scoring and counted separately. ROI excludes records without a valid recorded price. No odds, missing outcomes, or feature values are imputed.
+
+**Scope limitation:** this is a chronological holdout evaluator for forecasts that already exist. It does not train or refit a model inside each fold, and it must not be marketed as a fully retrained walk-forward backtest. A genuine model walk-forward requires a reproducible point-in-time feature store and model-fitting loop that trains only on prior events, then predicts the next time block without leakage.
+
+## Production ingestion controls
+
+- Use only licensed/permitted provider endpoints and comply with retention, attribution, and display terms.
+- Preserve source timestamps and ingestion timestamps separately.
+- Store a raw-payload fingerprint; retain raw payloads only when provider terms permit.
+- Do not backfill later injury status, lineup news, closing prices, or post-event statistics into earlier feature snapshots.
+- Normalize player IDs, event IDs, market definitions, periods, overtime rules, and settlement rules before joining records.
+- Treat provider corrections as new evidence with lineage; do not silently overwrite prior values.
+- Mark unresolved or unverified records explicitly and exclude them from graded performance.
+- Keep the workflow analytics-only. It does not place wagers or connect sportsbook accounts.
+
+## Migration and release
+
+The migration is `drizzle/0030_player_prop_walk_forward.sql`, registered as migration 30 in the Drizzle journal. The typed definitions live in `drizzle/schema.ts`.
+
+Review generated SQL and schema parity, run repository CI, verify the target MySQL database and backup, then apply through the approved Drizzle/MySQL release process. **Do not run the migration against production from an unverified environment.** This project uses MySQL + Drizzle; do not target the empty Supabase project.

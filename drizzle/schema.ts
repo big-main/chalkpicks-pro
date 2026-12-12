@@ -1,5 +1,7 @@
 import {
+  bigint,
   boolean,
+  datetime,
   decimal,
   index,
   uniqueIndex,
@@ -1189,3 +1191,96 @@ export const pickOrganizerPlans = mysqlTable(
     index("idx_organizer_user_updated").on(table.userId, table.updatedAt),
   ]
 );
+
+
+// ─── Immutable player-prop research ledger ────────────────────────────────────
+// These tables preserve point-in-time evidence. They are append-only by contract;
+// corrections are new settlement rows, never edits to historical records.
+export const propMarketSnapshots = mysqlTable(
+  "prop_market_snapshots",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    provider: varchar("provider", { length: 64 }).notNull(),
+    providerRecordId: varchar("provider_record_id", { length: 128 }),
+    eventId: varchar("event_id", { length: 128 }).notNull(),
+    sportKey: varchar("sport_key", { length: 32 }).notNull(),
+    playerId: varchar("player_id", { length: 128 }).notNull(),
+    playerName: varchar("player_name", { length: 128 }).notNull(),
+    marketKey: varchar("market_key", { length: 64 }).notNull(),
+    periodKey: varchar("period_key", { length: 32 }).default("full_game").notNull(),
+    lineValue: decimal("line_value", { precision: 10, scale: 3 }).notNull(),
+    side: varchar("side", { length: 8 }).notNull(),
+    americanOdds: int("american_odds").notNull(),
+    bookmaker: varchar("bookmaker", { length: 64 }).notNull(),
+    jurisdiction: varchar("jurisdiction", { length: 32 }),
+    sourceUpdatedAt: datetime("source_updated_at", { mode: "date", fsp: 3 }),
+    fetchedAt: datetime("fetched_at", { mode: "date", fsp: 3 }).notNull(),
+    eventStartAt: datetime("event_start_at", { mode: "date", fsp: 3 }).notNull(),
+    rawPayloadSha256: varchar("raw_payload_sha256", { length: 64 }),
+    verificationStatus: varchar("verification_status", { length: 24 }).default("unverified").notNull(),
+  },
+  table => [
+    index("idx_prop_snapshot_event_market_time").on(table.eventId, table.marketKey, table.fetchedAt),
+    index("idx_prop_snapshot_player_time").on(table.playerId, table.fetchedAt),
+    index("idx_prop_snapshot_provider_record").on(table.provider, table.providerRecordId),
+  ]
+);
+export type PropMarketSnapshot = typeof propMarketSnapshots.$inferSelect;
+export type InsertPropMarketSnapshot = typeof propMarketSnapshots.$inferInsert;
+
+export const propPredictionRecords = mysqlTable(
+  "prop_prediction_records",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    predictionKey: varchar("prediction_key", { length: 160 }).notNull(),
+    eventId: varchar("event_id", { length: 128 }).notNull(),
+    sportKey: varchar("sport_key", { length: 32 }).notNull(),
+    playerId: varchar("player_id", { length: 128 }).notNull(),
+    marketKey: varchar("market_key", { length: 64 }).notNull(),
+    periodKey: varchar("period_key", { length: 32 }).default("full_game").notNull(),
+    lineValue: decimal("line_value", { precision: 10, scale: 3 }).notNull(),
+    selection: varchar("selection", { length: 8 }).notNull(),
+    modelVersion: varchar("model_version", { length: 64 }).notNull(),
+    featureCutoffAt: datetime("feature_cutoff_at", { mode: "date", fsp: 3 }).notNull(),
+    predictedAt: datetime("predicted_at", { mode: "date", fsp: 3 }).notNull(),
+    eventStartAt: datetime("event_start_at", { mode: "date", fsp: 3 }).notNull(),
+    pOver: decimal("p_over", { precision: 9, scale: 8 }).notNull(),
+    pUnder: decimal("p_under", { precision: 9, scale: 8 }).notNull(),
+    pPush: decimal("p_push", { precision: 9, scale: 8 }).default("0").notNull(),
+    offeredAmericanOdds: int("offered_american_odds"),
+    bookmaker: varchar("bookmaker", { length: 64 }),
+    sourceSnapshotId: bigint("source_snapshot_id", { mode: "number", unsigned: true }),
+    featurePayload: json("feature_payload").$type<Record<string, unknown>>().notNull(),
+    featurePayloadSha256: varchar("feature_payload_sha256", { length: 64 }).notNull(),
+    createdAt: datetime("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("uq_prop_prediction_key").on(table.predictionKey),
+    index("idx_prop_prediction_time_event").on(table.predictedAt, table.eventId),
+    index("idx_prop_prediction_player_market").on(table.playerId, table.marketKey, table.predictedAt),
+  ]
+);
+export type PropPredictionRecord = typeof propPredictionRecords.$inferSelect;
+export type InsertPropPredictionRecord = typeof propPredictionRecords.$inferInsert;
+
+export const propSettlements = mysqlTable(
+  "prop_settlements",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    predictionKey: varchar("prediction_key", { length: 160 }).notNull(),
+    eventId: varchar("event_id", { length: 128 }).notNull(),
+    settledAt: datetime("settled_at", { mode: "date", fsp: 3 }).notNull(),
+    actualValue: decimal("actual_value", { precision: 10, scale: 3 }),
+    outcome: varchar("outcome", { length: 12 }).notNull(),
+    settlementSource: varchar("settlement_source", { length: 64 }).notNull(),
+    settlementSourceRecordId: varchar("settlement_source_record_id", { length: 128 }),
+    rulesVersion: varchar("rules_version", { length: 64 }).notNull(),
+    correctionOfId: bigint("correction_of_id", { mode: "number", unsigned: true }),
+  },
+  table => [
+    uniqueIndex("uq_prop_settlement_source").on(table.predictionKey, table.settlementSource, table.settlementSourceRecordId),
+    index("idx_prop_settlement_event_time").on(table.eventId, table.settledAt),
+  ]
+);
+export type PropSettlement = typeof propSettlements.$inferSelect;
+export type InsertPropSettlement = typeof propSettlements.$inferInsert;

@@ -785,45 +785,13 @@ export default function Stats() {
                       Live Home-Score Snapshot
                     </CardTitle>
                     <p className="text-xs text-muted-foreground">
-                      Observed scores returned for the selected sport.
+                      Observed home scores returned by the current feed. This is
+                      a snapshot, not a historical trend.
                     </p>
                   </CardHeader>
                   <CardContent>
                     {teamTrends.length > 0 ? (
                       <ResponsiveContainer width="100%" height={250}>
-                      <BarChart data={teamTrends}>
-                        <CartesianGrid
-                          strokeDasharray="3 3"
-                          stroke="oklch(0.22 0.015 260)"
-                        />
-                        <XAxis
-                          dataKey="team"
-                          tick={{ fill: "oklch(0.55 0.02 260)", fontSize: 11 }}
-                        />
-                        <YAxis
-                          tick={{ fill: "oklch(0.55 0.02 260)", fontSize: 11 }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            background: "oklch(0.12 0.015 260)",
-                            border: "1px solid oklch(0.22 0.015 260)",
-                            borderRadius: "8px",
-                          }}
-                        />
-                        <Bar
-                          dataKey="score"
-                          fill="oklch(0.78 0.18 85)"
-                          radius={[4, 4, 0, 0]}
-                          name="Home Score"
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
-                    ) : (
-                      <div className="min-h-[250px] flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-secondary/30 px-6 text-center">
-                        <Activity className="h-8 w-8 text-muted-foreground mb-3" />
-                        <p className="font-medium text-foreground">No live scores in the current feed</p>
-                        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-                          Score snapshots will appear when live games are returned for the selected sport.
                         <BarChart data={teamTrends}>
                           <CartesianGrid
                             strokeDasharray="3 3"
@@ -831,16 +799,11 @@ export default function Stats() {
                           />
                           <XAxis
                             dataKey="team"
-                            tick={{
-                              fill: "oklch(0.55 0.02 260)",
-                              fontSize: 11,
-                            }}
+                            tick={{ fill: "oklch(0.55 0.02 260)", fontSize: 11 }}
                           />
                           <YAxis
-                            tick={{
-                              fill: "oklch(0.55 0.02 260)",
-                              fontSize: 11,
-                            }}
+                            tick={{ fill: "oklch(0.55 0.02 260)", fontSize: 11 }}
+                            allowDecimals={false}
                           />
                           <Tooltip
                             contentStyle={{
@@ -848,7 +811,6 @@ export default function Stats() {
                               border: "1px solid oklch(0.22 0.015 260)",
                               borderRadius: "8px",
                             }}
-                            formatter={(value: number) => [value, "Home score"]}
                           />
                           <Bar
                             dataKey="score"
@@ -874,18 +836,9 @@ export default function Stats() {
                     )}
                   </CardContent>
                 </Card>
+
                 <Card className="bg-card border-border">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Historical Odds Movement</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="min-h-[250px] flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-secondary/30 px-6 text-center">
-                      <Activity className="h-8 w-8 text-muted-foreground mb-3" />
-                      <p className="font-medium text-foreground">No historical price series in this feed</p>
-                      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-                        This view only receives a current snapshot. It will not draw a price chart from estimated or synthetic points.
-                      </p>
-                      <a href="/line-movement" className="mt-4 text-sm font-semibold text-primary hover:underline">
                     <CardTitle className="text-base">
                       Historical Odds Movement
                     </CardTitle>
@@ -901,8 +854,8 @@ export default function Stats() {
                       </p>
                       <p className="mt-2 max-w-sm text-sm text-muted-foreground">
                         This live feed returns a current view, not a complete
-                        24-hour price history. Open Line Movement for available
-                        market context.
+                        price history. Open Line Movement for available market
+                        context.
                       </p>
                       <a
                         href="/line-movement"
@@ -913,24 +866,14 @@ export default function Stats() {
                     </div>
                   </CardContent>
                 </Card>
+
                 <Card className="bg-card border-border lg:col-span-2">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Historical Totals Performance</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="min-h-[200px] flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-secondary/30 px-6 text-center">
-                      <BarChart3 className="h-8 w-8 text-muted-foreground mb-3" />
-                      <p className="font-medium text-foreground">No graded totals sample loaded here</p>
-                      <p className="mt-2 max-w-lg text-sm text-muted-foreground">
-                        Hit rates require timestamped, settled game totals. Review verified ChalkPicks results and backtests instead of relying on an unsupported estimate.
-                      </p>
-                      <a href="/backtesting" className="mt-4 text-sm font-semibold text-primary hover:underline">
                     <CardTitle className="text-base">
                       Historical Totals Performance
                     </CardTitle>
                     <p className="text-xs text-muted-foreground">
-                      A graded sample is required before calculating team hit
-                      rates.
+                      A graded sample is required before calculating hit rates.
                     </p>
                   </CardHeader>
                   <CardContent>

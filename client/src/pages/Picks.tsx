@@ -1380,7 +1380,6 @@ export default function Picks() {
     <div className="min-h-screen mobile-nav-page bg-background">
       <Navbar />
       <div className="h-16" aria-hidden="true" />
-      <div className="container pt-4 pb-12">
       <div className="page-top container pt-4 pb-12">
         {/* Push notification prompt */}
         <PushNotificationBanner />

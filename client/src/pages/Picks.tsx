@@ -1168,20 +1168,6 @@ export default function Picks() {
     isFetching,
     dataUpdatedAt,
     refetch,
-  } = trpc.picks.list.useQuery({
-    sportKey: filters.sport === "all" ? undefined : filters.sport,
-    tier:
-      filters.tier === "all"
-        ? undefined
-        : (filters.tier as "free" | "premium" | "all"),
-    dateFrom: dateRange.dateFrom,
-    dateTo: dateRange.dateTo,
-    limit: 100,
-  }, {
-    staleTime: 20_000,
-    refetchInterval: 60_000,
-    refetchOnWindowFocus: true,
-  });
   } = trpc.picks.list.useQuery(
     {
       sportKey: filters.sport === "all" ? undefined : filters.sport,

@@ -54,15 +54,11 @@ const PICK_TYPES = [
   { key: "moneyline", name: "Moneyline" },
   { key: "spread", name: "Spread" },
   { key: "over_under", name: "Over/Under" },
-  { key: "player_prop", name: "Player Props" by },
+  { key: "player_prop", name: "Player Props" },
 ];
 
 export default function Backtesting() {
   const { data: subscription } = trpc.subscription.mySubscription.useQuery();
-  const hasProAccess = subscription?.isActive && (subscription?.tier === "monthly" || subscription?.tier === "yearly");
-  const { data: historicalPicks = [], isLoading: isHistoryLoading } =
-    trpc.backtest.history.useQuery({ limit: 100 }, { enabled: !!hasProAccess });
-  const { mutateAsync: runBacktestMutation } = trpc.backtest.run.useMutation();
   const hasProAccess =
     subscription?.isActive &&
     (subscription?.tier === "monthly" || subscription?.tier === "yearly");
@@ -74,6 +70,7 @@ export default function Backtesting() {
   const { mutateAsync: runBacktestMutation } = trpc.backtest.run.useMutation();
   const { data: quantHealth } = trpc.quant.health.useQuery();
   const quantOnline = quantHealth?.online === true;
+
   const [sport, setSport] = useState("nfl");
   const [pickType, setPickType] = useState("all");
   const [dateFrom, setDateFrom] = useState("2024-01-01");
@@ -87,15 +84,7 @@ export default function Backtesting() {
   const [strategy, setStrategy] = useState<"kelly" | "quarter_kelly" | "flat">("kelly");
   const [results, setResults] = useState<any>(null);
   const [isRunning, setIsRunning] = useState(false);
-
-  if (!hasProAccess) {
-    return <Paywall tier="monthly" title="Backtesting Engine" description="Test strategies against settled ChalkPicks records. Kelly sizing is available when the quant service is online; ledger fallback uses flat stakes." />;
-  const [strategy, setStrategy] = useState<"kelly" | "quarter_kelly" | "flat">(
-    "kelly"
-  );
-  const [results, setResults] = useState<any>(null);
-  const [isRunning, setIsRunning] = useState(false);
-  const effectiveStrategy = quantHealth && !quantOnline ? "flat" : strategy;
+  const effectiveStrategy = quantOnline ? strategy : "flat";
 
   if (!hasProAccess) {
     return (

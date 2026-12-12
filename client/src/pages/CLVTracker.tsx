@@ -147,7 +147,6 @@ function CLVTrackerContent() {
             <Card className="bg-card border-border p-6">
               <div className="space-y-4">
                 {byBetType && byBetType.map((type) => (
-                  <div key={type.betType} className="p-4 bg-secondary rounded border border-slate-700">
                   <div key={type.betType} className="p-4 bg-secondary rounded border border-border">
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="font-semibold text-foreground capitalize">{type.betType}</h3>

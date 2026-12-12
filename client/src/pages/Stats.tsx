@@ -98,11 +98,6 @@ export default function Stats() {
       { sportKey: sport, limit: 12 },
       { enabled: hasPremiumAccess, staleTime: 15_000, refetchInterval: 30_000 }
     );
-  const { data: injuries, isLoading: injuriesLoading } = trpc.stats.injuryReport.useQuery(
-    { sportKey: sport },
-    { enabled: hasPremiumAccess, staleTime: 15_000, refetchInterval: 30_000 }
-  );
-    );
   const { data: injuries, isLoading: injuriesLoading } =
     trpc.stats.injuryReport.useQuery(
       { sportKey: sport },

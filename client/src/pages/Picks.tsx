@@ -49,6 +49,7 @@ import {
   Crown,
   Calendar,
   Star,
+  Search,
 } from "lucide-react";
 import {
   Tooltip,
@@ -62,7 +63,6 @@ import PushNotificationBanner from "@/components/PushNotificationBanner";
 import { GameStateWidget } from "@/components/GameStateWidget";
 import { LiveOddsTicker } from "@/components/LiveOddsTicker";
 import ConfidenceBar from "@/components/ConfidenceBar";
-import { motion } from "framer-motion";
 
 import {
   DEFAULT_FILTERS,
@@ -187,6 +187,7 @@ function PickCard({
   // Signal badges
   const signals: { label: string; className: string }[] = [];
   if (pick.confidenceScore >= 85)
+    signals.push({ label: "HIGH MODEL CONFIDENCE", className: "signal-high-roi" });
     signals.push({
       label: "HIGH MODEL CONFIDENCE",
       className: "signal-high-roi",
@@ -1155,6 +1156,7 @@ export default function Picks() {
   const [filters, setFilters] = useState<FilterState>(getStoredFilters);
   const [organizerOpen, setOrganizerOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const dateRange = useMemo(
     () => getPickBoardDateRange(filters),
@@ -1166,6 +1168,20 @@ export default function Picks() {
     isFetching,
     dataUpdatedAt,
     refetch,
+  } = trpc.picks.list.useQuery({
+    sportKey: filters.sport === "all" ? undefined : filters.sport,
+    tier:
+      filters.tier === "all"
+        ? undefined
+        : (filters.tier as "free" | "premium" | "all"),
+    dateFrom: dateRange.dateFrom,
+    dateTo: dateRange.dateTo,
+    limit: 100,
+  }, {
+    staleTime: 20_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  });
   } = trpc.picks.list.useQuery(
     {
       sportKey: filters.sport === "all" ? undefined : filters.sport,
@@ -1242,6 +1258,75 @@ export default function Picks() {
   }, [filters]);
 
   // Client-side filtering and sorting
+  const filteredAndSortedPicks = useMemo(() => {
+    if (!picksData?.picks) return [];
+    let picks = [...picksData.picks];
+
+    // Apply client-side filters
+    const query = searchQuery.trim().toLowerCase();
+    if (query) {
+      picks = picks.filter((p: any) =>
+        [
+          p.recommendation,
+          p.awayTeam,
+          p.homeTeam,
+          p.sportKey,
+          p.bookmakerName,
+          PICK_TYPE_LABELS[p.pickType] ?? p.pickType,
+        ]
+          .filter(Boolean)
+          .some(value => String(value).toLowerCase().includes(query))
+      );
+    }
+    if (filters.pickType !== "all")
+      picks = picks.filter((p: any) => p.pickType === filters.pickType);
+    // The Picks board is an action queue, not a results archive.
+    picks = picks.filter((p: any) => p.result === "pending" || !p.result);
+    if (filters.minConfidence > 0)
+      picks = picks.filter(
+        (p: any) => (p.confidenceScore || 0) >= filters.minConfidence
+      );
+    if (filters.minEdge > 0)
+      picks = picks.filter((p: any) => (p.edgeScore || 0) >= filters.minEdge);
+    if (filters.sportsbook !== "all")
+      picks = picks.filter(
+        (p: any) =>
+          p.bookmakerName
+            ?.toLowerCase()
+            .includes(filters.sportsbook.toLowerCase()) ||
+          p.aiAnalysis?.toLowerCase().includes(filters.sportsbook.toLowerCase())
+      );
+
+    // Sort
+    picks.sort((a: any, b: any) => {
+      switch (filters.sortBy) {
+        case "confidence_desc":
+          return (b.confidenceScore || 0) - (a.confidenceScore || 0);
+        case "confidence_asc":
+          return (a.confidenceScore || 0) - (b.confidenceScore || 0);
+        case "edge_desc":
+          return (b.edgeScore || 0) - (a.edgeScore || 0);
+        case "edge_asc":
+          return (a.edgeScore || 0) - (b.edgeScore || 0);
+        case "newest":
+          return (
+            new Date(b.createdAt || 0).getTime() -
+            new Date(a.createdAt || 0).getTime()
+          );
+        case "oldest":
+          return (
+            new Date(a.createdAt || 0).getTime() -
+            new Date(b.createdAt || 0).getTime()
+          );
+        case "odds_best":
+          return (b.odds || 0) - (a.odds || 0);
+        default:
+          return 0;
+      }
+    });
+
+    return picks;
+  }, [picksData?.picks, filters, searchQuery]);
   const filteredAndSortedPicks = useMemo(
     () =>
       dedupePickBoardRows(
@@ -1308,6 +1393,8 @@ export default function Picks() {
   return (
     <div className="min-h-screen mobile-nav-page bg-background">
       <Navbar />
+      <div className="h-16" aria-hidden="true" />
+      <div className="container pt-4 pb-12">
       <div className="page-top container pt-4 pb-12">
         {/* Push notification prompt */}
         <PushNotificationBanner />
@@ -1450,6 +1537,13 @@ export default function Picks() {
           <div className="mb-4 flex items-center gap-2">
             <button
               onClick={() => {
+                const nextSport =
+                filters.sport !== "all" && favorites.includes(filters.sport)
+                  ? "all"
+                  : (favorites[0] ?? "all");
+              const next = { ...filters, sport: nextSport };
+              setFilters(next);
+              storeFilters(next);
                 const next = {
                   ...filters,
                   sport: favorites.includes(filters.sport)
@@ -1469,6 +1563,72 @@ export default function Picks() {
             </span>
           </div>
         )}
+
+        <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[
+            {
+              label: "Active picks",
+              value: picksData?.picks?.filter((pick: any) => pick.result === "pending" || !pick.result).length ?? "—",
+              detail: "Upcoming and actionable",
+            },
+            {
+              label: "Sports covered",
+              value: isLoading ? "…" : new Set((picksData?.picks ?? []).filter((pick: any) => pick.result === "pending" || !pick.result).map((pick: any) => pick.sportKey)).size,
+              detail: "In the current board",
+            },
+            {
+              label: "Average confidence",
+              value: (() => {
+                const values = (picksData?.picks ?? []).filter((pick: any) => (pick.result === "pending" || !pick.result) && pick.confidenceScore !== null && pick.confidenceScore !== undefined && Number.isFinite(Number(pick.confidenceScore))).map((pick: any) => Number(pick.confidenceScore));
+                return values.length ? `${Math.round(values.reduce((sum: number, value: number) => sum + value, 0) / values.length)}%` : "—";
+              })(),
+              detail: "Model scores, not win probability",
+            },
+            {
+              label: "Average edge score",
+              value: (() => {
+                const values = (picksData?.picks ?? []).filter((pick: any) => (pick.result === "pending" || !pick.result) && pick.edgeScore !== null && pick.edgeScore !== undefined && Number.isFinite(Number(pick.edgeScore))).map((pick: any) => Number(pick.edgeScore));
+                return values.length ? `${(values.reduce((sum: number, value: number) => sum + value, 0) / values.length).toFixed(1)}/10` : "—";
+              })(),
+              detail: "Only where an edge score is supplied",
+            },
+          ].map(metric => (
+            <Card key={metric.label} className="border-border/70 bg-card/70">
+              <CardContent className="p-4">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{metric.label}</div>
+                <div className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums">{metric.value}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{metric.detail}</div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Search the active board */}
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={event => setSearchQuery(event.target.value)}
+              placeholder="Search teams, matchups, picks, sports or books…"
+              aria-label="Search active picks"
+              className="h-11 rounded-xl border-border/70 bg-card/70 pl-10 text-sm"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            Live board refreshes every minute · Settled picks are preserved in Backtesting
+          </div>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <p className="text-sm text-white/55">

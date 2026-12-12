@@ -135,10 +135,10 @@ export default function Backtesting() {
 
   const isQuantResult = results?.source === "quant_sidecar";
   const winRateDisplay = results
-    ? (isQuantResult ? Number(results.winRate) * 100 : Number(results.winRate)).toFixed(1)
-    ? (isQuantResult
-        ? Number(results.winRate) * 100
-        : Number(results.winRate)
+    ? (
+        isQuantResult
+          ? Number(results.winRate) * 100
+          : Number(results.winRate)
       ).toFixed(1)
     : null;
 
@@ -160,9 +160,6 @@ export default function Backtesting() {
             </div>
             <p className="text-muted-foreground">
               Evaluate historical settled picks, bankroll paths and drawdowns. The quant engine applies Kelly sizing when available; ledger fallback is explicitly flat-stake.
-              Evaluate settled picks, bankroll paths and drawdowns. Kelly sizing
-              is used when the quant service is available; otherwise the ledger
-              fallback is flat-stake.
             </p>
             {!quantOnline && <QuantOfflineNotice className="mt-4" compact />}
           </div>

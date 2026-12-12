@@ -200,22 +200,6 @@ export default function Stats() {
       p.team.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Show only observed scores from the selected sport's live feed.
-  // Historical trend and odds-movement charts stay empty until timestamped
-  // history is available from a real data source.
-  const teamTrends =
-    liveGames
-      ?.filter(
-        (game: any) =>
-          game.homeScore !== null &&
-          game.homeScore !== undefined &&
-          Number.isFinite(Number(game.homeScore))
-      )
-      .slice(0, 6)
-      .map((game: any) => ({
-        team: String(game.homeTeam ?? "Home").split(" ").pop(),
-        score: Number(game.homeScore),
-      })) ?? [];
   const providerGames =
     sport === "ncaaf"
       ? (cfbdGames?.data ?? [])
@@ -310,15 +294,12 @@ export default function Stats() {
                 label: "Live Games",
                 value: gamesLoading
                   ? "…"
-                  : (liveGames?.filter((g: any) => g.status === "live").length ?? 0),
-                  : (liveGames?.filter((g: any) => g.status === "live")
-                      .length ?? 0),
+                  : (liveGames ?? []).filter((game: any) => game.status === "live").length,
                 sub: "In progress",
               },
               {
                 label: "Players in Feed",
                 value: playersLoading ? "…" : (players?.length ?? 0),
-                sub: "Top-player results for selected sport",
                 sub: "Returned for selected sport",
               },
               {
@@ -328,23 +309,15 @@ export default function Stats() {
               },
               {
                 label: "Games With Scores",
-                value:
-                  liveGames?.filter(
-                    (game: any) =>
-                      game.homeScore !== null &&
-                      game.homeScore !== undefined &&
-                      game.awayScore !== null &&
-                      game.awayScore !== undefined
-                  ).length ?? 0,
                 value: gamesLoading
                   ? "…"
-                  : (liveGames?.filter(
+                  : (liveGames ?? []).filter(
                       (game: any) =>
                         game.homeScore !== null &&
                         game.homeScore !== undefined &&
                         game.awayScore !== null &&
                         game.awayScore !== undefined
-                    ).length ?? 0),
+                    ).length,
                 sub: "Current feed snapshot",
               },
             ].map(stat => (

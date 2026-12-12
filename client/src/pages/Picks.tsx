@@ -49,7 +49,6 @@ import {
   Crown,
   Calendar,
   Star,
-  Search,
 } from "lucide-react";
 import {
   Tooltip,

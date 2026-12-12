@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     name: Compile iOS app for Simulator
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 45
 
     steps:
@@ -49,6 +49,9 @@ jobs:
           -resolvePackageDependencies
           -project ios/App/App.xcodeproj
           -target App
+
+      - name: Show Xcode version
+        run: xcodebuild -version
 
       - name: Build iOS target for Simulator
         run: >-

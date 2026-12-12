@@ -1511,32 +1511,9 @@ export default function Picks() {
           ))}
         </div>
 
-        {/* Search the active board */}
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={filters.searchQuery}
-              onChange={event => updateFilter("searchQuery", event.target.value)}
-              placeholder="Search teams, matchups, picks, sports or books…"
-              aria-label="Search active picks"
-              maxLength={200}
-              className="h-11 rounded-xl border-border/70 bg-card/70 pl-10 text-sm"
-            />
-            {filters.searchQuery && (
-              <button
-                type="button"
-                onClick={() => updateFilter("searchQuery", "")}
-                aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            Live board refreshes every minute · Settled picks are preserved in Backtesting
-          </div>
+        <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>Live board refreshes every minute.</span>
+          <span>Settled picks are preserved in Backtesting.</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">

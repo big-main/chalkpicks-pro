@@ -98,6 +98,11 @@ export default function Stats() {
       { sportKey: sport, limit: 12 },
       { enabled: hasPremiumAccess, staleTime: 15_000, refetchInterval: 30_000 }
     );
+  const { data: injuries, isLoading: injuriesLoading } = trpc.stats.injuryReport.useQuery(
+    { sportKey: sport },
+    { enabled: hasPremiumAccess, staleTime: 15_000, refetchInterval: 30_000 }
+  );
+    );
   const { data: injuries, isLoading: injuriesLoading } =
     trpc.stats.injuryReport.useQuery(
       { sportKey: sport },
@@ -200,6 +205,22 @@ export default function Stats() {
       p.team.toLowerCase().includes(search.toLowerCase())
   );
 
+  // Show only observed scores from the selected sport's live feed.
+  // Historical trend and odds-movement charts stay empty until timestamped
+  // history is available from a real data source.
+  const teamTrends =
+    liveGames
+      ?.filter(
+        (game: any) =>
+          game.homeScore !== null &&
+          game.homeScore !== undefined &&
+          Number.isFinite(Number(game.homeScore))
+      )
+      .slice(0, 6)
+      .map((game: any) => ({
+        team: String(game.homeTeam ?? "Home").split(" ").pop(),
+        score: Number(game.homeScore),
+      })) ?? [];
   const providerGames =
     sport === "ncaaf"
       ? (cfbdGames?.data ?? [])
@@ -294,6 +315,7 @@ export default function Stats() {
                 label: "Live Games",
                 value: gamesLoading
                   ? "…"
+                  : (liveGames?.filter((g: any) => g.status === "live").length ?? 0),
                   : (liveGames?.filter((g: any) => g.status === "live")
                       .length ?? 0),
                 sub: "In progress",
@@ -301,6 +323,7 @@ export default function Stats() {
               {
                 label: "Players in Feed",
                 value: playersLoading ? "…" : (players?.length ?? 0),
+                sub: "Top-player results for selected sport",
                 sub: "Returned for selected sport",
               },
               {
@@ -310,6 +333,14 @@ export default function Stats() {
               },
               {
                 label: "Games With Scores",
+                value:
+                  liveGames?.filter(
+                    (game: any) =>
+                      game.homeScore !== null &&
+                      game.homeScore !== undefined &&
+                      game.awayScore !== null &&
+                      game.awayScore !== undefined
+                  ).length ?? 0,
                 value: gamesLoading
                   ? "…"
                   : (liveGames?.filter(
@@ -792,6 +823,39 @@ export default function Stats() {
                   <CardContent>
                     {teamTrends.length > 0 ? (
                       <ResponsiveContainer width="100%" height={250}>
+                      <BarChart data={teamTrends}>
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          stroke="oklch(0.22 0.015 260)"
+                        />
+                        <XAxis
+                          dataKey="team"
+                          tick={{ fill: "oklch(0.55 0.02 260)", fontSize: 11 }}
+                        />
+                        <YAxis
+                          tick={{ fill: "oklch(0.55 0.02 260)", fontSize: 11 }}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            background: "oklch(0.12 0.015 260)",
+                            border: "1px solid oklch(0.22 0.015 260)",
+                            borderRadius: "8px",
+                          }}
+                        />
+                        <Bar
+                          dataKey="score"
+                          fill="oklch(0.78 0.18 85)"
+                          radius={[4, 4, 0, 0]}
+                          name="Home Score"
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                    ) : (
+                      <div className="min-h-[250px] flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-secondary/30 px-6 text-center">
+                        <Activity className="h-8 w-8 text-muted-foreground mb-3" />
+                        <p className="font-medium text-foreground">No live scores in the current feed</p>
+                        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                          Score snapshots will appear when live games are returned for the selected sport.
                         <BarChart data={teamTrends}>
                           <CartesianGrid
                             strokeDasharray="3 3"
@@ -844,6 +908,16 @@ export default function Stats() {
                 </Card>
                 <Card className="bg-card border-border">
                   <CardHeader className="pb-2">
+                    <CardTitle className="text-base">Historical Odds Movement</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="min-h-[250px] flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-secondary/30 px-6 text-center">
+                      <Activity className="h-8 w-8 text-muted-foreground mb-3" />
+                      <p className="font-medium text-foreground">No historical price series in this feed</p>
+                      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                        This view only receives a current snapshot. It will not draw a price chart from estimated or synthetic points.
+                      </p>
+                      <a href="/line-movement" className="mt-4 text-sm font-semibold text-primary hover:underline">
                     <CardTitle className="text-base">
                       Historical Odds Movement
                     </CardTitle>
@@ -873,6 +947,16 @@ export default function Stats() {
                 </Card>
                 <Card className="bg-card border-border lg:col-span-2">
                   <CardHeader className="pb-2">
+                    <CardTitle className="text-base">Historical Totals Performance</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="min-h-[200px] flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-secondary/30 px-6 text-center">
+                      <BarChart3 className="h-8 w-8 text-muted-foreground mb-3" />
+                      <p className="font-medium text-foreground">No graded totals sample loaded here</p>
+                      <p className="mt-2 max-w-lg text-sm text-muted-foreground">
+                        Hit rates require timestamped, settled game totals. Review verified ChalkPicks results and backtests instead of relying on an unsupported estimate.
+                      </p>
+                      <a href="/backtesting" className="mt-4 text-sm font-semibold text-primary hover:underline">
                     <CardTitle className="text-base">
                       Historical Totals Performance
                     </CardTitle>

@@ -45,6 +45,13 @@ function CLVTrackerContent() {
   ];
 
   return (
+    <div className="min-h-screen bg-background text-foreground">
+      <Navbar />
+      <div className="container pt-24 pb-16">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="font-display text-4xl tracking-tight text-foreground mb-2">CLV Tracker</h1>
+          <p className="text-muted-foreground">Measure whether your entry prices beat the closing market—and inspect the sample behind the result.</p>
     <div className="container py-10 pb-16">
         {/* Header */}
         <div className="mb-8">
@@ -140,6 +147,7 @@ function CLVTrackerContent() {
             <Card className="bg-card border-border p-6">
               <div className="space-y-4">
                 {byBetType && byBetType.map((type) => (
+                  <div key={type.betType} className="p-4 bg-secondary rounded border border-slate-700">
                   <div key={type.betType} className="p-4 bg-secondary rounded border border-border">
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="font-semibold text-foreground capitalize">{type.betType}</h3>

@@ -54,11 +54,15 @@ const PICK_TYPES = [
   { key: "moneyline", name: "Moneyline" },
   { key: "spread", name: "Spread" },
   { key: "over_under", name: "Over/Under" },
-  { key: "player_prop", name: "Player Props" },
+  { key: "player_prop", name: "Player Props" by },
 ];
 
 export default function Backtesting() {
   const { data: subscription } = trpc.subscription.mySubscription.useQuery();
+  const hasProAccess = subscription?.isActive && (subscription?.tier === "monthly" || subscription?.tier === "yearly");
+  const { data: historicalPicks = [], isLoading: isHistoryLoading } =
+    trpc.backtest.history.useQuery({ limit: 100 }, { enabled: !!hasProAccess });
+  const { mutateAsync: runBacktestMutation } = trpc.backtest.run.useMutation();
   const hasProAccess =
     subscription?.isActive &&
     (subscription?.tier === "monthly" || subscription?.tier === "yearly");
@@ -80,6 +84,12 @@ export default function Backtesting() {
   const [minConfidence, setMinConfidence] = useState([70]);
   const [bankroll, setBankroll] = useState([10000]);
   const [stakePerBet, setStakePerBet] = useState([100]);
+  const [strategy, setStrategy] = useState<"kelly" | "quarter_kelly" | "flat">("kelly");
+  const [results, setResults] = useState<any>(null);
+  const [isRunning, setIsRunning] = useState(false);
+
+  if (!hasProAccess) {
+    return <Paywall tier="monthly" title="Backtesting Engine" description="Test strategies against settled ChalkPicks records. Kelly sizing is available when the quant service is online; ledger fallback uses flat stakes." />;
   const [strategy, setStrategy] = useState<"kelly" | "quarter_kelly" | "flat">(
     "kelly"
   );
@@ -136,6 +146,7 @@ export default function Backtesting() {
 
   const isQuantResult = results?.source === "quant_sidecar";
   const winRateDisplay = results
+    ? (isQuantResult ? Number(results.winRate) * 100 : Number(results.winRate)).toFixed(1)
     ? (isQuantResult
         ? Number(results.winRate) * 100
         : Number(results.winRate)
@@ -159,6 +170,7 @@ export default function Backtesting() {
               )}
             </div>
             <p className="text-muted-foreground">
+              Evaluate historical settled picks, bankroll paths and drawdowns. The quant engine applies Kelly sizing when available; ledger fallback is explicitly flat-stake.
               Evaluate settled picks, bankroll paths and drawdowns. Kelly sizing
               is used when the quant service is available; otherwise the ledger
               fallback is flat-stake.
@@ -342,6 +354,15 @@ export default function Backtesting() {
 
               {results && (
                 <>
+                  {results.strategyApplied === "flat_fallback_without_quant_sidecar" && (
+                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+                      <div className="font-semibold">Quant engine unavailable — flat-stake fallback used</div>
+                      <p className="mt-1 text-xs leading-relaxed text-amber-100/75">
+                        This result is calculated from settled ChalkPicks ledger entries. Full Kelly or Quarter Kelly was not applied, so do not interpret this run as a Kelly-sized simulation.
+                      </p>
+                    </div>
+                  )}
+
                   {results.source === "no_historical_data" && (
                     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
                       <div className="font-semibold">

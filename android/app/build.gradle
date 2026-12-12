@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+// Release signing is deliberately environment-only. Never commit keystore
+// credentials or fall back to a hard-coded password in a public repository.
+def releaseKeystorePath = System.getenv("KEYSTORE_FILE")
+def releaseStorePassword = System.getenv("KEYSTORE_PASS")
+def releaseKeyAlias = System.getenv("KEY_ALIAS")
+def releaseKeyPassword = System.getenv("KEY_PASS")
+def releaseSigningConfigured = [
+    releaseKeystorePath,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+].every { value -> value != null && !value.trim().isEmpty() }
+
 android {
     namespace = "live.chalkpicks.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -18,15 +31,21 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file("../../chalkpicks-release.keystore")
-            storePassword System.getenv("KEYSTORE_PASS") ?: "ChalkPicks2026!"
-            keyAlias "chalkpicks"
-            keyPassword System.getenv("KEY_PASS") ?: "ChalkPicks2026!"
+            if (releaseSigningConfigured) {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
         }
     }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.lifecycle("Release build will be unsigned: Android signing secrets are not configured.")
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -34,7 +53,7 @@ android {
 }
 
 repositories {
-    flatDir{
+    flatDir {
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
 }

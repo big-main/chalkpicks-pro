@@ -1,7 +1,6 @@
 import { getDb } from "./db";
 import { picks } from "../drizzle/schema";
-import { invokeLLM } from "./_core/llm";
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, gte, lte } from "drizzle-orm";
 import {
   sendDailyPicksToAllUsers,
   sendDailyDigestToAllUsers,
@@ -11,9 +10,6 @@ import {
   syncGameScores,
 } from "./services/gameResultsResolver";
 import { fetchOdds, type OddsEvent } from "./services/dataService";
-import { sendHighConfidencePickAlert } from "./services/pushNotifications";
-import { commitPickRowToLedger, extractInsertId } from "./_core/pick-ledger";
-import { buildPickDedupeKey } from "./_core/pick-dedupe";
 import { runClosingLineJob } from "./services/closingLineJob";
 
 type PickType = "moneyline" | "spread" | "over_under" | "player_prop";
@@ -98,22 +94,58 @@ type MarketOption = {
 };
 
 function americanImpliedProbability(odds: number): number {
-  return odds < 0 ? Math.abs(odds) / (Math.abs(odds) + 100) : 100 / (odds + 100);
+  return odds < 0
+    ? Math.abs(odds) / (Math.abs(odds) + 100)
+    : 100 / (odds + 100);
 }
 
-function marketOptionsFromEvent(event: OddsEvent, pickType: PickType): MarketOption[] {
-  const marketKey = pickType === "moneyline" ? "h2h" : pickType === "spread" ? "spreads" : "totals";
+function marketOptionsFromEvent(
+  event: OddsEvent,
+  pickType: PickType
+): MarketOption[] {
+  const marketKey =
+    pickType === "moneyline"
+      ? "h2h"
+      : pickType === "spread"
+        ? "spreads"
+        : "totals";
   for (const bookmaker of event.bookmakers ?? []) {
-    const market = bookmaker.markets?.find((candidate: any) => candidate.key === marketKey);
+    const market = bookmaker.markets?.find(
+      (candidate: any) => candidate.key === marketKey
+    );
     const outcomes = market?.outcomes ?? [];
     if (outcomes.length !== 2) continue;
     const firstPrice = Number(outcomes[0].price);
     const secondPrice = Number(outcomes[1].price);
-    if (!Number.isFinite(firstPrice) || !Number.isFinite(secondPrice) || firstPrice === 0 || secondPrice === 0) continue;
-    const firstPoint = outcomes[0].point == null ? null : Number(outcomes[0].point);
-    const secondPoint = outcomes[1].point == null ? null : Number(outcomes[1].point);
-    if (marketKey === "spreads" && (firstPoint == null || secondPoint == null || Math.abs(firstPoint) !== Math.abs(secondPoint))) continue;
-    if (marketKey === "totals" && (firstPoint == null || secondPoint == null || firstPoint !== secondPoint)) continue;
+    if (
+      !Number.isFinite(firstPrice) ||
+      !Number.isFinite(secondPrice) ||
+      firstPrice === 0 ||
+      secondPrice === 0
+    )
+      continue;
+    const firstPoint =
+      outcomes[0].point === null || outcomes[0].point === undefined
+        ? null
+        : Number(outcomes[0].point);
+    const secondPoint =
+      outcomes[1].point === null || outcomes[1].point === undefined
+        ? null
+        : Number(outcomes[1].point);
+    if (
+      marketKey === "spreads" &&
+      (firstPoint === null ||
+        secondPoint === null ||
+        Math.abs(firstPoint) !== Math.abs(secondPoint))
+    )
+      continue;
+    if (
+      marketKey === "totals" &&
+      (firstPoint === null ||
+        secondPoint === null ||
+        firstPoint !== secondPoint)
+    )
+      continue;
     const firstImplied = americanImpliedProbability(firstPrice);
     const secondImplied = americanImpliedProbability(secondPrice);
     const totalImplied = firstImplied + secondImplied;
@@ -121,97 +153,41 @@ function marketOptionsFromEvent(event: OddsEvent, pickType: PickType): MarketOpt
     return outcomes.map((outcome: any, index: number) => ({
       bookmaker: String(bookmaker.title ?? bookmaker.key ?? "Unknown provider"),
       selection: String(outcome.name),
-      point: outcome.point == null ? null : Number(outcome.point),
+      point:
+        outcome.point === null || outcome.point === undefined
+          ? null
+          : Number(outcome.point),
       price: Number(outcome.price),
-      noVigProbability: (index === 0 ? firstImplied : secondImplied) / totalImplied,
+      noVigProbability:
+        (index === 0 ? firstImplied : secondImplied) / totalImplied,
     }));
   }
   return [];
 }
 
-async function generatePickForMatchup(matchup: SlateMatchup, date: string, event?: OddsEvent) {
+async function generatePickForMatchup(
+  matchup: SlateMatchup,
+  date: string,
+  event?: OddsEvent
+) {
   try {
     if (!event?.bookmakers?.length || !event.commenceTime) return null;
     const marketOptions = marketOptionsFromEvent(event, matchup.pickType);
     if (marketOptions.length !== 2) return null;
+    // A no-vig market probability is descriptive, not an independent model.
+    // Until a deterministic game model is supplied, publishing a pick here
+    // would turn an LLM guess into a quantitative claim. PASS instead.
     const snapshotAt = new Date().toISOString();
-    const prompt = `Analyze this event using only the exact market options supplied below. Do not invent odds, lines, injuries, statistics, or sources.
-
-Sport: ${matchup.sportKey.toUpperCase()}
-Home team: ${matchup.homeTeam}
-Away team: ${matchup.awayTeam}
-Market type: ${matchup.pickType}
-Event start (UTC): ${new Date(event.commenceTime).toISOString()}
-Snapshot retrieved (UTC): ${snapshotAt}
-Available market options (selection, point, American price, no-vig probability, source):
-${JSON.stringify(marketOptions)}
-
-Choose exactly one supplied option only if your estimated probability is greater than its no-vig market probability. Return the exact selection and exact point from the chosen option. Return modelProbability as a decimal between 0 and 1. Do not return odds or edge; the application calculates these from the supplied market data. If no option has a defensible edge, return the first option with modelProbability equal to its no-vig probability so the application rejects it.
-
-Return JSON: selection, point, modelProbability, aiAnalysis, keyFactors. Do not add unsupported facts.`;
-    const response = await invokeLLM({
-      messages: [
-        { role: "system", content: "You are a sports-market analysis assistant. Use only the supplied market options, state uncertainty, and return valid JSON only." },
-        { role: "user", content: prompt },
-      ],
-      response_format: {
-        type: "json_schema",
-        json_schema: {
-          name: "market_pick_analysis",
-          strict: true,
-          schema: {
-            type: "object",
-            properties: {
-              selection: { type: "string" },
-              point: { type: ["number", "null"] },
-              modelProbability: { type: "number" },
-              aiAnalysis: { type: "string" },
-              keyFactors: { type: "array", items: { type: "string" } },
-            },
-            required: ["selection", "point", "modelProbability", "aiAnalysis", "keyFactors"],
-            additionalProperties: false,
-          },
-        },
-      },
-    });
-    const rawContent = response.choices?.[0]?.message?.content;
-    const content = typeof rawContent === "string" ? rawContent : "";
-    if (!content) return null;
-    const parsed = JSON.parse(content) as { selection: string; point: number | null; modelProbability: number; aiAnalysis: string; keyFactors: string[] };
-    const chosen = marketOptions.find(option =>
-      option.selection.toLowerCase() === String(parsed.selection).toLowerCase() &&
-      (option.point == null ? parsed.point == null : Number(parsed.point) === option.point)
+    console.warn(
+      `[Scheduler] PASS ${matchup.sportKey.toUpperCase()} ${matchup.awayTeam} @ ${matchup.homeTeam}: independent deterministic probability unavailable; market-only options are not executable picks (${snapshotAt}).`
     );
-    const modelProbability = Number(parsed.modelProbability);
-    if (!chosen || !Number.isFinite(modelProbability) || modelProbability <= 0 || modelProbability >= 1) return null;
-    const probabilityEdge = modelProbability - chosen.noVigProbability;
-    const profitPerUnit = chosen.price > 0 ? chosen.price / 100 : 100 / Math.abs(chosen.price);
-    const edgeScore = Math.round((modelProbability * profitPerUnit - (1 - modelProbability)) * 10000) / 100;
-    if (probabilityEdge <= 0 || edgeScore <= 0) return null;
-    const confidenceScore = Math.round(modelProbability * 100);
-    const pointLabel = chosen.point == null ? "" : matchup.pickType === "spread" ? ` ${chosen.point > 0 ? "+" : ""}${chosen.point}` : ` ${chosen.point}`;
-    const recommendation = `${chosen.selection}${pointLabel}`;
-    return {
-      ...matchup,
-      pickDate: new Date(event.commenceTime).toISOString().slice(0, 10) || date,
-      recommendation,
-      odds: chosen.price,
-      confidenceScore,
-      edgeScore: String(edgeScore),
-      aiAnalysis: parsed.aiAnalysis,
-      keyFactors: [...(parsed.keyFactors ?? []), `Market source: ${chosen.bookmaker}`, `Market snapshot retrieved: ${snapshotAt}`, `No-vig probability: ${(chosen.noVigProbability * 100).toFixed(2)}%`],
-      tier: confidenceScore >= 80 ? "premium" as const : "free" as const,
-      result: "pending" as const,
-      isFeatured: confidenceScore >= 85,
-      isActive: true,
-      commenceTime: event.commenceTime,
-      marketSource: chosen.bookmaker,
-      marketSnapshotAt: snapshotAt,
-      marketSelection: chosen.selection,
-      marketPoint: chosen.point,
-    };
+    void date;
+    return null;
   } catch (err) {
-    console.error(`[Scheduler] Failed to generate pick for ${matchup.homeTeam} vs ${matchup.awayTeam}:`, err);
+    console.error(
+      `[Scheduler] Failed to generate pick for ${matchup.homeTeam} vs ${matchup.awayTeam}:`,
+      err
+    );
     return null;
   }
 }
@@ -242,7 +218,7 @@ export async function runDailyPicksJob() {
   const hasOddsKey = Boolean(
     process.env.ODDS_API_IO_KEY || process.env.ODDS_API_KEY
   );
-  
+
   let slate: SlateEntry[];
   if (hasOddsKey) {
     slate = await buildDailySlate();
@@ -253,77 +229,15 @@ export async function runDailyPicksJob() {
       return;
     }
   } else {
-    console.warn("[Scheduler] Odds API key missing; mock fallback picks are disabled. No picks generated.");
+    console.warn(
+      "[Scheduler] Odds API key missing; mock fallback picks are disabled. No picks generated."
+    );
     return;
   }
 
-  let generated = 0;
+  const generated = 0;
   for (const { matchup, event } of slate) {
-    const pick = await generatePickForMatchup(matchup, today, event);
-    if (pick) {
-      try {
-        const inserted = await db.insert(picks).values({
-          sportKey: pick.sportKey,
-          pickDate: pick.pickDate,
-          pickType: pick.pickType,
-          homeTeam: pick.homeTeam,
-          awayTeam: pick.awayTeam,
-          recommendation: pick.recommendation,
-          dedupeKey: buildPickDedupeKey(pick),
-          odds: pick.odds,
-          confidenceScore: pick.confidenceScore,
-          edgeScore: pick.edgeScore,
-          aiAnalysis: pick.aiAnalysis,
-          keyFactors: pick.keyFactors,
-          tier: pick.tier,
-          result: pick.result,
-          isFeatured: pick.isFeatured,
-          isActive: false,
-        });
-        const pickId = extractInsertId(inserted);
-        if (!pickId) throw new Error("Pick insert did not return an ID; pick remains inactive.");
-        const ledgerLock = await commitPickRowToLedger({
-          id: pickId,
-          sportKey: pick.sportKey,
-          homeTeam: pick.homeTeam,
-          awayTeam: pick.awayTeam,
-          recommendation: pick.recommendation,
-          pickType: pick.pickType,
-          odds: pick.odds,
-          confidenceScore: pick.confidenceScore,
-          edgeScore: pick.edgeScore,
-          marketSource: pick.marketSource,
-          marketSnapshotAt: pick.marketSnapshotAt,
-          marketSelection: pick.marketSelection,
-          marketPoint: pick.marketPoint,
-          pickDate: pick.pickDate,
-          gameStartAt: pick.commenceTime ? new Date(pick.commenceTime).toISOString() : null,
-          tier: pick.tier,
-        });
-        if (!ledgerLock) {
-          console.warn(`[Scheduler] Pick ${pickId} remains inactive because pre-game ledger lock failed.`);
-          continue;
-        }
-        await db.update(picks).set({ isActive: true }).where(eq(picks.id, pickId));
-        generated++;
-        console.warn(`[Scheduler] Published ledger-locked pick: ${pick.recommendation} (${pick.confidenceScore}% model estimate)`);
-
-        const edgeNum = parseFloat(pick.edgeScore);
-        if (pick.confidenceScore >= 85 || edgeNum >= 5) {
-          sendHighConfidencePickAlert({
-            id: pickId ?? 0,
-            recommendation: pick.recommendation,
-            sportKey: pick.sportKey,
-            confidenceScore: pick.confidenceScore,
-            edgeScore: pick.edgeScore,
-            homeTeam: pick.homeTeam,
-            awayTeam: pick.awayTeam,
-          }).catch(err => console.error("[Scheduler] Push alert failed:", err));
-        }
-      } catch (err) {
-        console.error(`[Scheduler] Failed to insert pick:`, err);
-      }
-    }
+    await generatePickForMatchup(matchup, today, event);
     await new Promise(resolve => setTimeout(resolve, 500));
   }
 
@@ -391,17 +305,20 @@ export function startScheduler() {
   scheduleDaily(8, runGameResultsJob, "Game Results Resolution (Morning)");
   scheduleDaily(20, runGameResultsJob, "Game Results Resolution (Evening)");
   let closingLineJobRunning = false;
-  setInterval(async () => {
-    if (closingLineJobRunning) return;
-    closingLineJobRunning = true;
-    try {
-      await runClosingLineJob();
-    } catch (err) {
-      console.warn("[Scheduler] Closing-line capture failed:", err);
-    } finally {
-      closingLineJobRunning = false;
-    }
-  }, 10 * 60 * 1000);
+  setInterval(
+    async () => {
+      if (closingLineJobRunning) return;
+      closingLineJobRunning = true;
+      try {
+        await runClosingLineJob();
+      } catch (err) {
+        console.warn("[Scheduler] Closing-line capture failed:", err);
+      } finally {
+        closingLineJobRunning = false;
+      }
+    },
+    10 * 60 * 1000
+  );
   scheduleDaily(13, sendDailyDigestToAllUsers, "Daily Digest Emails");
   console.warn("[Scheduler] All scheduled jobs started");
 }

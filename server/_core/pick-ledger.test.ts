@@ -12,6 +12,10 @@ const baseFields = {
   confidenceScore: 61,
   edgeScore: 2.4,
   gameStartAt: "2099-01-01T20:00:00.000Z",
+  marketSource: "TestBook",
+  marketSnapshotAt: "2098-12-31T18:00:00.000Z",
+  marketSelection: "home",
+  marketPoint: null,
 };
 
 describe("pre-game Pick Ledger", () => {

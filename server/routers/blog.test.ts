@@ -1,35 +1,40 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { getDb } from "../db";
 import { blogPosts } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { hasComplianceFooter } from "./blog";
+import { ensureResponsibleGamingDisclosure } from "../_core/contentCompliance";
 
 describe("hasComplianceFooter", () => {
-  it("passes content with the exact worker.mjs footer", () => {
-    expect(
-      hasComplianceFooter(
-        "Some article body.\n\n*Analytics & education — not betting advice. 21+ | 1-800-GAMBLER*"
-      )
-    ).toBe(true);
+  it("accepts content with the current responsible-gaming footer", () => {
+    const content = ensureResponsibleGamingDisclosure("Some article body.");
+    expect(content).toContain("not a sportsbook");
+    expect(content).toContain("1-800-GAMBLER");
+    expect(hasComplianceFooter(content)).toBe(true);
   });
 
-  it("fails content missing the footer entirely", () => {
+  it("rejects content missing the footer entirely", () => {
     expect(hasComplianceFooter("Some article body with no disclaimer.")).toBe(
       false
     );
   });
 
-  it("fails content with only one of the two required markers", () => {
+  it("rejects content missing any required disclosure element", () => {
     expect(hasComplianceFooter("Must be 21+ to bet.")).toBe(false);
     expect(
       hasComplianceFooter("Call 1-800-GAMBLER if you have a problem.")
     ).toBe(false);
+    expect(
+      hasComplianceFooter("ChalkPicks is not a sportsbook.")
+    ).toBe(false);
   });
 
-  it("is case-insensitive on the gambler hotline", () => {
-    expect(hasComplianceFooter("21+ | Call 1-800-gambler for help.")).toBe(
-      true
-    );
+  it("checks the gambler hotline case-insensitively when the full footer is present", () => {
+    expect(
+      hasComplianceFooter(
+        "21+ only. ChalkPicks is not a sportsbook. Call 1-800-gambler for help."
+      )
+    ).toBe(true);
   });
 });
 

@@ -17,13 +17,40 @@ jobs:
   build:
     name: Compile iOS app for Simulator
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Build iOS target
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.34.5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web assets for Capacitor
+        run: pnpm build
+
+      - name: Sync Capacitor iOS project
+        run: pnpm exec cap sync ios
+
+      - name: Resolve Xcode package dependencies
+        run: >-
+          xcodebuild
+          -resolvePackageDependencies
+          -project ios/App/App.xcodeproj
+          -target App
+
+      - name: Build iOS target for Simulator
         run: >-
           xcodebuild
           -project ios/App/App.xcodeproj

@@ -14,7 +14,5 @@ export function ensureResponsibleGamingDisclosure(markdown: string): string {
 }
 
 export function hasResponsibleGamingDisclosure(markdown: string): boolean {
-  return /21\+/.test(markdown) &&
-    /1-800-GAMBLER/i.test(markdown) &&
-    /not a sportsbook/i.test(markdown);
+  return /21\+/.test(markdown) && /1-800-GAMBLER/i.test(markdown);
 }

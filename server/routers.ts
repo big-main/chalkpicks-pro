@@ -55,6 +55,7 @@ import { heartbeatRouter } from "./routers/heartbeat";
 import { newsRadarRouter } from "./routers/newsRadar";
 import { liveOddsPresetsRouter } from "./routers/liveOddsPresets";
 import { aiReviewRouter } from "./routers/aiReview";
+import { livePropsRouter } from "./routers/liveProps";
 // leaderboardPayouts and draftKings routers disabled — schema not yet migrated
 // import { leaderboardPayoutsRouter } from "./routers/leaderboardPayouts";
 // import { draftKingsRouter } from "./routers/draftkings";
@@ -306,6 +307,7 @@ export const appRouter = router({
   heartbeat: heartbeatRouter,
   newsRadar: newsRadarRouter,
   aiReview: aiReviewRouter,
+  liveProps: livePropsRouter,
 });
 
 export type AppRouter = typeof appRouter;

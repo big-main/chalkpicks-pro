@@ -23,6 +23,7 @@ import {
 } from "../services/discordBot";
 import { ENV } from "../_core/env";
 import { runCloudSync } from "../handlers/cloudSyncHandler";
+import { getLiveStatsRuntime } from "../services/liveStatsRuntime";
 
 export const adminRouter = router({
   /** Safe operational status for the dedicated cloud-sync worker. */
@@ -373,6 +374,18 @@ export const adminRouter = router({
   resetQuota: adminProcedure.mutation(async () => {
     oddsApiCache.resetQuota();
     return { success: true, message: "Quota counter reset" };
+  }),
+
+  /** Read-only live NBA coordinator telemetry. */
+  liveCoordinatorStatus: adminProcedure.query(() =>
+    getLiveStatsRuntime().getStatus()
+  ),
+
+  /** Force one centralized live scan; never places wagers. */
+  refreshLiveCoordinator: adminProcedure.mutation(async () => {
+    const runtime = getLiveStatsRuntime();
+    const result = await runtime.scan(true);
+    return { result, status: runtime.getStatus(), readOnly: true };
   }),
 
   // ─── Social Media Test Posts ──────────────────────────────────────────────

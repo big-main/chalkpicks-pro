@@ -6,6 +6,25 @@ The Odds API v4 `GET /v4/sports/{sport}/odds` endpoint returns live and upcoming
 
 Source: https://the-odds-api.com/liveapi/guides/v4/
 
+The event odds endpoint is `GET /v4/sports/{sport}/events/{eventId}/odds`; the
+events endpoint is `GET /v4/sports/{sport}/events` and does not count against
+quota. The event odds response exposes market-level `last_update` values and
+player-prop outcomes with `description`, `point`, and `price` fields. ChalkPicks
+maps a live stats event to an Odds API event only when normalized home/away
+teams match and the start-time difference is within six hours; otherwise the
+event is excluded rather than guessed.
+
+Source: https://the-odds-api.com/liveapi/guides/v4/
+
+BALLDONTLIE provides live NBA box scores at
+`GET https://api.balldontlie.io/v1/box_scores/live`. Its documentation states
+that box scores are real-time but do not classify DNP, inactive, or did-not-dress
+players. The adapter therefore marks returned players with positive minutes as
+active and keeps all other participation states unknown; it never infers that a
+missing or zero-minute row is inactive.
+
+Source: https://docs.balldontlie.io/
+
 ## ChalkPicks policy
 
 The server should poll a statistics provider separately from the odds provider. Statistics should drive meaningful-state-change detection; odds should be requested only for confirmed in-progress event IDs and targeted player markets. The browser must never receive provider credentials or poll sportsbooks directly.

@@ -131,16 +131,16 @@ async function fetchActiveEvents(maxEvents: number): Promise<{ events: EventRef[
 }
 
 function quoteTimestamp(data: JsonRecord): string | null {
-  const sample = record(data.lastPriceSample);
-  return asText(sample.ts) ?? asText(data.transactTime) ??
-    asText(data.updatedAt) ?? asText(data.ep3SyncedAt) ?? null;
+  // transactTime timestamps the returned book snapshot. lastPriceSample.ts is
+  // only the last trade time and must never be used as a proxy for book freshness.
+  return asText(data.transactTime);
 }
 
 function depthAtLevels(levels: unknown[]): number {
   return levels.reduce((sum, item) => sum + (asNumber(record(item).qty) ?? 0), 0);
 }
 
-function vwap(levels: unknown[], maxContracts: number): { price: number | null; filledContracts: number; complete: boolean } {
+function vwap(levels: unknown[], maxContracts: number, complement = false): { price: number | null; filledContracts: number; complete: boolean } {
   let remaining = maxContracts;
   let notional = 0;
   let filledContracts = 0;
@@ -150,7 +150,7 @@ function vwap(levels: unknown[], maxContracts: number): { price: number | null; 
     const quantity = Math.max(0, asNumber(row.qty) ?? 0);
     if (price === null || quantity <= 0) continue;
     const take = Math.min(remaining, quantity);
-    notional += take * price;
+    notional += take * (complement ? 1 - price : price);
     filledContracts += take;
     remaining -= take;
     if (remaining <= 0) break;
@@ -179,11 +179,11 @@ async function fetchMarketQuote(market: MarketRef, event: EventRef, nowMs: numbe
     const bidQty = asNumber(bbo.bidShares) ?? depthAtLevels(bids);
     const askQty = asNumber(bbo.askShares) ?? depthAtLevels(offers);
     const state = asText(book.state) ?? asText(bbo.state) ?? "UNKNOWN";
-    const timestamp = quoteTimestamp(book) ?? quoteTimestamp(bbo);
+    const timestamp = quoteTimestamp(book);
     const quoteAgeMs = timestamp ? Math.max(0, nowMs - Date.parse(timestamp)) : null;
     const spread = bestAsk !== null && bestBid !== null ? bestAsk - bestBid : null;
     const buyYesVwap = vwap(offers, 10);
-    const buyNoVwap = vwap(bids, 10);
+    const buyNoVwap = vwap(bids, 10, true);
     const exclusionReasons: string[] = [];
     if (state !== "MARKET_STATE_OPEN") exclusionReasons.push(`Market state is ${state}`);
     if (bestAsk === null || bestBid === null) exclusionReasons.push("Missing executable BBO");

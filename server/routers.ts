@@ -16,6 +16,7 @@ import { subscriptionRouter } from "./routers/subscription";
 import { notificationsRouter } from "./routers/notificationsRouter";
 import { feedbackRouter } from "./routers/feedback";
 import { oddsRouter } from "./routers/odds";
+import { polymarketUsRouter } from "./routers/polymarketUs";
 import { aiPicksRouter } from "./routers/aiPicks";
 import { promoCodeRouter } from "./routers/promoCode";
 import { kalshiRouter } from "./routers/kalshi";
@@ -272,6 +273,7 @@ export const appRouter = router({
   notifications: notificationsRouter,
   feedback: feedbackRouter,
   odds: oddsRouter,
+  polymarketUs: polymarketUsRouter,
   oddsComparison: oddsComparisonRouter,
   oddsMath: oddsMathRouter,
   assistant: assistantRouter,

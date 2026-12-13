@@ -187,11 +187,14 @@ function PickCard({
   // Signal badges
   const signals: { label: string; className: string }[] = [];
   if (pick.confidenceScore >= 85)
-    signals.push({ label: "HIGH MODEL CONFIDENCE", className: "signal-high-roi" });
     signals.push({
       label: "HIGH MODEL CONFIDENCE",
       className: "signal-high-roi",
     });
+  signals.push({
+    label: "HIGH MODEL CONFIDENCE",
+    className: "signal-high-roi",
+  });
   if (pick.edgeScore >= 7)
     signals.push({ label: "HIGH EDGE SCORE", className: "signal-sharp" });
   if (pick.edgeScore >= 5 && pick.confidenceScore >= 75)
@@ -1168,20 +1171,6 @@ export default function Picks() {
     isFetching,
     dataUpdatedAt,
     refetch,
-  } = trpc.picks.list.useQuery({
-    sportKey: filters.sport === "all" ? undefined : filters.sport,
-    tier:
-      filters.tier === "all"
-        ? undefined
-        : (filters.tier as "free" | "premium" | "all"),
-    dateFrom: dateRange.dateFrom,
-    dateTo: dateRange.dateTo,
-    limit: 100,
-  }, {
-    staleTime: 20_000,
-    refetchInterval: 60_000,
-    refetchOnWindowFocus: true,
-  });
   } = trpc.picks.list.useQuery(
     {
       sportKey: filters.sport === "all" ? undefined : filters.sport,
@@ -1194,7 +1183,6 @@ export default function Picks() {
       limit: 100,
     },
     {
-      enabled: dateRange !== null,
       staleTime: 20_000,
       refetchInterval: 60_000,
       refetchOnWindowFocus: true,
@@ -1257,76 +1245,6 @@ export default function Picks() {
     return count;
   }, [filters]);
 
-  // Client-side filtering and sorting
-  const filteredAndSortedPicks = useMemo(() => {
-    if (!picksData?.picks) return [];
-    let picks = [...picksData.picks];
-
-    // Apply client-side filters
-    const query = searchQuery.trim().toLowerCase();
-    if (query) {
-      picks = picks.filter((p: any) =>
-        [
-          p.recommendation,
-          p.awayTeam,
-          p.homeTeam,
-          p.sportKey,
-          p.bookmakerName,
-          PICK_TYPE_LABELS[p.pickType] ?? p.pickType,
-        ]
-          .filter(Boolean)
-          .some(value => String(value).toLowerCase().includes(query))
-      );
-    }
-    if (filters.pickType !== "all")
-      picks = picks.filter((p: any) => p.pickType === filters.pickType);
-    // The Picks board is an action queue, not a results archive.
-    picks = picks.filter((p: any) => p.result === "pending" || !p.result);
-    if (filters.minConfidence > 0)
-      picks = picks.filter(
-        (p: any) => (p.confidenceScore || 0) >= filters.minConfidence
-      );
-    if (filters.minEdge > 0)
-      picks = picks.filter((p: any) => (p.edgeScore || 0) >= filters.minEdge);
-    if (filters.sportsbook !== "all")
-      picks = picks.filter(
-        (p: any) =>
-          p.bookmakerName
-            ?.toLowerCase()
-            .includes(filters.sportsbook.toLowerCase()) ||
-          p.aiAnalysis?.toLowerCase().includes(filters.sportsbook.toLowerCase())
-      );
-
-    // Sort
-    picks.sort((a: any, b: any) => {
-      switch (filters.sortBy) {
-        case "confidence_desc":
-          return (b.confidenceScore || 0) - (a.confidenceScore || 0);
-        case "confidence_asc":
-          return (a.confidenceScore || 0) - (b.confidenceScore || 0);
-        case "edge_desc":
-          return (b.edgeScore || 0) - (a.edgeScore || 0);
-        case "edge_asc":
-          return (a.edgeScore || 0) - (b.edgeScore || 0);
-        case "newest":
-          return (
-            new Date(b.createdAt || 0).getTime() -
-            new Date(a.createdAt || 0).getTime()
-          );
-        case "oldest":
-          return (
-            new Date(a.createdAt || 0).getTime() -
-            new Date(b.createdAt || 0).getTime()
-          );
-        case "odds_best":
-          return (b.odds || 0) - (a.odds || 0);
-        default:
-          return 0;
-      }
-    });
-
-    return picks;
-  }, [picksData?.picks, filters, searchQuery]);
   const filteredAndSortedPicks = useMemo(
     () =>
       dedupePickBoardRows(
@@ -1394,7 +1312,6 @@ export default function Picks() {
     <div className="min-h-screen mobile-nav-page bg-background">
       <Navbar />
       <div className="h-16" aria-hidden="true" />
-      <div className="container pt-4 pb-12">
       <div className="page-top container pt-4 pb-12">
         {/* Push notification prompt */}
         <PushNotificationBanner />
@@ -1537,18 +1454,12 @@ export default function Picks() {
           <div className="mb-4 flex items-center gap-2">
             <button
               onClick={() => {
-                const nextSport =
-                filters.sport !== "all" && favorites.includes(filters.sport)
-                  ? "all"
-                  : (favorites[0] ?? "all");
-              const next = { ...filters, sport: nextSport };
-              setFilters(next);
-              storeFilters(next);
                 const next = {
                   ...filters,
-                  sport: favorites.includes(filters.sport)
-                    ? "all"
-                    : (favorites[0] ?? "all"),
+                  sport:
+                    filters.sport !== "all" && favorites.includes(filters.sport)
+                      ? "all"
+                      : (favorites[0] ?? "all"),
                 };
                 setFilters(next);
                 storeFilters(next);
@@ -1568,36 +1479,73 @@ export default function Picks() {
           {[
             {
               label: "Active picks",
-              value: picksData?.picks?.filter((pick: any) => pick.result === "pending" || !pick.result).length ?? "—",
+              value:
+                picksData?.picks?.filter(
+                  (pick: any) => pick.result === "pending" || !pick.result
+                ).length ?? "—",
               detail: "Upcoming and actionable",
             },
             {
               label: "Sports covered",
-              value: isLoading ? "…" : new Set((picksData?.picks ?? []).filter((pick: any) => pick.result === "pending" || !pick.result).map((pick: any) => pick.sportKey)).size,
+              value: isLoading
+                ? "…"
+                : new Set(
+                    (picksData?.picks ?? [])
+                      .filter(
+                        (pick: any) => pick.result === "pending" || !pick.result
+                      )
+                      .map((pick: any) => pick.sportKey)
+                  ).size,
               detail: "In the current board",
             },
             {
               label: "Average confidence",
               value: (() => {
-                const values = (picksData?.picks ?? []).filter((pick: any) => (pick.result === "pending" || !pick.result) && pick.confidenceScore !== null && pick.confidenceScore !== undefined && Number.isFinite(Number(pick.confidenceScore))).map((pick: any) => Number(pick.confidenceScore));
-                return values.length ? `${Math.round(values.reduce((sum: number, value: number) => sum + value, 0) / values.length)}%` : "—";
+                const values = (picksData?.picks ?? [])
+                  .filter(
+                    (pick: any) =>
+                      (pick.result === "pending" || !pick.result) &&
+                      pick.confidenceScore !== null &&
+                      pick.confidenceScore !== undefined &&
+                      Number.isFinite(Number(pick.confidenceScore))
+                  )
+                  .map((pick: any) => Number(pick.confidenceScore));
+                return values.length
+                  ? `${Math.round(values.reduce((sum: number, value: number) => sum + value, 0) / values.length)}%`
+                  : "—";
               })(),
               detail: "Model scores, not win probability",
             },
             {
               label: "Average edge score",
               value: (() => {
-                const values = (picksData?.picks ?? []).filter((pick: any) => (pick.result === "pending" || !pick.result) && pick.edgeScore !== null && pick.edgeScore !== undefined && Number.isFinite(Number(pick.edgeScore))).map((pick: any) => Number(pick.edgeScore));
-                return values.length ? `${(values.reduce((sum: number, value: number) => sum + value, 0) / values.length).toFixed(1)}/10` : "—";
+                const values = (picksData?.picks ?? [])
+                  .filter(
+                    (pick: any) =>
+                      (pick.result === "pending" || !pick.result) &&
+                      pick.edgeScore !== null &&
+                      pick.edgeScore !== undefined &&
+                      Number.isFinite(Number(pick.edgeScore))
+                  )
+                  .map((pick: any) => Number(pick.edgeScore));
+                return values.length
+                  ? `${(values.reduce((sum: number, value: number) => sum + value, 0) / values.length).toFixed(1)}/10`
+                  : "—";
               })(),
               detail: "Only where an edge score is supplied",
             },
           ].map(metric => (
             <Card key={metric.label} className="border-border/70 bg-card/70">
               <CardContent className="p-4">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{metric.label}</div>
-                <div className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums">{metric.value}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{metric.detail}</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {metric.label}
+                </div>
+                <div className="mt-1 text-2xl font-bold tracking-tight text-foreground tabular-nums">
+                  {metric.value}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {metric.detail}
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -1626,7 +1574,8 @@ export default function Picks() {
             )}
           </div>
           <div className="text-xs text-muted-foreground">
-            Live board refreshes every minute · Settled picks are preserved in Backtesting
+            Live board refreshes every minute · Settled picks are preserved in
+            Backtesting
           </div>
         </div>
 

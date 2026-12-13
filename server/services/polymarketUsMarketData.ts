@@ -20,7 +20,9 @@ type MarketRef = {
   closed?: boolean;
   archived?: boolean;
   sportsMarketType?: string;
+  sportsMarketTypeV2?: string;
   marketType?: string;
+  feeCoefficient?: number;
   gameStartTime?: string;
   marketSides?: Array<{ id?: string; identifier?: string; description?: string; price?: string; long?: boolean }>;
 };
@@ -70,7 +72,7 @@ function asNumber(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function parsePrice(value: unknown): number | null {
+export function normalizePolymarketPrice(value: unknown): number | null {
   const raw = asNumber(record(value).value ?? value);
   if (raw === null) return null;
   const normalized = raw > 1 && raw <= 100 ? raw / 100 : raw;
@@ -140,13 +142,13 @@ function depthAtLevels(levels: unknown[]): number {
   return levels.reduce((sum, item) => sum + (asNumber(record(item).qty) ?? 0), 0);
 }
 
-function vwap(levels: unknown[], maxContracts: number, complement = false): { price: number | null; filledContracts: number; complete: boolean } {
+export function calculateBookVwap(levels: unknown[], maxContracts: number, complement = false): { price: number | null; filledContracts: number; complete: boolean } {
   let remaining = maxContracts;
   let notional = 0;
   let filledContracts = 0;
   for (const item of levels) {
     const row = record(item);
-    const price = parsePrice(row.px);
+    const price = normalizePolymarketPrice(row.px);
     const quantity = Math.max(0, asNumber(row.qty) ?? 0);
     if (price === null || quantity <= 0) continue;
     const take = Math.min(remaining, quantity);
@@ -174,16 +176,16 @@ async function fetchMarketQuote(market: MarketRef, event: EventRef, nowMs: numbe
     const book = record(record(bookResult.data).marketData);
     const bids = Array.isArray(book.bids) ? book.bids : [];
     const offers = Array.isArray(book.offers) ? book.offers : [];
-    const bestBid = parsePrice(bbo.bestBid) ?? parsePrice(record(bids[0]).px);
-    const bestAsk = parsePrice(bbo.bestAsk) ?? parsePrice(record(offers[0]).px);
+    const bestBid = normalizePolymarketPrice(bbo.bestBid) ?? normalizePolymarketPrice(record(bids[0]).px);
+    const bestAsk = normalizePolymarketPrice(bbo.bestAsk) ?? normalizePolymarketPrice(record(offers[0]).px);
     const bidQty = asNumber(bbo.bidShares) ?? depthAtLevels(bids);
     const askQty = asNumber(bbo.askShares) ?? depthAtLevels(offers);
     const state = asText(book.state) ?? asText(bbo.state) ?? "UNKNOWN";
     const timestamp = quoteTimestamp(book);
     const quoteAgeMs = timestamp ? Math.max(0, nowMs - Date.parse(timestamp)) : null;
     const spread = bestAsk !== null && bestBid !== null ? bestAsk - bestBid : null;
-    const buyYesVwap = vwap(offers, 10);
-    const buyNoVwap = vwap(bids, 10, true);
+    const buyYesVwap = calculateBookVwap(offers, 10);
+    const buyNoVwap = calculateBookVwap(bids, 10, true);
     const exclusionReasons: string[] = [];
     if (state !== "MARKET_STATE_OPEN") exclusionReasons.push(`Market state is ${state}`);
     if (bestAsk === null || bestBid === null) exclusionReasons.push("Missing executable BBO");
@@ -195,7 +197,8 @@ async function fetchMarketQuote(market: MarketRef, event: EventRef, nowMs: numbe
       marketSlug: slug,
       marketId: market.id ?? null,
       question: market.question ?? market.title ?? null,
-      sportsMarketType: market.sportsMarketType ?? market.marketType ?? null,
+      sportsMarketType: market.sportsMarketTypeV2 ?? market.sportsMarketType ?? market.marketType ?? null,
+      feeCoefficient: asNumber(market.feeCoefficient),
       eventSlug: event.slug ?? null,
       eventTitle: event.title ?? null,
       marketActive: market.active === true,
@@ -217,7 +220,10 @@ async function fetchMarketQuote(market: MarketRef, event: EventRef, nowMs: numbe
       askLevels: offers.length,
       buyYes10ContractVwap: buyYesVwap,
       buyNo10ContractVwap: buyNoVwap,
-      feeSchedule: "not returned by public quote response; net EV unavailable",
+      feeSchedule: market.feeCoefficient === undefined
+        ? "fee coefficient not supplied on event market object"
+        : "fee coefficient supplied; fee formula and side-specific application require verified schedule before net EV",
+
       executableQuoteVerified: state === "MARKET_STATE_OPEN" && bestAsk !== null && offers.length > 0 && quoteAgeMs !== null && quoteAgeMs <= QUOTE_STALE_MS,
       exclusionReasons,
       marketSource: bboResult.url,

@@ -24,6 +24,7 @@ import {
 import { ENV } from "../_core/env";
 import { runCloudSync } from "../handlers/cloudSyncHandler";
 import { getLiveStatsRuntime } from "../services/liveStatsRuntime";
+import { recordLiveCoordinatorTelemetry } from "../services/cockroachSidecarTelemetry";
 
 export const adminRouter = router({
   /** Safe operational status for the dedicated cloud-sync worker. */
@@ -377,14 +378,18 @@ export const adminRouter = router({
   }),
 
   /** Read-only live NBA coordinator telemetry. */
-  liveCoordinatorStatus: adminProcedure.query(() =>
-    getLiveStatsRuntime().getStatus()
-  ),
+  liveCoordinatorStatus: adminProcedure.query(() => {
+    const runtime = getLiveStatsRuntime();
+    const status = runtime.getStatus();
+    void recordLiveCoordinatorTelemetry(status);
+    return status;
+  }),
 
   /** Force one centralized live scan; never places wagers. */
   refreshLiveCoordinator: adminProcedure.mutation(async () => {
     const runtime = getLiveStatsRuntime();
     const result = await runtime.scan(true);
+    void recordLiveCoordinatorTelemetry(runtime.getStatus());
     return { result, status: runtime.getStatus(), readOnly: true };
   }),
 

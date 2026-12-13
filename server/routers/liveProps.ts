@@ -3,6 +3,7 @@ import { premiumProcedure, router } from "../_core/trpc";
 import { DEFAULT_LIVE_MARKETS } from "../services/liveStatsCoordinator";
 import { evaluateLiveProps } from "../services/livePropScanner";
 import { getLiveStatsRuntime } from "../services/liveStatsRuntime";
+import { recordLiveCoordinatorTelemetry } from "../services/cockroachSidecarTelemetry";
 
 const markets = z
   .array(
@@ -35,6 +36,7 @@ export const livePropsRouter = router({
     .query(async ({ input }) => {
       const runtime = getLiveStatsRuntime();
       const result = await runtime.scan(input.force, input.markets);
+      void recordLiveCoordinatorTelemetry(runtime.getStatus());
       const evaluations = evaluateLiveProps({
         games: result.games,
         props: result.props,

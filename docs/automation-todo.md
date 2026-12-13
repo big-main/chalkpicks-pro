@@ -2,11 +2,11 @@
 
 ## CockroachDB Cloud connector
 
-Status: **blocked pending connector availability and account authorization**.
+Status: **connected; additive telemetry sidecar implemented, with production activation remaining feature-flagged**.
 
 Scope decision: CockroachDB is an **additive enhancement layer**, not a replacement for ChalkPicks' existing Drizzle/MySQL production database. There is no planned full migration. Users, authentication, subscriptions, Stripe records, entitlements, picks, and existing production writes remain on the current system.
 
-The current task connector inventory does not expose a CockroachDB Cloud MCP connector. No CockroachDB data was fetched, and the ChalkPicks production database configuration was not changed. CockroachDB may be introduced only for isolated, additive workloads such as sidecar coordination, telemetry, event history, analytics, changefeed consumers, or future RAG/vector search.
+The connected cluster is `chalkpicks-donk` in AWS `us-west-2`, using `defaultdb`. CockroachDB is introduced only for isolated, additive workloads such as sidecar coordination, telemetry, event history, analytics, changefeed consumers, or future RAG/vector search. The existing MySQL/Drizzle production path remains authoritative.
 
 When the connector is available, validate it read-only first:
 
@@ -35,5 +35,7 @@ When a CockroachDB Cloud connector is available, execute this sequence as a sepa
 6. Non-production proof: create an isolated branch/database and add only new enhancement tables for sidecar heartbeats, leases, provider quotas, scanner runs, telemetry, or event history; do not copy or replace core production tables.
 7. Additive pilot: connect one non-critical consumer, such as sidecar telemetry or analytics history, behind a feature flag with error-rate, freshness, latency, and rollback thresholds.
 8. Operational boundary: keep the existing MySQL path authoritative for users, authentication, subscriptions, Stripe records, entitlements, picks, and production writes. If CockroachDB is unavailable, the website must continue operating with graceful degradation.
+
+The first implementation slice is documented in `docs/cockroach-telemetry-sidecar-review.md` and uses the optional `CHALKPICKS_COCKROACH_TELEMETRY_ENABLED=true` flag plus server-side `COCKROACHDB_URL`. It records sidecar heartbeats, provider quota events, and expiring job leases without blocking live scans.
 
 The first connector demonstration should report health, schema/table metadata, one bounded redacted analytics sample, query plans, and measured latency. It must not expose credentials, customer data, API keys, or social payload contents. No full migration, dual-write of core business data, or production database cutover is planned.

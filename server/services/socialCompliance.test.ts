@@ -43,7 +43,7 @@ describe("social compliance", () => {
       pick: "Away at Home",
       confidence: 64,
     });
-    expect(payload.account).toBe("@chalkpicks");
+    expect(payload.account).toBe("@chalkpicks.pro");
     expect(payload.publish).toBe(false);
     expect(payload.requiresApproval).toBe(true);
     expect(payload.compliance.maxHashtags).toBe(10);

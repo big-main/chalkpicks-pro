@@ -80,7 +80,7 @@ export function buildReviewOnlySocialPayload(input: {
     status: "pending_review" as const,
     requiresApproval: true,
     publish: false,
-    account: "@chalkpicks",
+    account: "@chalkpicks.pro",
     visualDirection: {
       background: "dark charcoal/black",
       accents: ["electric neon green", "gold"],

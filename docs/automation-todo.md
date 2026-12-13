@@ -19,4 +19,19 @@ The first useful demonstration should show the connector health, schema names, t
 
 ## Instagram account verification
 
-The authenticated Instagram connector currently resolves to **@chalkpicks.pro**, while the configured publishing preference is **@chalkpicks**. Publishing remains disabled until the connector is attached to the intended account.
+The authoritative Instagram account is now **@chalkpicks.pro**. The connector resolves to that account. Publishing remains review-gated and disabled by default; no post should be published unless an approved workflow explicitly enables it.
+
+## CockroachDB integration plan
+
+When a CockroachDB Cloud connector is available, execute this sequence without changing production writes:
+
+1. Read-only connection check: verify cluster, database, region, TLS, and authenticated role; redact connection details.
+2. Metadata inventory: list schemas, tables, indexes, constraints, and approximate row counts only.
+3. Compatibility review: compare the Drizzle/MySQL schema with CockroachDB types, transaction semantics, timestamp behavior, upsert syntax, and indexing.
+4. Bounded data sample: read only a non-sensitive analytics table with an explicit limit; redact identifiers and user data.
+5. Query plans and latency: run bounded `EXPLAIN` checks for live picks, entitlements, and coordinator telemetry queries; record latency and connection-pool behavior.
+6. Non-production proof: create an isolated branch/database, apply a generated migration, run fixtures and the existing test suite, and compare results against MySQL.
+7. Dual-read pilot: add a feature flag for read-only analytics traffic, with error-rate, freshness, latency, and rollback thresholds.
+8. Migration decision: prepare a separately reviewed migration and rollback runbook. Do not switch subscription or user-data writes until reconciliation, backup, restore, and rollback tests pass.
+
+The first connector demonstration should report health, schema/table metadata, one bounded redacted analytics sample, query plans, and measured latency. It must not expose credentials, customer data, API keys, or social payload contents.

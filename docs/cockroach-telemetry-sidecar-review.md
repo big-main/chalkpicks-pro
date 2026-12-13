@@ -35,6 +35,8 @@ The connected `chalkpicks-donk` cluster uses `defaultdb` for these isolated tabl
 
 These tables contain service health, quota, lease, and timing metadata only. They do not contain customer records, payment information, user entitlements, or pick ownership data.
 
+The reproducible forward-only schema is [db/cockroach/0001_sidecar_telemetry.sql](../db/cockroach/0001_sidecar_telemetry.sql). It is idempotent for fresh staging setup, creates the three tables and operational indexes, and contains no destructive statements.
+
 ## Sidecar job-lease pattern
 
 A future quant worker can claim a job with a unique `job_key`, `owner_id`, and random `lease_token`. The transaction locks the existing row, rejects an unexpired lease owned by another worker, and updates or inserts the lease with an expiry. A worker can release only its own matching token. Expired leases can be reclaimed. This prevents duplicate scans without changing the live-prop evaluator or requiring Redis.

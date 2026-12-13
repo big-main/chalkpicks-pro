@@ -36,6 +36,6 @@ When a CockroachDB Cloud connector is available, execute this sequence as a sepa
 7. Additive pilot: connect one non-critical consumer, such as sidecar telemetry or analytics history, behind a feature flag with error-rate, freshness, latency, and rollback thresholds.
 8. Operational boundary: keep the existing MySQL path authoritative for users, authentication, subscriptions, Stripe records, entitlements, picks, and production writes. If CockroachDB is unavailable, the website must continue operating with graceful degradation.
 
-The first implementation slice is documented in `docs/cockroach-telemetry-sidecar-review.md` and uses the optional `CHALKPICKS_COCKROACH_TELEMETRY_ENABLED=true` flag plus server-side `COCKROACHDB_URL`. It records sidecar heartbeats, provider quota events, and expiring job leases without blocking live scans.
+The first implementation slice is documented in `docs/cockroach-telemetry-sidecar-review.md` and uses the optional `CHALKPICKS_COCKROACH_TELEMETRY_ENABLED=true` flag plus server-side `COCKROACHDB_URL`. It records sidecar heartbeats, provider quota events, and expiring job leases without blocking live scans. The reproducible forward-only schema is `db/cockroach/0001_sidecar_telemetry.sql`.
 
 The first connector demonstration should report health, schema/table metadata, one bounded redacted analytics sample, query plans, and measured latency. It must not expose credentials, customer data, API keys, or social payload contents. No full migration, dual-write of core business data, or production database cutover is planned.

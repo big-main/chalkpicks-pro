@@ -1,22 +1,39 @@
 import { describe, expect, it } from "vitest";
+import {
+  calculateBookVwap,
+  normalizePolymarketPrice,
+} from "./polymarketUsMarketData";
 
-// Small pure-function contract checks for the adapter's normalization rules.
-describe("Polymarket US market-data adapter contract", () => {
-  it("keeps executable price values in probability units", () => {
-    const normalize = (raw: number) => raw > 1 && raw <= 100 ? raw / 100 : raw;
-    expect(normalize(0.42)).toBe(0.42);
-    expect(normalize(42)).toBe(0.42);
-    expect(normalize(123)).toBe(123);
+describe("Polymarket US market-data normalization", () => {
+  it("normalizes decimal-dollar and cents quote representations", () => {
+    expect(normalizePolymarketPrice(0.42)).toBe(0.42);
+    expect(normalizePolymarketPrice(42)).toBe(0.42);
+    expect(normalizePolymarketPrice(101)).toBeNull();
+    expect(normalizePolymarketPrice(null)).toBeNull();
   });
 
-  it("does not treat an unavailable timestamp as fresh", () => {
-    const quoteAgeMs = null;
-    const verified = quoteAgeMs !== null && quoteAgeMs <= 2_000;
-    expect(verified).toBe(false);
+  it("calculates buy-YES VWAP from offer levels and respects available depth", () => {
+    const levels = [
+      { px: { value: 0.4 }, qty: "4" },
+      { px: { value: 0.5 }, qty: "8" },
+    ];
+    expect(calculateBookVwap(levels, 10)).toEqual({
+      price: 0.46,
+      filledContracts: 10,
+      complete: true,
+    });
+    expect(calculateBookVwap(levels, 20).complete).toBe(false);
   });
 
-  it("does not infer a positive-EV pick from market data alone", () => {
-    const qualifyingPicks = 0;
-    expect(qualifyingPicks).toBe(0);
+  it("calculates buy-NO cost as the complement of executable YES bids", () => {
+    const bids = [
+      { px: { value: 0.6 }, qty: "5" },
+      { px: { value: 0.5 }, qty: "5" },
+    ];
+    expect(calculateBookVwap(bids, 10, true)).toEqual({
+      price: 0.45,
+      filledContracts: 10,
+      complete: true,
+    });
   });
 });

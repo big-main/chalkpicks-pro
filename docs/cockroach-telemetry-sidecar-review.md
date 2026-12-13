@@ -65,3 +65,13 @@ The connected-cluster review completed against `chalkpicks-donk` / `defaultdb`:
 - The bounded quota-history `EXPLAIN` used a full scan plus top-k ordering and recommended a non-core index on `observed_at DESC` storing provider/status/quota fields. Add that index only through the approved CockroachDB migration path after measuring event volume; it is not required for the feature flag to remain off.
 - No CockroachDB queries were running at review time.
 - No MySQL tables, core application records, credentials, or customer data were read or changed.
+
+## Staging smoke check
+
+After configuring the staging-only server secrets, run:
+
+```bash
+pnpm cockroach:check
+```
+
+The script refuses to run unless `CHALKPICKS_COCKROACH_TELEMETRY_ENABLED=true` and `COCKROACHDB_URL` are present. It uses one connection, verifies the current database/user, checks for the three expected public tables, and reads only bounded row counts. It performs no inserts, updates, schema changes, or MySQL queries. The script is `scripts/check-cockroach-sidecar.mjs`.

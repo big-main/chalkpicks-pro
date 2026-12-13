@@ -22,6 +22,7 @@
     "mobile:android": "npx cap open android",
     "mobile:add": "npx cap add ios && npx cap add android",
     "dev:check": "node scripts/dev-server-check.mjs",
+    "cockroach:check": "node scripts/check-cockroach-sidecar.mjs",
     "sync:github": "node scripts/sync-github-canonical.mjs",
     "props:ingest": "node scripts/ingest-prop-snapshots.mjs"
   },

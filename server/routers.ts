@@ -16,6 +16,7 @@ import { subscriptionRouter } from "./routers/subscription";
 import { notificationsRouter } from "./routers/notificationsRouter";
 import { feedbackRouter } from "./routers/feedback";
 import { oddsRouter } from "./routers/odds";
+import { polymarketUsRouter } from "./routers/polymarketUs";
 import { aiPicksRouter } from "./routers/aiPicks";
 import { promoCodeRouter } from "./routers/promoCode";
 import { kalshiRouter } from "./routers/kalshi";
@@ -55,6 +56,7 @@ import { heartbeatRouter } from "./routers/heartbeat";
 import { newsRadarRouter } from "./routers/newsRadar";
 import { liveOddsPresetsRouter } from "./routers/liveOddsPresets";
 import { aiReviewRouter } from "./routers/aiReview";
+import { livePropsRouter } from "./routers/liveProps";
 // leaderboardPayouts and draftKings routers disabled — schema not yet migrated
 // import { leaderboardPayoutsRouter } from "./routers/leaderboardPayouts";
 // import { draftKingsRouter } from "./routers/draftkings";
@@ -271,6 +273,7 @@ export const appRouter = router({
   notifications: notificationsRouter,
   feedback: feedbackRouter,
   odds: oddsRouter,
+  polymarketUs: polymarketUsRouter,
   oddsComparison: oddsComparisonRouter,
   oddsMath: oddsMathRouter,
   assistant: assistantRouter,
@@ -306,6 +309,7 @@ export const appRouter = router({
   heartbeat: heartbeatRouter,
   newsRadar: newsRadarRouter,
   aiReview: aiReviewRouter,
+  liveProps: livePropsRouter,
 });
 
 export type AppRouter = typeof appRouter;

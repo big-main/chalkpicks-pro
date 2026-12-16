@@ -26,6 +26,7 @@ import { pingIndexNow } from "../_core/indexnow";
 import { invalidateSitemapCache } from "../_core/sitemap";
 import { ensureResponsibleGamingDisclosure } from "../_core/contentCompliance";
 
+let blogSyncInFlight = false;
 
 const SPORT_LABELS: Record<string, string> = {
   americanfootball_nfl: "NFL",
@@ -127,14 +128,14 @@ Recommendation: ${pick.recommendation}
 Confidence Score: ${pick.confidenceScore}%
 Edge Score: ${pick.edgeScore ?? "N/A"}
 Odds: ${oddsStr}
-AI Analysis: ${pick.aiAnalysis ?? "Strong statistical edge detected."}
+AI Analysis: ${pick.aiAnalysis ?? "No additional narrative supplied."}
 Date: ${pick.pickDate}
 
 Requirements:
 1. Compelling intro about the matchup
 2. "Why We Like This Pick" section with 3 bullet points
 3. "Key Factors" section (injuries, form, line movement)
-4. "Betting Strategy" section (Kelly Criterion unit size)
+4. "Betting Strategy" section that explains uncertainty and line movement without inventing a stake or probability
 5. Clear recommendation and confidence level at the end
 6. Use ## H2 headings for each section
 7. Naturally include: "${sport} picks today", "${matchup} prediction", "betting odds", "+EV bet"
@@ -213,6 +214,13 @@ export async function blogContentHandler(req: Request, res: Response) {
       });
     }
 
+    if (blogSyncInFlight) {
+      return res
+        .status(409)
+        .json({ ok: false, skipped: "generation-in-progress" });
+    }
+    blogSyncInFlight = true;
+
     // Get slugs of already-generated articles to avoid duplicates
     const existingSlugs = new Set(
       (
@@ -231,6 +239,14 @@ export async function blogContentHandler(req: Request, res: Response) {
     for (const pick of recentPicks) {
       if (!["moneyline", "spread", "over_under"].includes(pick.pickType))
         continue;
+      if (
+        !pick.homeTeam?.trim() ||
+        !pick.awayTeam?.trim() ||
+        pick.odds === null ||
+        !pick.recommendation?.trim()
+      ) {
+        continue;
+      }
 
       const sport = SPORT_LABELS[pick.sportKey] ?? pick.sportKey;
       const matchup =
@@ -306,7 +322,9 @@ export async function blogContentHandler(req: Request, res: Response) {
       errors,
       timestamp: new Date().toISOString(),
     });
+    blogSyncInFlight = false;
   } catch (error: any) {
+    blogSyncInFlight = false;
     console.error("[BlogContent] Error:", error);
     res
       .status(500)

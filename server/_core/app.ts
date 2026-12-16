@@ -13,7 +13,6 @@ import { dailySocialPostHandler } from "../handlers/dailySocialPostHandler";
 import { weeklyNewsletterHandler } from "../handlers/weeklyNewsletterHandler";
 import { welcomeDripHandler } from "../handlers/welcomeDripHandler";
 import { blogContentHandler } from "../handlers/blogContentHandler";
-import { picksBlogHandler } from "../handlers/picksBlogHandler";
 import { discordPostHandler } from "../handlers/discordPostHandler";
 import { twitterPostHandler } from "../handlers/twitterPostHandler";
 import { twitterPickResultHandler } from "../handlers/twitterPickResultHandler";
@@ -1034,7 +1033,8 @@ export async function createApp({ serverless = false } = {}) {
   app.post("/api/scheduled/weekly-newsletter", weeklyNewsletterHandler);
   app.post("/api/scheduled/welcome-drip", welcomeDripHandler);
   app.post("/api/scheduled/blog-content", blogContentHandler);
-  app.post("/api/scheduled/picks-blog", picksBlogHandler);
+  // Legacy alias: keep existing n8n/cron URLs working without a second generator.
+  app.post("/api/scheduled/picks-blog", blogContentHandler);
   app.post("/api/scheduled/discord-post", discordPostHandler);
   app.post("/api/scheduled/twitter-post", twitterPostHandler);
   app.post("/api/scheduled/twitter-pick-results", twitterPickResultHandler);

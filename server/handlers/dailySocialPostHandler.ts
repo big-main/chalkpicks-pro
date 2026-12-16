@@ -12,18 +12,20 @@ import { getDb } from "../db";
 import { picks } from "../../drizzle/schema";
 import { invokeLLM } from "../_core/llm";
 import { desc, gte } from "drizzle-orm";
-
-const PLATFORMS = ["reddit", "twitter", "discord"] as const;
+import {
+  buildReviewOnlySocialPayload,
+  sanitizeSocialDrafts,
+} from "../services/socialCompliance";
 
 interface GeneratedPost {
-  platform: string;
+  platform: "reddit" | "twitter" | "discord" | "instagram";
   content: string;
   hashtags: string[];
   cta: string;
 }
 
 async function generateSocialContent(pick: any): Promise<GeneratedPost[]> {
-  const prompt = `You are a sports betting social media manager for ChalkPicks Pro (chalkpicks.live).
+  const prompt = `You are a sports analytics social media manager for ChalkPicks Pro (chalkpicks.live).
 Generate engaging social media posts for today's top pick:
 
 Sport: ${pick.sport}
@@ -38,10 +40,12 @@ Generate 3 posts (one for each platform):
 3. Discord (casual, community-focused, with emoji)
 
 Each post should:
-- Highlight the pick and confidence score
+- Describe the supplied analysis without upgrading it into a prediction or promise
 - Include a subtle CTA to chalkpicks.live
 - Feel authentic, not spammy
 - Be under 280 chars for Twitter
+- Never say guaranteed, lock, sure thing, no-risk, can't lose, or imply a certain outcome
+- Include responsible-gambling wording
 
 Respond with JSON only:
 {
@@ -93,7 +97,7 @@ Respond with JSON only:
 
   const content = response.choices[0].message.content;
   const parsed = JSON.parse(typeof content === "string" ? content : "{}");
-  return parsed.posts || [];
+  return sanitizeSocialDrafts(parsed.posts);
 }
 
 export async function dailySocialPostHandler(req: Request, res: Response) {
@@ -106,7 +110,7 @@ export async function dailySocialPostHandler(req: Request, res: Response) {
       return res.status(500).json({ error: "Database unavailable" });
     }
 
-    // Get today's top pick (highest confidence)
+    // Only use a complete, priced, active pick. Missing price/team data is not publishable.
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -115,14 +119,23 @@ export async function dailySocialPostHandler(req: Request, res: Response) {
       .from(picks)
       .where(gte(picks.createdAt, today))
       .orderBy(desc(picks.confidenceScore))
-      .limit(1);
+      .limit(20);
 
-    if (topPicks.length === 0) {
+    const topPick = topPicks.find(pick =>
+      Boolean(
+        pick.isActive &&
+        pick.odds !== null &&
+        pick.homeTeam?.trim() &&
+        pick.awayTeam?.trim() &&
+        pick.recommendation?.trim()
+      )
+    );
+
+    if (!topPick) {
       console.warn("[DailySocialPost] No picks found for today, skipping");
       return res.json({ ok: true, skipped: "no-picks-today" });
     }
 
-    const topPick = topPicks[0];
     console.warn(
       `[DailySocialPost] Using pick: ${topPick.homeTeam} vs ${topPick.awayTeam} (${topPick.confidenceScore}%)`
     );
@@ -137,13 +150,13 @@ export async function dailySocialPostHandler(req: Request, res: Response) {
     let webhookError: string | undefined;
     if (n8nWebhookUrl && posts.length > 0) {
       try {
-        const payload = {
+        const payload = buildReviewOnlySocialPayload({
           posts,
           sport: topPick.sportKey || "sports",
           date: new Date().toISOString().split("T")[0],
           pick: `${topPick.homeTeam} vs ${topPick.awayTeam}`,
           confidence: topPick.confidenceScore,
-        };
+        });
         const webhookRes = await fetch(n8nWebhookUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },

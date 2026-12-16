@@ -3,8 +3,21 @@ import { useMemo, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { motion } from "framer-motion";
 import {
-  Calculator, DollarSign, Shield, Layers, Target, TrendingUp, Sigma, Zap,
-  Gift, Crosshair, ArrowRight, Search, Sparkles, Activity, BarChart3
+  Calculator,
+  DollarSign,
+  Shield,
+  Layers,
+  Target,
+  TrendingUp,
+  Sigma,
+  Zap,
+  Gift,
+  Crosshair,
+  ArrowRight,
+  Search,
+  Sparkles,
+  Activity,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -233,10 +246,48 @@ const categories = [
 type ToolCategory = (typeof categories)[number]["id"];
 
 function getToolCategory(href: string): Exclude<ToolCategory, "all"> {
-  if (["/ev-finder", "/arbitrage", "/kalshi", "/line-movement", "/sharp-money", "/odds-comparison", "/consensus"].includes(href)) return "markets";
-  if (["/prop-builder", "/correlation-finder", "/parlay-builder", "/tools/parlay-calculator", "/tools/free-bet-converter", "/tools/middles-finder"].includes(href)) return "props";
-  if (["/monte-carlo", "/strategy-builder", "/elo-ratings", "/dfs-optimizer"].includes(href)) return "modeling";
-  if (["/stats", "/performance", "/results", "/clv-tracker", "/backtesting"].includes(href)) return "analytics";
+  if (
+    [
+      "/ev-finder",
+      "/arbitrage",
+      "/kalshi",
+      "/line-movement",
+      "/sharp-money",
+      "/odds-comparison",
+      "/consensus",
+    ].includes(href)
+  )
+    return "markets";
+  if (
+    [
+      "/prop-builder",
+      "/correlation-finder",
+      "/parlay-builder",
+      "/tools/parlay-calculator",
+      "/tools/free-bet-converter",
+      "/tools/middles-finder",
+    ].includes(href)
+  )
+    return "props";
+  if (
+    [
+      "/monte-carlo",
+      "/strategy-builder",
+      "/elo-ratings",
+      "/dfs-optimizer",
+    ].includes(href)
+  )
+    return "modeling";
+  if (
+    [
+      "/stats",
+      "/performance",
+      "/results",
+      "/clv-tracker",
+      "/backtesting",
+    ].includes(href)
+  )
+    return "analytics";
   return "bankroll";
 }
 
@@ -247,9 +298,13 @@ export default function ToolsHub() {
     const query = search.trim().toLowerCase();
     return tools.filter(tool => {
       const matchesCategory =
-        activeCategory === "all" || getToolCategory(tool.href) === activeCategory;
+        activeCategory === "all" ||
+        getToolCategory(tool.href) === activeCategory;
       const matchesSearch =
-        !query || `${tool.label} ${tool.desc} ${getToolCategory(tool.href)}`.toLowerCase().includes(query);
+        !query ||
+        `${tool.label} ${tool.desc} ${getToolCategory(tool.href)}`
+          .toLowerCase()
+          .includes(query);
       return matchesCategory && matchesSearch;
     });
   }, [search, activeCategory]);
@@ -264,7 +319,8 @@ export default function ToolsHub() {
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
-            background: "radial-gradient(ellipse 800px 600px at 50% 30%, rgba(57, 255, 20, 0.08) 0%, rgba(57, 255, 20, 0.02) 40%, transparent 100%)",
+            background:
+              "radial-gradient(ellipse 800px 600px at 50% 30%, rgba(57, 255, 20, 0.08) 0%, rgba(57, 255, 20, 0.02) 40%, transparent 100%)",
           }}
         />
 
@@ -279,7 +335,8 @@ export default function ToolsHub() {
               Sports Betting <span className="text-[#39ff14]">Power Tools</span>
             </h1>
             <p className="text-lg text-white/60 max-w-2xl mx-auto">
-              Find the right calculator fast. Compare odds, measure expected value, size bets, and manage risk.
+              Find the right calculator fast. Compare odds, measure expected
+              value, size bets, and manage risk.
             </p>
             <div className="max-w-xl mx-auto mt-8 relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
@@ -292,21 +349,30 @@ export default function ToolsHub() {
                 className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-11 pr-4 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-[#39ff14]/50 focus:ring-2 focus:ring-[#39ff14]/10"
               />
             </div>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter tools by category">
+            <div
+              className="mt-5 flex flex-wrap items-center justify-center gap-2"
+              role="group"
+              aria-label="Filter tools by category"
+            >
               {categories.map(item => {
                 const active = activeCategory === item.id;
-                const count = item.id === "all"
-                  ? tools.length
-                  : tools.filter(tool => getToolCategory(tool.href) === item.id).length;
+                const count =
+                  item.id === "all"
+                    ? tools.length
+                    : tools.filter(
+                        tool => getToolCategory(tool.href) === item.id
+                      ).length;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     aria-pressed={active}
                     onClick={() => setActiveCategory(item.id)}
-                    className={`rounded-full border px-3.5 py-2 text-xs font-semibold transition-all ${active
-                      ? "border-[#39ff14]/50 bg-[#39ff14]/10 text-[#39ff14] shadow-[0_0_18px_rgba(57,255,20,0.08)]"
-                      : "border-white/10 bg-white/[0.03] text-white/55 hover:border-white/25 hover:text-white/85"}`}
+                    className={`rounded-full border px-3.5 py-2 text-xs font-semibold transition-all ${
+                      active
+                        ? "border-[#39ff14]/50 bg-[#39ff14]/10 text-[#39ff14] shadow-[0_0_18px_rgba(57,255,20,0.08)]"
+                        : "border-white/10 bg-white/[0.03] text-white/55 hover:border-white/25 hover:text-white/85"
+                    }`}
                   >
                     {item.label}
                     <span className="ml-2 text-[10px] opacity-60">{count}</span>
@@ -316,7 +382,8 @@ export default function ToolsHub() {
             </div>
             <div className="mt-4 flex items-center justify-center gap-2 text-xs text-white/40">
               <Sparkles className="w-3.5 h-3.5 text-[#39ff14]" />
-              Showing {visibleTools.length} of {tools.length} tools · Filter by workflow or search by outcome
+              Showing {visibleTools.length} of {tools.length} tools · Filter by
+              workflow or search by outcome
             </div>
           </motion.div>
 
@@ -352,15 +419,25 @@ export default function ToolsHub() {
                         <div className="relative z-10">
                           <div
                             className="w-10 h-10 rounded-lg flex items-center justify-center mb-3"
-                            style={{ background: `${tool.color}15`, color: tool.color }}
+                            style={{
+                              background: `${tool.color}15`,
+                              color: tool.color,
+                            }}
                           >
                             <Icon className="w-5 h-5" />
                           </div>
 
-                          <h3 className="font-bold text-white mb-2 text-sm">{tool.label}</h3>
-                          <p className="text-xs text-white/50 line-clamp-3 mb-4">{tool.desc}</p>
+                          <h3 className="font-bold text-white mb-2 text-sm">
+                            {tool.label}
+                          </h3>
+                          <p className="text-xs text-white/50 line-clamp-3 mb-4">
+                            {tool.desc}
+                          </p>
 
-                          <div className="flex items-center gap-1 text-xs font-semibold" style={{ color: tool.color }}>
+                          <div
+                            className="flex items-center gap-1 text-xs font-semibold"
+                            style={{ color: tool.color }}
+                          >
                             Open Tool
                             <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                           </div>
@@ -376,8 +453,18 @@ export default function ToolsHub() {
             <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-10 text-center">
               <Search className="mx-auto mb-3 h-7 w-7 text-white/30" />
               <p className="font-semibold text-white">No matching tools</p>
-              <p className="mt-1 text-sm text-white/45">Try another search term or clear your search.</p>
-              <button onClick={() => { setSearch(""); setActiveCategory("all"); }} className="mt-4 rounded-lg border border-[#39ff14]/30 px-4 py-2 text-sm text-[#39ff14] hover:bg-[#39ff14]/10">Reset filters</button>
+              <p className="mt-1 text-sm text-white/45">
+                Try another search term or clear your search.
+              </p>
+              <button
+                onClick={() => {
+                  setSearch("");
+                  setActiveCategory("all");
+                }}
+                className="mt-4 rounded-lg border border-[#39ff14]/30 px-4 py-2 text-sm text-[#39ff14] hover:bg-[#39ff14]/10"
+              >
+                Reset filters
+              </button>
             </div>
           )}
         </div>
@@ -397,7 +484,9 @@ export default function ToolsHub() {
               Built for Professional Bettors
             </h2>
             <p className="text-white/60 max-w-2xl mx-auto">
-              Use the calculators for free. Elite unlocks every live scanner, research tool, and advanced analytics feature without credit purchases.
+              Use the calculators for free. Elite unlocks every live scanner,
+              research tool, and advanced analytics feature without credit
+              purchases.
             </p>
           </motion.div>
 
@@ -441,9 +530,12 @@ export default function ToolsHub() {
           <div
             className="absolute animate-orb"
             style={{
-              bottom: "-30%", left: "30%",
-              width: "60vw", height: "60vw",
-              background: "radial-gradient(ellipse, rgba(57, 255, 20, 0.06) 0%, transparent 60%)",
+              bottom: "-30%",
+              left: "30%",
+              width: "60vw",
+              height: "60vw",
+              background:
+                "radial-gradient(ellipse, rgba(57, 255, 20, 0.06) 0%, transparent 60%)",
               filter: "blur(80px)",
             }}
           />
@@ -460,7 +552,8 @@ export default function ToolsHub() {
               Ready to Level Up Your Betting?
             </h2>
             <p className="text-lg text-white/60 mb-8 max-w-2xl mx-auto">
-              Get AI-powered picks, real-time +EV alerts, and advanced analytics with a ChalkPicks subscription.
+              Get AI-powered picks, real-time +EV alerts, and advanced analytics
+              with a ChalkPicks subscription.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/picks">
@@ -469,7 +562,10 @@ export default function ToolsHub() {
                 </Button>
               </Link>
               <Link href="/pricing">
-                <Button variant="outline" className="border-white/20 text-white hover:bg-white/5 px-8 py-3 text-base font-semibold">
+                <Button
+                  variant="outline"
+                  className="border-white/20 text-white hover:bg-white/5 px-8 py-3 text-base font-semibold"
+                >
                   See Pricing
                 </Button>
               </Link>

@@ -200,6 +200,24 @@ export default function Stats() {
       p.team.toLowerCase().includes(search.toLowerCase())
   );
 
+  // Show only observed scores from the selected sport's live feed.
+  // Historical trend and odds-movement charts stay empty until timestamped
+  // history is available from a real data source.
+  const teamTrends =
+    liveGames
+      ?.filter(
+        (game: any) =>
+          game.homeScore !== null &&
+          game.homeScore !== undefined &&
+          Number.isFinite(Number(game.homeScore))
+      )
+      .slice(0, 6)
+      .map((game: any) => ({
+        team: String(game.homeTeam ?? "Home")
+          .split(" ")
+          .pop(),
+        score: Number(game.homeScore),
+      })) ?? [];
   const providerGames =
     sport === "ncaaf"
       ? (cfbdGames?.data ?? [])
@@ -209,7 +227,7 @@ export default function Stats() {
   const activeProviderFeed = sport === "ncaaf" ? cfbdGames : nbaProviderGames;
   const providerFeedIsStale = Boolean(
     activeProviderFeed?.available &&
-      Date.parse(activeProviderFeed.freshUntil) <= now
+    Date.parse(activeProviderFeed.freshUntil) <= now
   );
   const filteredProviderGames = providerGames
     .filter((game: any) => {
@@ -232,23 +250,6 @@ export default function Stats() {
       const right = b.startTime ? new Date(b.startTime).getTime() : 0;
       return providerSort === "start_desc" ? right - left : left - right;
     });
-
-  // Use only observable values. Historical odds and totals require time-series
-  // and graded outcomes; do not simulate either from the current live snapshot.
-  const teamTrends = (liveGames ?? [])
-    .filter(
-      (game: any) =>
-        game.homeScore !== null &&
-        game.homeScore !== undefined &&
-        Number.isFinite(Number(game.homeScore))
-    )
-    .slice(0, 8)
-    .map((game: any) => ({
-      team: String(game.homeTeam ?? "Home")
-        .split(" ")
-        .pop(),
-      score: Number(game.homeScore),
-    }));
 
   return (
     <div className="min-h-screen bg-background">
@@ -294,7 +295,8 @@ export default function Stats() {
                 label: "Live Games",
                 value: gamesLoading
                   ? "…"
-                  : (liveGames ?? []).filter((game: any) => game.status === "live").length,
+                  : (liveGames?.filter((g: any) => g.status === "live")
+                      .length ?? 0),
                 sub: "In progress",
               },
               {
@@ -311,13 +313,13 @@ export default function Stats() {
                 label: "Games With Scores",
                 value: gamesLoading
                   ? "…"
-                  : (liveGames ?? []).filter(
+                  : (liveGames?.filter(
                       (game: any) =>
                         game.homeScore !== null &&
                         game.homeScore !== undefined &&
                         game.awayScore !== null &&
                         game.awayScore !== undefined
-                    ).length,
+                    ).length ?? 0),
                 sub: "Current feed snapshot",
               },
             ].map(stat => (
@@ -785,8 +787,7 @@ export default function Stats() {
                       Live Home-Score Snapshot
                     </CardTitle>
                     <p className="text-xs text-muted-foreground">
-                      Observed home scores returned by the current feed. This is
-                      a snapshot, not a historical trend.
+                      Observed scores returned for the selected sport.
                     </p>
                   </CardHeader>
                   <CardContent>
@@ -799,11 +800,16 @@ export default function Stats() {
                           />
                           <XAxis
                             dataKey="team"
-                            tick={{ fill: "oklch(0.55 0.02 260)", fontSize: 11 }}
+                            tick={{
+                              fill: "oklch(0.55 0.02 260)",
+                              fontSize: 11,
+                            }}
                           />
                           <YAxis
-                            tick={{ fill: "oklch(0.55 0.02 260)", fontSize: 11 }}
-                            allowDecimals={false}
+                            tick={{
+                              fill: "oklch(0.55 0.02 260)",
+                              fontSize: 11,
+                            }}
                           />
                           <Tooltip
                             contentStyle={{
@@ -836,15 +842,11 @@ export default function Stats() {
                     )}
                   </CardContent>
                 </Card>
-
                 <Card className="bg-card border-border">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base">
                       Historical Odds Movement
                     </CardTitle>
-                    <p className="text-xs text-muted-foreground">
-                      Price history requires timestamped sportsbook snapshots.
-                    </p>
                   </CardHeader>
                   <CardContent>
                     <div className="min-h-[250px] flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-secondary/30 px-6 text-center">
@@ -854,8 +856,7 @@ export default function Stats() {
                       </p>
                       <p className="mt-2 max-w-sm text-sm text-muted-foreground">
                         This live feed returns a current view, not a complete
-                        price history. Open Line Movement for available market
-                        context.
+                        24-hour price history.
                       </p>
                       <a
                         href="/line-movement"
@@ -866,18 +867,14 @@ export default function Stats() {
                     </div>
                   </CardContent>
                 </Card>
-
                 <Card className="bg-card border-border lg:col-span-2">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base">
                       Historical Totals Performance
                     </CardTitle>
-                    <p className="text-xs text-muted-foreground">
-                      A graded sample is required before calculating hit rates.
-                    </p>
                   </CardHeader>
                   <CardContent>
-                    <div className="min-h-[190px] flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-secondary/30 px-6 text-center">
+                    <div className="min-h-[200px] flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-secondary/30 px-6 text-center">
                       <BarChart3 className="h-8 w-8 text-muted-foreground mb-3" />
                       <p className="font-medium text-foreground">
                         No settled totals sample is loaded here

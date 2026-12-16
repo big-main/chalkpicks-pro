@@ -22,6 +22,7 @@
     "mobile:android": "npx cap open android",
     "mobile:add": "npx cap add ios && npx cap add android",
     "dev:check": "node scripts/dev-server-check.mjs",
+    "cockroach:check": "node scripts/check-cockroach-sidecar.mjs",
     "sync:github": "node scripts/sync-github-canonical.mjs",
     "props:ingest": "node scripts/ingest-prop-snapshots.mjs"
   },
@@ -102,6 +103,7 @@
     "next-themes": "^0.4.6",
     "nodemailer": "10.6.6",
     "openai": "^6.36.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-day-picker": "^9.11.1",
     "react-dom": "^19.3.1",
@@ -137,6 +139,7 @@
     "@types/google.maps": "^3.67.1",
     "@types/node": "^24.7.0",
     "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",

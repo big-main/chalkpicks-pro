@@ -23,6 +23,7 @@ import {
   Gauge,
   Database,
   Radio,
+  ActivitySquare,
 } from "lucide-react";
 import { useState as useLocalState } from "react";
 import { toast } from "sonner";
@@ -58,6 +59,7 @@ export default function AdminPanel() {
     | "directories"
     | "cache"
     | "news"
+    | "live"
   >("overview");
   const [psUrl, setPsUrl] = useState("https://www.chalkpicks.live");
   const [psResult, setPsResult] = useState<null | {
@@ -187,6 +189,23 @@ export default function AdminPanel() {
       toast.error("Cloud sync is unavailable right now. Please retry shortly."),
   });
 
+  const {
+    data: liveCoordinator,
+    isLoading: liveCoordinatorLoading,
+    refetch: refetchLiveCoordinator,
+  } = trpc.admin.liveCoordinatorStatus.useQuery(undefined, {
+    enabled: activeTab === "live",
+    refetchInterval: activeTab === "live" ? 10_000 : false,
+    retry: false,
+  });
+  const refreshLiveCoordinator = trpc.admin.refreshLiveCoordinator.useMutation({
+    onSuccess: () => {
+      toast.success("Read-only live coordinator refresh complete");
+      refetchLiveCoordinator();
+    },
+    onError: error => toast.error(error.message || "Live refresh failed"),
+  });
+
   const tabs = [
     { id: "overview", label: "Overview", icon: BarChart3 },
     { id: "users", label: "User Management", icon: Users },
@@ -197,6 +216,7 @@ export default function AdminPanel() {
     { id: "directories", label: "Directories", icon: Eye },
     { id: "cache", label: "API Cache", icon: Database },
     { id: "news", label: "News Radar", icon: Radio },
+    { id: "live", label: "Live Coordinator", icon: ActivitySquare },
   ] as const;
 
   // Redirect non-admins (must stay below every hook call — an early return
@@ -705,6 +725,154 @@ export default function AdminPanel() {
                 </p>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Live Coordinator Tab */}
+        {activeTab === "live" && (
+          <div style={cardStyle}>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h3
+                  style={{
+                    fontWeight: 700,
+                    color: "#39ff14",
+                    textTransform: "uppercase",
+                    fontSize: "0.85rem",
+                  }}
+                >
+                  <ActivitySquare className="w-4 h-4 inline mr-2" />
+                  Live NBA Coordinator
+                </h3>
+                <p
+                  className="text-xs mt-1"
+                  style={{ color: "rgba(180,180,210,0.65)" }}
+                >
+                  Server-side telemetry refreshes every 10 seconds. Read-only;
+                  no wagers are placed.
+                </p>
+              </div>
+              <button
+                onClick={() => refreshLiveCoordinator.mutate()}
+                disabled={refreshLiveCoordinator.isPending}
+                className="flex items-center gap-2 px-3 py-2 text-xs font-bold"
+                style={{
+                  background: "rgba(57,255,20,0.12)",
+                  border: "1px solid rgba(57,255,20,0.3)",
+                  borderRadius: "6px",
+                  color: "#39ff14",
+                }}
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${refreshLiveCoordinator.isPending ? "animate-spin" : ""}`}
+                />
+                {refreshLiveCoordinator.isPending
+                  ? "Refreshing…"
+                  : "Refresh now"}
+              </button>
+            </div>
+            {liveCoordinatorLoading && !liveCoordinator ? (
+              <div
+                className="py-10 text-center text-sm"
+                style={{ color: "rgba(180,180,210,0.65)" }}
+              >
+                Loading coordinator telemetry…
+              </div>
+            ) : liveCoordinator ? (
+              <>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {[
+                    ["Status", liveCoordinator.status],
+                    ["Fresh games", liveCoordinator.freshGameCount],
+                    ["Fresh props", liveCoordinator.freshPropCount],
+                    ["Excluded events", liveCoordinator.excludedEventCount],
+                    ["Cache hits", liveCoordinator.cacheHits],
+                    ["Cache misses", liveCoordinator.cacheMisses],
+                    ["Poll count", liveCoordinator.pollCount],
+                    ["In flight", liveCoordinator.inFlight ? "yes" : "no"],
+                  ].map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="p-3"
+                      style={{
+                        background: "rgba(255,255,255,0.03)",
+                        border: "1px solid rgba(255,255,255,0.06)",
+                        borderRadius: "6px",
+                      }}
+                    >
+                      <div
+                        className="text-[11px] uppercase"
+                        style={{ color: "rgba(180,180,210,0.6)" }}
+                      >
+                        {label}
+                      </div>
+                      <div
+                        className="mt-1 font-bold"
+                        style={{ color: "white" }}
+                      >
+                        {value ?? "—"}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div
+                  className="grid lg:grid-cols-2 gap-4 mt-4 text-xs"
+                  style={{ color: "rgba(200,200,220,0.75)" }}
+                >
+                  <div className="space-y-2">
+                    <div>
+                      Last poll:{" "}
+                      {liveCoordinator.lastPollAt
+                        ? new Date(liveCoordinator.lastPollAt).toLocaleString()
+                        : "—"}
+                    </div>
+                    <div>
+                      Next eligible poll:{" "}
+                      {liveCoordinator.nextPollAt
+                        ? new Date(liveCoordinator.nextPollAt).toLocaleString()
+                        : "—"}
+                    </div>
+                    <div>
+                      Markets:{" "}
+                      {liveCoordinator.configuredMarkets?.join(", ") || "—"}
+                    </div>
+                    <div>Last error: {liveCoordinator.lastError || "—"}</div>
+                  </div>
+                  <div className="space-y-2">
+                    <div>
+                      Odds provider: {liveCoordinator.oddsProvider.status} ·
+                      requests {liveCoordinator.oddsProvider.requestCount}
+                    </div>
+                    <div>
+                      Quota remaining: {liveCoordinator.quota?.remaining ?? "—"}{" "}
+                      · used {liveCoordinator.quota?.used ?? "—"} · last cost{" "}
+                      {liveCoordinator.quota?.lastCost ?? "—"}
+                    </div>
+                    <div>
+                      Backoff until:{" "}
+                      {liveCoordinator.quota?.nextAllowedAt
+                        ? new Date(
+                            liveCoordinator.quota.nextAllowedAt
+                          ).toLocaleString()
+                        : "—"}
+                    </div>
+                    <div>
+                      Stats provider: {liveCoordinator.statsProvider.status} ·
+                      last error{" "}
+                      {liveCoordinator.statsProvider.lastError || "—"}
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div
+                className="py-10 text-center text-sm"
+                style={{ color: "rgba(180,180,210,0.65)" }}
+              >
+                No coordinator telemetry is available yet. Configure providers
+                and use Refresh now.
+              </div>
+            )}
           </div>
         )}
 

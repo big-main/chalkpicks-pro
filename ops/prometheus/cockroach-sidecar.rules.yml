@@ -1,0 +1,78 @@
+# Draft metrics contract for the ChalkPicks CockroachDB sidecar.
+# The application currently persists telemetry in CockroachDB but does not yet
+# expose these Prometheus metrics. Enable these rules after the metrics bridge
+# or exporter is deployed and the metric names are verified.
+groups:
+  - name: chalkpicks-cockroach-sidecar
+    interval: 30s
+    rules:
+      - alert: ChalkPicksSidecarHeartbeatStale
+        expr: max by (service, sidecar_id) (chalkpicks_sidecar_heartbeat_age_seconds) > 90
+        for: 2m
+        labels:
+          severity: warning
+          component: sidecar
+        annotations:
+          summary: "ChalkPicks sidecar heartbeat is stale"
+          description: "{{ $labels.service }}/{{ $labels.sidecar_id }} has not reported a heartbeat within 90 seconds."
+          runbook: "https://github.com/big-main/chalkpicks-pro/blob/main/docs/cockroach-telemetry-sidecar-review.md"
+
+      - alert: ChalkPicksSidecarHeartbeatMissing
+        expr: absent(chalkpicks_sidecar_heartbeat_age_seconds)
+        for: 5m
+        labels:
+          severity: critical
+          component: sidecar
+        annotations:
+          summary: "No ChalkPicks sidecar heartbeat metric is present"
+          description: "The sidecar metric may be down, the exporter may be misconfigured, or the telemetry feature may be disabled."
+
+      - alert: ChalkPicksSidecarTelemetryWriteFailures
+        expr: rate(chalkpicks_sidecar_telemetry_write_failures_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: cockroachdb
+        annotations:
+          summary: "CockroachDB sidecar telemetry writes are failing"
+          description: "Telemetry write failures exceed 0.1 failures/second for operation {{ $labels.operation }}."
+
+      - alert: ChalkPicksSidecarLeaseContention
+        expr: rate(chalkpicks_sidecar_job_lease_contention_total[10m]) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          component: sidecar
+        annotations:
+          summary: "Sidecar job lease contention is elevated"
+          description: "Lease acquisition denials exceed 0.2/second for job {{ $labels.job_key }}. Check duplicate workers or an undersized lease window."
+
+      - alert: ChalkPicksProviderQuotaLow
+        expr: min by (provider) (chalkpicks_provider_quota_remaining) < 10
+        for: 2m
+        labels:
+          severity: warning
+          component: provider-quota
+        annotations:
+          summary: "Sports provider quota is nearly exhausted"
+          description: "Provider {{ $labels.provider }} has fewer than 10 requests remaining. Preserve quota protection and reduce polling."
+
+      - alert: ChalkPicksProviderQuotaExhausted
+        expr: min by (provider) (chalkpicks_provider_quota_remaining) <= 0
+        for: 1m
+        labels:
+          severity: critical
+          component: provider-quota
+        annotations:
+          summary: "Sports provider quota is exhausted"
+          description: "Provider {{ $labels.provider }} is exhausted. Live data should fail closed to stale/unavailable states."
+
+      - alert: ChalkPicksSidecarScanLatencyHigh
+        expr: histogram_quantile(0.95, sum by (le, service) (rate(chalkpicks_sidecar_scan_duration_seconds_bucket[10m]))) > 5
+        for: 10m
+        labels:
+          severity: warning
+          component: sidecar
+        annotations:
+          summary: "Sidecar scan p95 latency is high"
+          description: "The p95 sidecar scan duration for {{ $labels.service }} exceeds 5 seconds."

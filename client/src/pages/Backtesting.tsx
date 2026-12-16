@@ -70,6 +70,7 @@ export default function Backtesting() {
   const { mutateAsync: runBacktestMutation } = trpc.backtest.run.useMutation();
   const { data: quantHealth } = trpc.quant.health.useQuery();
   const quantOnline = quantHealth?.online === true;
+
   const [sport, setSport] = useState("nfl");
   const [pickType, setPickType] = useState("all");
   const [dateFrom, setDateFrom] = useState("2024-01-01");
@@ -80,12 +81,10 @@ export default function Backtesting() {
   const [minConfidence, setMinConfidence] = useState([70]);
   const [bankroll, setBankroll] = useState([10000]);
   const [stakePerBet, setStakePerBet] = useState([100]);
-  const [strategy, setStrategy] = useState<"kelly" | "quarter_kelly" | "flat">(
-    "kelly"
-  );
+  const [strategy, setStrategy] = useState<"kelly" | "quarter_kelly" | "flat">("kelly");
   const [results, setResults] = useState<any>(null);
   const [isRunning, setIsRunning] = useState(false);
-  const effectiveStrategy = quantHealth && !quantOnline ? "flat" : strategy;
+  const effectiveStrategy = quantOnline ? strategy : "flat";
 
   if (!hasProAccess) {
     return (
@@ -136,9 +135,10 @@ export default function Backtesting() {
 
   const isQuantResult = results?.source === "quant_sidecar";
   const winRateDisplay = results
-    ? (isQuantResult
-        ? Number(results.winRate) * 100
-        : Number(results.winRate)
+    ? (
+        isQuantResult
+          ? Number(results.winRate) * 100
+          : Number(results.winRate)
       ).toFixed(1)
     : null;
 
@@ -159,11 +159,7 @@ export default function Backtesting() {
               )}
             </div>
             <p className="text-muted-foreground">
-              Evaluate historical settled picks, bankroll paths and drawdowns.
-              The quant engine applies Kelly sizing when available; ledger
-              fallback is explicitly flat-stake. Evaluate settled picks,
-              bankroll paths and drawdowns. Kelly sizing is used when the quant
-              service is available; otherwise the ledger fallback is flat-stake.
+              Evaluate historical settled picks, bankroll paths and drawdowns. The quant engine applies Kelly sizing when available; ledger fallback is explicitly flat-stake.
             </p>
             {!quantOnline && <QuantOfflineNotice className="mt-4" compact />}
           </div>
@@ -344,16 +340,11 @@ export default function Backtesting() {
 
               {results && (
                 <>
-                  {results.strategyApplied ===
-                    "flat_fallback_without_quant_sidecar" && (
+                  {results.strategyApplied === "flat_fallback_without_quant_sidecar" && (
                     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-                      <div className="font-semibold">
-                        Quant engine unavailable — flat-stake fallback used
-                      </div>
+                      <div className="font-semibold">Quant engine unavailable — flat-stake fallback used</div>
                       <p className="mt-1 text-xs leading-relaxed text-amber-100/75">
-                        This result is calculated from settled ChalkPicks ledger
-                        entries. Full Kelly or Quarter Kelly was not applied, so
-                        do not interpret this run as a Kelly-sized simulation.
+                        This result is calculated from settled ChalkPicks ledger entries. Full Kelly or Quarter Kelly was not applied, so do not interpret this run as a Kelly-sized simulation.
                       </p>
                     </div>
                   )}

@@ -191,10 +191,6 @@ function PickCard({
       label: "HIGH MODEL CONFIDENCE",
       className: "signal-high-roi",
     });
-  signals.push({
-    label: "HIGH MODEL CONFIDENCE",
-    className: "signal-high-roi",
-  });
   if (pick.edgeScore >= 7)
     signals.push({ label: "HIGH EDGE SCORE", className: "signal-sharp" });
   if (pick.edgeScore >= 5 && pick.confidenceScore >= 75)
@@ -1183,6 +1179,7 @@ export default function Picks() {
       limit: 100,
     },
     {
+      enabled: dateRange !== null,
       staleTime: 20_000,
       refetchInterval: 60_000,
       refetchOnWindowFocus: true,

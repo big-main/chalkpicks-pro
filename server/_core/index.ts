@@ -57,7 +57,14 @@ async function startServer() {
     if (shouldRunBackgroundJobs()) {
       // Start live data streaming and daily picks scheduler in production only.
       startLiveDataStreaming();
-      startScheduler();
+      // SCHEDULER_MODE=external: jobs run via POST /api/internal/scheduler/tick
+      // (Cloud Scheduler). In-process timers would stop on scale-to-zero and
+      // duplicate work across instances.
+      if (process.env.SCHEDULER_MODE === "external") {
+        console.warn("[Scheduler] external mode: in-process timers disabled");
+      } else {
+        startScheduler();
+      }
     } else {
       console.warn(
         "[BackgroundJobs] Disabled outside production (set ENABLE_BACKGROUND_JOBS=true to opt in)"

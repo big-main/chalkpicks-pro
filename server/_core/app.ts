@@ -6,6 +6,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { registerStripeWebhook } from "../webhook";
 import { registerStorageProxy } from "./storageProxy";
+import { registerJobRoutes } from "./jobDispatcher";
 import { registerPayPalWebhook } from "../paypal-webhook";
 import { registerRevenueCatWebhook } from "../revenuecat-webhook";
 import { arbitrageRefreshHandler } from "../handlers/arbitrageRefreshHandler";
@@ -58,6 +59,8 @@ export async function createApp({ serverless = false } = {}) {
   registerRevenueCatWebhook(app); // RevenueCat App Store / Google Play events
   // Storage proxy for uploaded assets
   registerStorageProxy(app);
+  // Dispatcher for scheduled jobs (SCHEDULER_MODE=external). Secret-gated.
+  registerJobRoutes(app);
 
   // SharpAPI real-time odds stream proxy (SSE)
   const { sharpStreamHandler } = await import("../routes/sharpStream");

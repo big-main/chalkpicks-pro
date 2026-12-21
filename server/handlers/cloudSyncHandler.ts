@@ -19,10 +19,13 @@ const CLOUD_IP = "35.237.81.82";
 const CLOUD_USER = "ubuntu";
 const CLOUD_PROJECT = "/home/ubuntu/chalkpicks-prod";
 
-export async function cloudSyncHandler(req: Request, res: Response) {
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
-  console.warn(`[CloudSync] Nightly sync triggered — task: ${taskUid}`);
+export type CloudSyncResult = {
+  ok: boolean;
+  timestamp: string;
+  message: string;
+};
 
+export async function runCloudSync(): Promise<CloudSyncResult> {
   const deployScript = [
     `cd ${CLOUD_PROJECT}`,
     "git pull origin main 2>&1 | tail -5",
@@ -41,22 +44,27 @@ export async function cloudSyncHandler(req: Request, res: Response) {
     const output = (stdout + (stderr ? `\nSTDERR: ${stderr}` : "")).trim();
     console.warn(`[CloudSync] Deploy complete:\n${output.slice(-800)}`);
 
-    return res.json({
+    return {
       ok: true,
       timestamp: new Date().toISOString(),
-      output: output.slice(-1000),
-    });
+      message: "Cloud computer sync completed successfully.",
+    };
   } catch (err: any) {
-    const output =
-      (err.stdout ?? "") + (err.stderr ? `\nSTDERR: ${err.stderr}` : "");
     console.error(
-      `[CloudSync] Deploy failed: ${err.message}\n${output.slice(-500)}`
+      `[CloudSync] Deploy failed: ${String(err?.message ?? "unknown error").slice(0, 200)}`
     );
-    return res.status(500).json({
-      error: err.message,
-      output: output.slice(-500),
-      context: { url: req.url, taskUid },
+    return {
+      ok: false,
       timestamp: new Date().toISOString(),
-    });
+      message:
+        "Cloud sync is unavailable right now. The dedicated worker may be offline; retry shortly.",
+    };
   }
+}
+
+export async function cloudSyncHandler(req: Request, res: Response) {
+  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  console.warn(`[CloudSync] Nightly sync triggered — task: ${taskUid}`);
+  const result = await runCloudSync();
+  return res.status(result.ok ? 200 : 503).json(result);
 }

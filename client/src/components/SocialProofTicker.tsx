@@ -14,18 +14,106 @@ interface WinNotification {
 
 // Fallback static data shown before DB data loads
 const FALLBACK_WINS: WinNotification[] = [
-  { id: 1, user: "Mike R.", type: "win", message: "hit Lakers ML +140", amount: "+$280", timeAgo: "2m ago" },
-  { id: 2, user: "Sarah K.", type: "streak", message: "7-game win streak", timeAgo: "5m ago" },
-  { id: 3, user: "Jason T.", type: "parlay", message: "3-leg parlay at +340", amount: "+$680", timeAgo: "8m ago" },
-  { id: 4, user: "Alex M.", type: "win", message: "hit Chiefs -3.5", amount: "+$450", timeAgo: "12m ago" },
-  { id: 5, user: "Chris D.", type: "streak", message: "12-game win streak", timeAgo: "15m ago" },
-  { id: 6, user: "Emma L.", type: "parlay", message: "4-leg parlay at +850", amount: "+$1,700", timeAgo: "18m ago" },
-  { id: 7, user: "David W.", type: "win", message: "hit Yankees Over 8.5", amount: "+$200", timeAgo: "22m ago" },
-  { id: 8, user: "Nicole P.", type: "win", message: "hit Celtics -5.5", amount: "+$550", timeAgo: "25m ago" },
+  {
+    id: 1,
+    user: "Mike R.",
+    type: "win",
+    message: "hit Lakers ML +140",
+    amount: "+$280",
+    timeAgo: "2m ago",
+  },
+  {
+    id: 2,
+    user: "Sarah K.",
+    type: "streak",
+    message: "7-game win streak",
+    timeAgo: "5m ago",
+  },
+  {
+    id: 3,
+    user: "Jason T.",
+    type: "parlay",
+    message: "3-leg parlay at +340",
+    amount: "+$680",
+    timeAgo: "8m ago",
+  },
+  {
+    id: 4,
+    user: "Alex M.",
+    type: "win",
+    message: "hit Chiefs -3.5",
+    amount: "+$450",
+    timeAgo: "12m ago",
+  },
+  {
+    id: 5,
+    user: "Chris D.",
+    type: "streak",
+    message: "12-game win streak",
+    timeAgo: "15m ago",
+  },
+  {
+    id: 6,
+    user: "Emma L.",
+    type: "parlay",
+    message: "4-leg parlay at +850",
+    amount: "+$1,700",
+    timeAgo: "18m ago",
+  },
+  {
+    id: 7,
+    user: "David W.",
+    type: "win",
+    message: "hit Yankees Over 8.5",
+    amount: "+$200",
+    timeAgo: "22m ago",
+  },
+  {
+    id: 8,
+    user: "Nicole P.",
+    type: "win",
+    message: "hit Celtics -5.5",
+    amount: "+$550",
+    timeAgo: "25m ago",
+  },
 ];
 
-const FIRST_NAMES = ["Mike", "Sarah", "Jason", "Alex", "Chris", "Emma", "David", "Nicole", "Ryan", "Lisa", "Jake", "Mia", "Tyler", "Zoe", "Marcus", "Olivia"];
-const LAST_INITIALS = ["R.", "K.", "T.", "M.", "D.", "L.", "W.", "P.", "B.", "H.", "S.", "C.", "J.", "A.", "G.", "F."];
+const FIRST_NAMES = [
+  "Mike",
+  "Sarah",
+  "Jason",
+  "Alex",
+  "Chris",
+  "Emma",
+  "David",
+  "Nicole",
+  "Ryan",
+  "Lisa",
+  "Jake",
+  "Mia",
+  "Tyler",
+  "Zoe",
+  "Marcus",
+  "Olivia",
+];
+const LAST_INITIALS = [
+  "R.",
+  "K.",
+  "T.",
+  "M.",
+  "D.",
+  "L.",
+  "W.",
+  "P.",
+  "B.",
+  "H.",
+  "S.",
+  "C.",
+  "J.",
+  "A.",
+  "G.",
+  "F.",
+];
 
 function randomUser() {
   const first = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
@@ -70,21 +158,35 @@ export function SocialProofTicker() {
     if (!picks || picks.length === 0) return FALLBACK_WINS;
     const wins = picks.filter((p: { result: string }) => p.result === "win");
     if (wins.length < 3) return FALLBACK_WINS;
-    return wins.slice(0, 8).map((p: { recommendation: string | null; odds: number | null; createdAt: Date }, i: number) => ({
-      id: i + 1,
-      user: randomUser(),
-      type: "win" as const,
-      message: `hit ${p.recommendation ?? "AI pick"}`,
-      amount: p.odds && p.odds > 0 ? `+$${Math.round(100 * (p.odds / 100))}` : undefined,
-      timeAgo: timeAgoLabel(p.createdAt),
-    }));
+    return wins
+      .slice(0, 8)
+      .map(
+        (
+          p: {
+            recommendation: string | null;
+            odds: number | null;
+            createdAt: Date;
+          },
+          i: number
+        ) => ({
+          id: i + 1,
+          user: randomUser(),
+          type: "win" as const,
+          message: `hit ${p.recommendation ?? "AI pick"}`,
+          amount:
+            p.odds && p.odds > 0
+              ? `+$${Math.round(100 * (p.odds / 100))}`
+              : undefined,
+          timeAgo: timeAgoLabel(p.createdAt),
+        })
+      );
   }, [recentSettled]);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setIsVisible(false);
       setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % notifications.length);
+        setCurrentIndex(prev => (prev + 1) % notifications.length);
         setIsVisible(true);
       }, 400);
     }, 4500);
@@ -97,7 +199,7 @@ export function SocialProofTicker() {
   const Icon = iconMap[notification.type];
 
   return (
-    <div className="fixed bottom-20 md:bottom-6 left-4 z-40 max-w-xs">
+    <div className="fixed mobile-floating-above-nav left-4 z-40 max-w-[calc(100vw-2rem)] sm:max-w-xs">
       <AnimatePresence mode="wait">
         {isVisible && (
           <motion.div
@@ -108,19 +210,29 @@ export function SocialProofTicker() {
             transition={{ duration: 0.3, ease: [0.25, 0.4, 0.25, 1] }}
             className="glass-card-static px-4 py-3 flex items-center gap-3 shadow-xl"
           >
-            <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-[rgba(57,255,20,0.08)] border border-[rgba(57,255,20,0.2)]`}>
+            <div
+              className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-[rgba(57,255,20,0.08)] border border-[rgba(57,255,20,0.2)]`}
+            >
               <Icon className={`w-4 h-4 ${colorMap[notification.type]}`} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="text-foreground text-sm font-medium truncate">{notification.user}</span>
+                <span className="text-foreground text-sm font-medium truncate">
+                  {notification.user}
+                </span>
                 {notification.amount && (
-                  <span className="text-[#39ff14] text-sm font-bold">{notification.amount}</span>
+                  <span className="text-[#39ff14] text-sm font-bold">
+                    {notification.amount}
+                  </span>
                 )}
               </div>
-              <p className="text-muted-foreground text-xs truncate">{notification.message}</p>
+              <p className="text-muted-foreground text-xs truncate">
+                {notification.message}
+              </p>
             </div>
-            <span className="text-muted-foreground text-[10px] flex-shrink-0">{notification.timeAgo}</span>
+            <span className="text-muted-foreground text-[10px] flex-shrink-0">
+              {notification.timeAgo}
+            </span>
           </motion.div>
         )}
       </AnimatePresence>

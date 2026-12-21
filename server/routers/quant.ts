@@ -1,24 +1,40 @@
-import { publicProcedure, protectedProcedure, premiumProcedure, router } from "../_core/trpc";
+import {
+  publicProcedure,
+  protectedProcedure,
+  premiumProcedure,
+  router,
+} from "../_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
+import { ENV } from "../_core/env";
+import { priceCountProp } from "../services/quantMath";
 
-const QUANT_SIDECAR_URL = process.env.QUANT_SIDECAR_URL || "http://35.237.81.82:8091";
+// Optional sidecar runtime. Railway can supply RAILWAY_QUANT_SERVICE_URL when
+// connected, while Manus remains the canonical website host. Never fall back
+// to the retired VM address: an unset URL should produce an honest offline UI.
+const QUANT_SIDECAR_URL = ENV.quantSidecarUrl;
+const QUANT_TIMEOUT_MS = 8_000;
 
 async function quantFetch<T>(path: string, options?: RequestInit): Promise<T> {
+  if (!QUANT_SIDECAR_URL) {
+    throw new Error("Quant sidecar URL is not configured");
+  }
   const url = `${QUANT_SIDECAR_URL}${path}`;
   const res = await fetch(url, {
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...(ENV.quantSidecarToken
+        ? { Authorization: `Bearer ${ENV.quantSidecarToken}` }
+        : {}),
       ...(options?.headers ?? {}),
     },
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(QUANT_TIMEOUT_MS),
   });
   if (!res.ok) {
-    const text = await res.text().catch(() => "Unknown error");
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
-      message: `Quant sidecar error ${res.status}: ${text}`,
+      message: `Quant sidecar unavailable (HTTP ${res.status})`,
     });
   }
   return res.json() as Promise<T>;
@@ -26,11 +42,47 @@ async function quantFetch<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const quantRouter = router({
   /**
+   * Deterministically price a supplied wagerable counting prop.
+   * The route never asks an LLM to invent a probability or availability state.
+   */
+  pricePlayerProp: publicProcedure
+    .input(
+      z.object({
+        mean: z.number().finite().positive(),
+        dispersion: z.number().finite().positive(),
+        line: z.number().finite().nonnegative(),
+        odds: z
+          .number()
+          .finite()
+          .refine(value => value !== 0),
+        underOdds: z
+          .number()
+          .finite()
+          .refine(value => value !== 0)
+          .optional(),
+        snapshotAt: z.string().datetime(),
+        playerAvailable: z.boolean(),
+        roleConfirmed: z.boolean(),
+        lineupConfirmed: z.boolean(),
+        depth: z.number().finite().nonnegative().optional(),
+        sport: z
+          .enum(["nba", "nfl", "nhl", "mlb", "ncaab", "ncaaf", "other"])
+          .optional(),
+        starterConfirmed: z.boolean().optional(),
+        weatherConfirmed: z.boolean().optional(),
+        umpireConfirmed: z.boolean().optional(),
+      })
+    )
+    .query(({ input }) => priceCountProp(input)),
+
+  /**
    * Health check for the quant sidecar
    */
   health: publicProcedure.query(async () => {
     try {
-      const data = await quantFetch<{ status: string; timestamp: string }>("/health");
+      const data = await quantFetch<{ status: string; timestamp: string }>(
+        "/health"
+      );
       return { online: data.status === "ok", timestamp: data.timestamp };
     } catch {
       return { online: false, timestamp: new Date().toISOString() };
@@ -41,28 +93,48 @@ export const quantRouter = router({
    * Get Elo power ratings for a sport
    */
   eloRatings: publicProcedure
-    .input(z.object({
-      sport: z.enum(["nfl", "nba", "mlb", "nhl"]).default("nfl"),
-    }))
+    .input(
+      z.object({
+        sport: z.enum(["nfl", "nba", "mlb", "nhl"]).default("nfl"),
+      })
+    )
     .query(async ({ input }) => {
-      const data = await quantFetch<{
-        sport: string;
-        ratings: Array<{ team: string; rating: number; wins: number; losses: number; streak: number }>;
-        updated_at: string;
-      }>(`/elo/ratings?sport=${input.sport}`);
-      return data;
+      try {
+        const data = await quantFetch<{
+          sport: string;
+          ratings: Array<{
+            team: string;
+            rating: number;
+            wins: number;
+            losses: number;
+            streak: number;
+          }>;
+          updated_at: string;
+        }>(`/elo/ratings?sport=${input.sport}`);
+        return data;
+      } catch {
+        // Do not turn a sidecar outage into a page-level tRPC error or invent ratings.
+        return {
+          sport: input.sport,
+          ratings: [],
+          updated_at: new Date().toISOString(),
+          online: false,
+        };
+      }
     }),
 
   /**
    * Predict win probability between two teams using Elo
    */
   eloPredict: publicProcedure
-    .input(z.object({
-      home_team: z.string(),
-      away_team: z.string(),
-      sport: z.enum(["nfl", "nba", "mlb", "nhl"]).default("nfl"),
-      home_advantage: z.number().optional().default(65),
-    }))
+    .input(
+      z.object({
+        home_team: z.string(),
+        away_team: z.string(),
+        sport: z.enum(["nfl", "nba", "mlb", "nhl"]).default("nfl"),
+        home_advantage: z.number().optional().default(65),
+      })
+    )
     .query(async ({ input }) => {
       const params = new URLSearchParams({
         home_team: input.home_team,
@@ -86,14 +158,16 @@ export const quantRouter = router({
    * Run a backtesting simulation using the quant sidecar
    */
   runBacktest: premiumProcedure
-    .input(z.object({
-      sport: z.enum(["nfl", "nba", "mlb", "nhl", "all"]).default("nfl"),
-      strategy: z.enum(["kelly", "quarter_kelly", "flat"]).default("kelly"),
-      initial_bankroll: z.number().min(100).max(1000000).default(10000),
-      min_ev: z.number().min(0).max(1).default(0.05),
-      min_confidence: z.number().min(50).max(100).default(65),
-      num_bets: z.number().min(10).max(500).default(100),
-    }))
+    .input(
+      z.object({
+        sport: z.enum(["nfl", "nba", "mlb", "nhl", "all"]).default("nfl"),
+        strategy: z.enum(["kelly", "quarter_kelly", "flat"]).default("kelly"),
+        initial_bankroll: z.number().min(100).max(1000000).default(10000),
+        min_ev: z.number().min(0).max(1).default(0.05),
+        min_confidence: z.number().min(50).max(100).default(65),
+        num_bets: z.number().min(10).max(500).default(100),
+      })
+    )
     .mutation(async ({ input }) => {
       const data = await quantFetch<{
         strategy: string;
@@ -120,15 +194,17 @@ export const quantRouter = router({
    * Run a Monte Carlo bankroll simulation
    */
   monteCarlo: premiumProcedure
-    .input(z.object({
-      initial_bankroll: z.number().min(100).max(1000000).default(1000),
-      win_rate: z.number().min(0.1).max(0.9).default(0.55),
-      avg_odds: z.number().default(-110),
-      bets_per_week: z.number().min(1).max(50).default(5),
-      weeks: z.number().min(4).max(104).default(26),
-      simulations: z.number().min(100).max(5000).default(1000),
-      kelly_fraction: z.number().min(0.05).max(1).default(0.25),
-    }))
+    .input(
+      z.object({
+        initial_bankroll: z.number().min(100).max(1000000).default(1000),
+        win_rate: z.number().min(0.1).max(0.9).default(0.55),
+        avg_odds: z.number().default(-110),
+        bets_per_week: z.number().min(1).max(50).default(5),
+        weeks: z.number().min(4).max(104).default(26),
+        simulations: z.number().min(100).max(5000).default(1000),
+        kelly_fraction: z.number().min(0.05).max(1).default(0.25),
+      })
+    )
     .mutation(async ({ input }) => {
       const data = await quantFetch<{
         median_final_bankroll: number;
@@ -154,10 +230,12 @@ export const quantRouter = router({
    * Get NFL player stats from nflverse
    */
   nflPlayerStats: premiumProcedure
-    .input(z.object({
-      season: z.number().optional().default(2024),
-      position: z.string().optional(),
-    }))
+    .input(
+      z.object({
+        season: z.number().optional().default(2024),
+        position: z.string().optional(),
+      })
+    )
     .query(async ({ input }) => {
       const params = new URLSearchParams({ season: String(input.season) });
       if (input.position) params.set("position", input.position);
@@ -173,10 +251,12 @@ export const quantRouter = router({
    * Get MLB pitcher stats from pybaseball
    */
   mlbPitcherStats: premiumProcedure
-    .input(z.object({
-      season: z.number().optional().default(2024),
-      min_ip: z.number().optional().default(20),
-    }))
+    .input(
+      z.object({
+        season: z.number().optional().default(2024),
+        min_ip: z.number().optional().default(20),
+      })
+    )
     .query(async ({ input }) => {
       const params = new URLSearchParams({
         season: String(input.season),

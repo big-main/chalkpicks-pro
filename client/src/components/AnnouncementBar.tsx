@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { X, Info, AlertTriangle, CheckCircle, Tag } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 
 const TYPE_STYLES = {
   info: {
@@ -31,7 +32,7 @@ export function AnnouncementBar() {
 
   const [dismissed, setDismissed] = useState<Set<number>>(() => {
     try {
-      const stored = sessionStorage.getItem("dismissed_announcements");
+      const stored = safeStorageGet("dismissed_announcements", "sessionStorage");
       return new Set(stored ? JSON.parse(stored) : []);
     } catch {
       return new Set();
@@ -43,7 +44,7 @@ export function AnnouncementBar() {
       const next = new Set(prev);
       next.add(id);
       try {
-        sessionStorage.setItem(
+        safeStorageSet(
           "dismissed_announcements",
           JSON.stringify(Array.from(next))
         );

@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { X, Target, Zap, Clock, Gift } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 
 const SESSION_KEY = "exit_intent_shown";
 const PROMO_CODE = "EXIT15";
@@ -30,13 +31,13 @@ export default function ExitIntentPopup() {
 
   useEffect(() => {
     if (isSubscribed) return;
-    if (sessionStorage.getItem(SESSION_KEY)) return;
+    if (safeStorageGet(SESSION_KEY, "sessionStorage")) return;
 
     const handleMouseLeave = (e: MouseEvent) => {
       if (triggered.current) return;
       if (e.clientY < 10) {
         triggered.current = true;
-        sessionStorage.setItem(SESSION_KEY, "1");
+        safeStorageSet(SESSION_KEY, "1", "sessionStorage");
         setVisible(true);
       }
     };

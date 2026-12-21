@@ -114,7 +114,7 @@ export const arbitrageRouter = router({
         )
       );
 
-      // Guaranteed profit minimum
+      // Minimum theoretical return threshold
       conditions.push(
         gt(
           arbitrageOpportunities.guaranteedProfit,

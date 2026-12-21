@@ -116,10 +116,10 @@ export default function Privacy() {
               out of marketing communications; and data portability. To exercise
               these rights, contact us at{" "}
               <a
-                href="mailto:privacy@chalkpicks.pro"
+                href="mailto:privacy@chalkpicks.live"
                 className="text-lime-400 hover:underline"
               >
-                privacy@chalkpicks.pro
+                privacy@chalkpicks.live
               </a>
               .
             </p>
@@ -156,10 +156,10 @@ export default function Privacy() {
             <p>
               For privacy-related questions or requests, contact us at{" "}
               <a
-                href="mailto:privacy@chalkpicks.pro"
+                href="mailto:privacy@chalkpicks.live"
                 className="text-lime-400 hover:underline"
               >
-                privacy@chalkpicks.pro
+                privacy@chalkpicks.live
               </a>
               .
             </p>

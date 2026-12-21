@@ -15,7 +15,7 @@ function initWebPush() {
     return;
   }
   webpush.setVapidDetails(
-    "mailto:support@chalkpicks.pro",
+    "mailto:support@chalkpicks.live",
     ENV.vapidPublicKey,
     ENV.vapidPrivateKey
   );

@@ -2,9 +2,7 @@ import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import {
-  Home, TrendingUp, Zap, BarChart3, User, Bell
-} from "lucide-react";
+import { Home, TrendingUp, Zap, BarChart3, User, Bell } from "lucide-react";
 
 const NAV_ITEMS = [
   { path: "/", icon: Home, label: "Home", color: "#39ff14" },
@@ -18,27 +16,32 @@ export function MobileBottomNav() {
   const [location, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
 
-  const { data: notifCount } = trpc.notifications.getUnreadCount.useQuery(undefined, {
-    enabled: isAuthenticated,
-    refetchInterval: 30000,
-  });
+  const { data: notifCount } = trpc.notifications.getUnreadCount.useQuery(
+    undefined,
+    {
+      enabled: isAuthenticated,
+      refetchInterval: 30000,
+    }
+  );
 
   const { data: newPickSports } = trpc.picks.newPickSports.useQuery(undefined, {
     refetchInterval: 60_000,
   });
   const hasNewPicks = (newPickSports ?? []).length > 0;
-  const { data: siteStats } = trpc.system.siteStats.useQuery(undefined, { staleTime: 120_000 });
+  const { data: siteStats } = trpc.system.siteStats.useQuery(undefined, {
+    staleTime: 120_000,
+  });
 
   const isActive = (path: string) => {
     if (path === "/") return location === "/";
     return location.startsWith(path);
   };
 
-  const activeItem = NAV_ITEMS.find((item) => isActive(item.path));
+  const activeItem = NAV_ITEMS.find(item => isActive(item.path));
   const activeColor = activeItem?.color ?? "#39ff14";
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden pointer-events-none">
+    <nav className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-50 md:hidden pointer-events-none">
       {/* Floating pill container */}
       <div className="pointer-events-auto mx-3 mb-3">
         {/* Outer glow */}
@@ -68,10 +71,13 @@ export function MobileBottomNav() {
 
           {/* Nav items */}
           <div className="flex items-center justify-around px-1 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.map(item => {
               const active = isActive(item.path);
               const Icon = item.icon;
-              const showBadge = item.path === "/account-settings" && notifCount && notifCount.count > 0;
+              const showBadge =
+                item.path === "/account-settings" &&
+                notifCount &&
+                notifCount.count > 0;
 
               return (
                 <motion.button
@@ -90,7 +96,11 @@ export function MobileBottomNav() {
                         initial={{ opacity: 0, scale: 0.8 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.8 }}
-                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 400,
+                          damping: 30,
+                        }}
                         style={{
                           background: `${item.color}10`,
                           border: `1px solid ${item.color}20`,
@@ -102,43 +112,63 @@ export function MobileBottomNav() {
                   {/* Icon container */}
                   <div className="relative">
                     <motion.div
-                      animate={active ? {
-                        filter: `drop-shadow(0 0 6px ${item.color}80)`,
-                      } : {
-                        filter: "none",
-                      }}
+                      animate={
+                        active
+                          ? {
+                              filter: `drop-shadow(0 0 6px ${item.color}80)`,
+                            }
+                          : {
+                              filter: "none",
+                            }
+                      }
                       transition={{ duration: 0.3 }}
                     >
                       <Icon
                         className="w-[22px] h-[22px] transition-colors duration-300"
-                        style={{ color: active ? item.color : "rgba(255,255,255,0.35)" }}
+                        style={{
+                          color: active ? item.color : "rgba(255,255,255,0.35)",
+                        }}
                         strokeWidth={active ? 2.2 : 1.8}
                       />
                     </motion.div>
 
                     {/* Picks count badge for Picks tab */}
-                    {item.path === "/picks" && siteStats && siteStats.picksToday > 0 && (
-                      <span
-                        className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-0.5 rounded-full text-[9px] font-bold flex items-center justify-center"
-                        style={{ background: "#39ff14", color: "#000", boxShadow: "0 0 6px rgba(57,255,20,0.7)" }}
-                      >
-                        {siteStats.picksToday}
-                      </span>
-                    )}
-                    {item.path === "/picks" && (!siteStats || siteStats.picksToday === 0) && hasNewPicks && (
-                      <span
-                        className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full animate-pulse"
-                        style={{ background: "#06b6d4", boxShadow: "0 0 8px rgba(6, 182, 212, 0.8)" }}
-                      />
-                    )}
+                    {item.path === "/picks" &&
+                      siteStats &&
+                      siteStats.picksToday > 0 && (
+                        <span
+                          className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-0.5 rounded-full text-[9px] font-bold flex items-center justify-center"
+                          style={{
+                            background: "#39ff14",
+                            color: "#000",
+                            boxShadow: "0 0 6px rgba(57,255,20,0.7)",
+                          }}
+                        >
+                          {siteStats.picksToday}
+                        </span>
+                      )}
+                    {item.path === "/picks" &&
+                      (!siteStats || siteStats.picksToday === 0) &&
+                      hasNewPicks && (
+                        <span
+                          className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full animate-pulse"
+                          style={{
+                            background: "#06b6d4",
+                            boxShadow: "0 0 8px rgba(6, 182, 212, 0.8)",
+                          }}
+                        />
+                      )}
 
-                  {/* Notification badge */}
+                    {/* Notification badge */}
                     {showBadge && (
                       <motion.span
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         className="absolute -top-1 -right-1.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold text-white"
-                        style={{ background: "#ff3b3b", boxShadow: "0 0 6px rgba(255,59,59,0.6)" }}
+                        style={{
+                          background: "#ff3b3b",
+                          boxShadow: "0 0 6px rgba(255,59,59,0.6)",
+                        }}
                       >
                         {notifCount!.count > 9 ? "9+" : notifCount!.count}
                       </motion.span>
@@ -147,7 +177,9 @@ export function MobileBottomNav() {
 
                   {/* Label */}
                   <motion.span
-                    animate={{ color: active ? item.color : "rgba(255,255,255,0.3)" }}
+                    animate={{
+                      color: active ? item.color : "rgba(255,255,255,0.3)",
+                    }}
                     transition={{ duration: 0.25 }}
                     className="text-[10px] font-semibold tracking-wide leading-none"
                   >

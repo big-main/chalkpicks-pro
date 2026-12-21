@@ -4,7 +4,7 @@ import sharp from "sharp";
 
 /**
  * ChalkPicks Instagram Story Generator
- * Generates branded 1080×1920 story images for @chalkpicks
+ * Generates branded 1080×1920 story images for @chalkpicks.pro
  * Brand: dark #0d0f14 bg, metallic gold #d4a017 headers, neon green #39ff14 accents
  */
 
@@ -177,8 +177,8 @@ function buildStorySvg(opts: {
   <text x="160" y="75" font-family="Arial Black, Arial" font-weight="900" font-size="48" fill="url(#goldGrad)" letter-spacing="4">CHALK</text>
   <text x="160" y="120" font-family="Arial Black, Arial" font-weight="900" font-size="48" fill="#f0f2f5" letter-spacing="4">PICKS</text>
 
-  <!-- @chalkpicks handle (right side) -->
-  <text x="1020" y="80" font-family="Arial" font-size="26" fill="rgba(200,210,230,0.6)" text-anchor="end">@chalkpicks</text>
+  <!-- @chalkpicks.pro handle (right side) -->
+  <text x="1020" y="80" font-family="Arial" font-size="26" fill="rgba(200,210,230,0.6)" text-anchor="end">@chalkpicks.pro</text>
   <text x="1020" y="112" font-family="Arial" font-size="22" fill="rgba(200,210,230,0.4)" text-anchor="end">${escapeXml(date)}</text>
 
   <!-- ═══ SPORT BADGE ═══ -->
@@ -241,7 +241,7 @@ function buildStorySvg(opts: {
   <rect x="60" y="1760" width="960" height="1" fill="url(#goldGrad)" opacity="0.4"/>
 
   <!-- ═══ FOOTER ═══ -->
-  <text x="540" y="1820" font-family="Arial Black, Arial" font-weight="900" font-size="34" fill="url(#goldGrad)" text-anchor="middle" letter-spacing="2">chalkpicks.pro</text>
+  <text x="540" y="1820" font-family="Arial Black, Arial" font-weight="900" font-size="34" fill="url(#goldGrad)" text-anchor="middle" letter-spacing="2">chalkpicks.live</text>
   <text x="540" y="1870" font-family="Arial" font-size="22" fill="rgba(200,210,230,0.35)" text-anchor="middle">For entertainment purposes only. Bet responsibly.</text>
 
   <!-- ═══ BOTTOM ACCENT LINE ═══ -->

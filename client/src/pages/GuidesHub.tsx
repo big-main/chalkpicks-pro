@@ -85,7 +85,7 @@ const GUIDES = [
     icon: Repeat,
     title: "Arbitrage Betting Guide",
     description:
-      "Learn how to profit from arbitrage opportunities by betting both sides of a game at different sportsbooks. Includes risk-free arbitrage strategies.",
+      "Learn how price differences can create theoretical arbitrage opportunities. Execution risks include changing odds, limits, fees, and mismatched settlement rules.",
     difficulty: "Intermediate",
     readTime: "11 min",
     slug: "arbitrage-betting-guide",
@@ -97,7 +97,7 @@ const GUIDES = [
     icon: Layers,
     title: "Parlay Betting Strategy",
     description:
-      "Discover when parlays make sense and when to avoid them. Learn correlation-aware parlay building and how to use same-game parlays profitably.",
+      "Learn how correlation affects parlay pricing, combined probabilities, and when a parlay's offered price may not reflect its true risk.",
     difficulty: "Intermediate",
     readTime: "8 min",
     slug: "parlay-betting-strategy",
@@ -138,7 +138,7 @@ const FAQS = [
   {
     question: "Is sports betting profitable long-term?",
     answer:
-      "Yes, but only for a small percentage of bettors who apply disciplined bankroll management, focus on +EV plays, and track their performance rigorously. Using AI-powered tools like ChalkPicks to identify edges significantly improves your chances of long-term profitability.",
+      "No tool can guarantee long-term profit. Results depend on the prices available, market efficiency, costs, limits, execution, and variance. Analytics can help users evaluate probabilities and track results, but do not guarantee an edge.",
   },
 ];
 
@@ -155,10 +155,10 @@ export default function GuidesHub() {
       <PageMeta pathname="/guides" />
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://chalkpicks.pro" },
+          { name: "Home", url: "https://chalkpicks.live" },
           {
             name: "Sports Betting Guides",
-            url: "https://chalkpicks.pro/guides",
+            url: "https://chalkpicks.live/guides",
           },
         ]}
       />
@@ -184,7 +184,7 @@ export default function GuidesHub() {
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             From beginner fundamentals to advanced sharp betting strategies.
-            Everything you need to bet smarter and build a profitable edge.
+            Learn how odds, probability, and market pricing work so you can evaluate opportunities more clearly.
           </p>
         </div>
 
@@ -192,8 +192,8 @@ export default function GuidesHub() {
         <div className="grid grid-cols-3 gap-4 mb-12 max-w-2xl mx-auto">
           {[
             { value: "8", label: "Free Guides" },
-            { value: "52%+", label: "Win Rate Needed" },
-            { value: "100%", label: "Free Forever" },
+            { value: "52.38%", label: "Break-even at -110" },
+            { value: "Free", label: "No-Signup Tools" },
           ].map(({ value, label }) => (
             <div
               key={label}

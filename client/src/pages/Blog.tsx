@@ -204,7 +204,7 @@ export default function Blog() {
                 </div>
 
                 <a
-                  href="mailto:admin@chalkpicks.pro?subject=Write%20for%20Us%20Submission&body=Hi%2C%0A%0AI'd%20like%20to%20contribute%20an%20article%20to%20ChalkPicks%20Pro.%0A%0AProposed%20title%3A%0ATopic%20summary%3A%0AWord%20count%20estimate%3A%0AAbout%20me%3A"
+                  href="mailto:admin@chalkpicks.live?subject=Write%20for%20Us%20Submission&body=Hi%2C%0A%0AI'd%20like%20to%20contribute%20an%20article%20to%20ChalkPicks%20Pro.%0A%0AProposed%20title%3A%0ATopic%20summary%3A%0AWord%20count%20estimate%3A%0AAbout%20me%3A"
                   className="block"
                 >
                   <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
@@ -213,7 +213,7 @@ export default function Blog() {
                   </Button>
                 </a>
                 <p className="text-xs text-white/25 text-center">
-                  Email admin@chalkpicks.pro — we review all pitches within 5
+                  Email admin@chalkpicks.live — we review all pitches within 5
                   business days.
                 </p>
               </div>

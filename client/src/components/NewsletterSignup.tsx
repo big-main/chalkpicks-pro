@@ -33,13 +33,14 @@ export function NewsletterSignup() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes("@")) {
+    const normalizedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setStatus("error");
       setMessage("Please enter a valid email address.");
       return;
     }
     setStatus("loading");
-    subscribeToNewsletter.mutate({ email });
+    subscribeToNewsletter.mutate({ email: normalizedEmail });
   };
 
   return (

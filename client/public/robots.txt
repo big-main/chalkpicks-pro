@@ -1,5 +1,5 @@
 # ChalkPicks Pro — robots.txt
-# Last updated: 2026-07-30
+# Last updated: 2026-12-11
 
 User-agent: *
 Allow: /
@@ -8,6 +8,9 @@ Allow: /
 Disallow: /dashboard
 Disallow: /admin
 Disallow: /api/
+Allow: /api/agent/
+Allow: /api/docs
+Allow: /api/stripe/status
 Disallow: /payment/
 Disallow: /account-settings
 Disallow: /subscription-management
@@ -57,4 +60,4 @@ User-agent: cohere-ai
 Allow: /
 
 # Sitemaps
-Sitemap: https://chalkpicks.pro/sitemap-index.xml
+Sitemap: https://chalkpicks.live/sitemap.xml

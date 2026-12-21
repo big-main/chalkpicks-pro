@@ -36,7 +36,7 @@ export default function OddsComparison() {
     if (metaDesc) {
       metaDesc.setAttribute(
         "content",
-        "Compare live odds across 10+ sportsbooks. Find the best lines, detect steam moves, and maximize your edge."
+        "Compare live odds across tracked sportsbooks. Find better prices, detect steam moves, and evaluate your edge."
       );
     }
   }, []);
@@ -58,7 +58,7 @@ export default function OddsComparison() {
                   ODDS <span className="text-gold-gradient">COMPARISON</span>
                 </h1>
                 <p className="text-muted-foreground text-sm mt-1">
-                  Real-time odds from 10+ sportsbooks. Find the best lines and
+                  Real-time odds from tracked sportsbooks. Find better lines and
                   detect sharp money.
                 </p>
               </div>
@@ -116,7 +116,7 @@ export default function OddsComparison() {
                 <div className="space-y-2 text-xs text-muted-foreground">
                   <div className="flex items-start gap-2">
                     <span className="text-brand-gold mt-1">✓</span>
-                    <span>Real-time odds from 10+ sportsbooks</span>
+                    <span>Real-time odds from tracked sportsbooks</span>
                   </div>
                   <div className="flex items-start gap-2">
                     <span className="text-brand-gold mt-1">✓</span>

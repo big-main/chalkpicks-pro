@@ -1,0 +1,73 @@
+-- Append-only point-in-time player-prop research ledger.
+-- Apply through the existing MySQL/Drizzle migration workflow after reviewing schema parity.
+CREATE TABLE IF NOT EXISTS `prop_market_snapshots` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `provider` varchar(64) NOT NULL,
+  `provider_record_id` varchar(128) DEFAULT NULL,
+  `event_id` varchar(128) NOT NULL,
+  `sport_key` varchar(32) NOT NULL,
+  `player_id` varchar(128) NOT NULL,
+  `player_name` varchar(128) NOT NULL,
+  `market_key` varchar(64) NOT NULL,
+  `period_key` varchar(32) NOT NULL DEFAULT 'full_game',
+  `line_value` decimal(10,3) NOT NULL,
+  `side` varchar(8) NOT NULL,
+  `american_odds` int NOT NULL,
+  `bookmaker` varchar(64) NOT NULL,
+  `jurisdiction` varchar(32) DEFAULT NULL,
+  `source_updated_at` datetime(3) DEFAULT NULL,
+  `fetched_at` datetime(3) NOT NULL,
+  `event_start_at` datetime(3) NOT NULL,
+  `raw_payload_sha256` char(64) DEFAULT NULL,
+  `verification_status` varchar(24) NOT NULL DEFAULT 'unverified',
+  PRIMARY KEY (`id`),
+  KEY `idx_prop_snapshot_event_market_time` (`event_id`,`market_key`,`fetched_at`),
+  KEY `idx_prop_snapshot_player_time` (`player_id`,`fetched_at`),
+  KEY `idx_prop_snapshot_provider_record` (`provider`,`provider_record_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS `prop_prediction_records` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `prediction_key` varchar(160) NOT NULL,
+  `event_id` varchar(128) NOT NULL,
+  `sport_key` varchar(32) NOT NULL,
+  `player_id` varchar(128) NOT NULL,
+  `market_key` varchar(64) NOT NULL,
+  `period_key` varchar(32) NOT NULL DEFAULT 'full_game',
+  `line_value` decimal(10,3) NOT NULL,
+  `selection` varchar(8) NOT NULL,
+  `model_version` varchar(64) NOT NULL,
+  `feature_cutoff_at` datetime(3) NOT NULL,
+  `predicted_at` datetime(3) NOT NULL,
+  `event_start_at` datetime(3) NOT NULL,
+  `p_over` decimal(9,8) NOT NULL,
+  `p_under` decimal(9,8) NOT NULL,
+  `p_push` decimal(9,8) NOT NULL DEFAULT 0,
+  `offered_american_odds` int DEFAULT NULL,
+  `bookmaker` varchar(64) DEFAULT NULL,
+  `source_snapshot_id` bigint unsigned DEFAULT NULL,
+  `feature_payload` json NOT NULL,
+  `feature_payload_sha256` char(64) NOT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_prop_prediction_key` (`prediction_key`),
+  KEY `idx_prop_prediction_time_event` (`predicted_at`,`event_id`),
+  KEY `idx_prop_prediction_player_market` (`player_id`,`market_key`,`predicted_at`),
+  CONSTRAINT `chk_prop_prediction_probs` CHECK (`p_over` >= 0 AND `p_under` >= 0 AND `p_push` >= 0 AND ABS(`p_over`+`p_under`+`p_push`-1) < 0.0001)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS `prop_settlements` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `prediction_key` varchar(160) NOT NULL,
+  `event_id` varchar(128) NOT NULL,
+  `settled_at` datetime(3) NOT NULL,
+  `actual_value` decimal(10,3) DEFAULT NULL,
+  `outcome` varchar(12) NOT NULL,
+  `settlement_source` varchar(64) NOT NULL,
+  `settlement_source_record_id` varchar(128) DEFAULT NULL,
+  `rules_version` varchar(64) NOT NULL,
+  `correction_of_id` bigint unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_prop_settlement_source` (`prediction_key`,`settlement_source`,`settlement_source_record_id`),
+  KEY `idx_prop_settlement_event_time` (`event_id`,`settled_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -71,7 +71,7 @@ export default function BlogStrategy() {
             <CardContent className="space-y-4 text-slate-300">
               <p>
                 Bankroll management is the single most important factor in
-                long-term betting success. Even with a 92% win rate, poor
+                long-term betting success. Even with a strong win rate, poor
                 bankroll management can lead to ruin. Here are the key
                 principles:
               </p>
@@ -173,8 +173,7 @@ export default function BlogStrategy() {
                     ChalkPicks Advantage
                   </h4>
                   <p className="text-sm">
-                    Our Odds Comparison tool shows real-time odds from 18+
-                    sportsbooks, highlighting the best line for every pick.
+                    Our Odds Comparison tool compares prices across 10+ sportsbooks where current provider coverage is available, helping you identify the best listed line for a market.
                   </p>
                   <Button
                     onClick={() => setLocation("/odds-comparison")}

@@ -49,12 +49,12 @@ const SPORT_CONFIGS: Record<string, SportConfig> = {
       {
         question: "How accurate are ChalkPicks NFL picks?",
         answer:
-          "Our AI model has maintained a 73%+ win rate on NFL moneyline picks over the past 2 seasons, verified on our transparent performance page. We track every pick publicly.",
+          "We do not advertise a fixed win rate. Review the available settled records on /performance and verify pre-game pick hashes on /verify; sample sizes and results vary by sport and market.",
       },
       {
         question: "What data does ChalkPicks use for NFL predictions?",
         answer:
-          "We analyze 50+ factors including team efficiency ratings (DVOA), injury reports, weather data, historical matchup trends, line movement from 15+ sportsbooks, and closing line value (CLV) patterns.",
+          "We analyze multiple statistical and market factors including team efficiency ratings (DVOA), injury reports, weather data, historical matchup trends, line movement from supported sportsbook feeds, and closing line value (CLV) patterns.",
       },
       {
         question: "When are NFL picks released?",
@@ -79,7 +79,7 @@ const SPORT_CONFIGS: Record<string, SportConfig> = {
       {
         question: "How does ChalkPicks generate NBA picks?",
         answer:
-          "Our AI analyzes team efficiency ratings, pace of play, rest advantages, travel distance, injury impact, and real-time line movement across 15+ sportsbooks to identify +EV opportunities.",
+          "Our AI analyzes team efficiency ratings, pace of play, rest advantages, travel distance, injury impact, and real-time line movement across supported sportsbook feeds to identify +EV opportunities.",
       },
       {
         question: "Are NBA totals included?",
@@ -326,11 +326,11 @@ export default function SportPicks(props: any) {
       <FAQPageJsonLd faqs={config.faqs} pageId={config.slug} />
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://chalkpicks.pro" },
-          { name: "Picks", url: "https://chalkpicks.pro/picks" },
+          { name: "Home", url: "https://chalkpicks.live" },
+          { name: "Picks", url: "https://chalkpicks.live/picks" },
           {
             name: `${config.name} Picks`,
-            url: `https://chalkpicks.pro/${config.slug}`,
+            url: `https://chalkpicks.live/${config.slug}`,
           },
         ]}
       />
@@ -461,7 +461,7 @@ export default function SportPicks(props: any) {
             <TrendingUp className="w-8 h-8 text-primary mb-3" />
             <h3 className="font-semibold mb-1">+EV Finder</h3>
             <p className="text-sm text-muted-foreground">
-              Real-time positive expected value bets across 15+ sportsbooks with
+              Real-time positive expected value bets across supported sportsbook feeds with
               devigged fair odds.
             </p>
           </div>

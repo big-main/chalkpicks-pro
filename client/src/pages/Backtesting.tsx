@@ -37,6 +37,10 @@ import {
   ReferenceLine,
 } from "recharts";
 import { toast } from "sonner";
+import {
+  QuantOfflineNotice,
+  QuantTooltip,
+} from "@/components/QuantOfflineNotice";
 
 const SPORTS = [
   { key: "nfl", name: "NFL" },
@@ -64,6 +68,9 @@ export default function Backtesting() {
       { enabled: !!hasProAccess, staleTime: 30_000 }
     );
   const { mutateAsync: runBacktestMutation } = trpc.backtest.run.useMutation();
+  const { data: quantHealth } = trpc.quant.health.useQuery();
+  const quantOnline = quantHealth?.online === true;
+
   const [sport, setSport] = useState("nfl");
   const [pickType, setPickType] = useState("all");
   const [dateFrom, setDateFrom] = useState("2024-01-01");
@@ -74,11 +81,10 @@ export default function Backtesting() {
   const [minConfidence, setMinConfidence] = useState([70]);
   const [bankroll, setBankroll] = useState([10000]);
   const [stakePerBet, setStakePerBet] = useState([100]);
-  const [strategy, setStrategy] = useState<"kelly" | "quarter_kelly" | "flat">(
-    "kelly"
-  );
+  const [strategy, setStrategy] = useState<"kelly" | "quarter_kelly" | "flat">("kelly");
   const [results, setResults] = useState<any>(null);
   const [isRunning, setIsRunning] = useState(false);
+  const effectiveStrategy = quantOnline ? strategy : "flat";
 
   if (!hasProAccess) {
     return (
@@ -99,7 +105,7 @@ export default function Backtesting() {
     setResults(null);
     try {
       const result = await runBacktestMutation({
-        name: `${sport.toUpperCase()} ${strategy} Backtest`,
+        name: `${sport.toUpperCase()} ${effectiveStrategy} Backtest`,
         sportKey: sport,
         pickType: pickType === "all" ? undefined : pickType,
         minConfidence: minConfidence[0],
@@ -107,7 +113,7 @@ export default function Backtesting() {
         dateTo,
         initialBankroll: bankroll[0],
         stakePerBet: stakePerBet[0],
-        strategy,
+        strategy: effectiveStrategy,
       });
       setResults(result);
       const source = (result as any).source;
@@ -129,9 +135,10 @@ export default function Backtesting() {
 
   const isQuantResult = results?.source === "quant_sidecar";
   const winRateDisplay = results
-    ? (isQuantResult
-        ? Number(results.winRate) * 100
-        : Number(results.winRate)
+    ? (
+        isQuantResult
+          ? Number(results.winRate) * 100
+          : Number(results.winRate)
       ).toFixed(1)
     : null;
 
@@ -152,10 +159,9 @@ export default function Backtesting() {
               )}
             </div>
             <p className="text-muted-foreground">
-              Evaluate settled picks, bankroll paths and drawdowns. Kelly sizing
-              is used when the quant service is available; otherwise the ledger
-              fallback is flat-stake.
+              Evaluate historical settled picks, bankroll paths and drawdowns. The quant engine applies Kelly sizing when available; ledger fallback is explicitly flat-stake.
             </p>
+            {!quantOnline && <QuantOfflineNotice className="mt-4" compact />}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -230,24 +236,40 @@ export default function Backtesting() {
 
                 <div>
                   <Label className="mb-2 block">Betting Strategy</Label>
-                  <Select
-                    value={strategy}
-                    onValueChange={v => setStrategy(v as typeof strategy)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="kelly">Full Kelly ⚡</SelectItem>
-                      <SelectItem value="quarter_kelly">
-                        Quarter Kelly ⚡
-                      </SelectItem>
-                      <SelectItem value="flat">Flat Betting</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {(strategy === "kelly" || strategy === "quarter_kelly") && (
-                    <p className="text-xs text-emerald-400 mt-1">
-                      ⚡ Real Kelly sizing via Python quant sidecar
+                  <QuantTooltip message="Full Kelly and Quarter Kelly require the online quant sidecar. Flat Betting remains available using settled ledger records.">
+                    <span className="block">
+                      <Select
+                        value={effectiveStrategy}
+                        onValueChange={v => setStrategy(v as typeof strategy)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="kelly" disabled={!quantOnline}>
+                            Full Kelly ⚡
+                          </SelectItem>
+                          <SelectItem
+                            value="quarter_kelly"
+                            disabled={!quantOnline}
+                          >
+                            Quarter Kelly ⚡
+                          </SelectItem>
+                          <SelectItem value="flat">Flat Betting</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </span>
+                  </QuantTooltip>
+                  {quantOnline &&
+                    (strategy === "kelly" || strategy === "quarter_kelly") && (
+                      <p className="text-xs text-emerald-400 mt-1">
+                        ⚡ Real Kelly sizing via Python quant sidecar
+                      </p>
+                    )}
+                  {!quantOnline && quantHealth && (
+                    <p className="text-xs text-amber-300 mt-1">
+                      Flat Betting is selected while the quant sidecar is
+                      offline; settled ledger data remains available.
                     </p>
                   )}
                 </div>
@@ -318,6 +340,15 @@ export default function Backtesting() {
 
               {results && (
                 <>
+                  {results.strategyApplied === "flat_fallback_without_quant_sidecar" && (
+                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+                      <div className="font-semibold">Quant engine unavailable — flat-stake fallback used</div>
+                      <p className="mt-1 text-xs leading-relaxed text-amber-100/75">
+                        This result is calculated from settled ChalkPicks ledger entries. Full Kelly or Quarter Kelly was not applied, so do not interpret this run as a Kelly-sized simulation.
+                      </p>
+                    </div>
+                  )}
+
                   {results.source === "no_historical_data" && (
                     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
                       <div className="font-semibold">

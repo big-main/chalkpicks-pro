@@ -18,7 +18,7 @@ const PLATFORM_FLOW_NODES = [
     x: 50,
     y: 60,
     color: "#3b82f6",
-    description: "15+ sportsbooks polled every 60s",
+    description: "Supported sportsbook odds with provider timestamps",
   },
   {
     id: "data",
@@ -26,7 +26,7 @@ const PLATFORM_FLOW_NODES = [
     x: 200,
     y: 60,
     color: "#8b5cf6",
-    description: "50K+ data points/day stored",
+    description: "Structured odds and sports data with source timestamps",
   },
   {
     id: "ensemble",
@@ -34,7 +34,7 @@ const PLATFORM_FLOW_NODES = [
     x: 350,
     y: 60,
     color: "#f59e0b",
-    description: "4 models vote on each game",
+    description: "Multiple model signals contribute to analysis",
   },
   {
     id: "filter",
@@ -77,9 +77,9 @@ const steps = [
     bg: "bg-blue-500/10",
     title: "1. Data Ingestion",
     description:
-      "Every 60 seconds, our system pulls real-time odds from 15+ regulated sportsbooks via The Odds API. We also ingest injury reports, weather data, team schedules, and public betting percentages.",
+      "Our system ingests odds and sports data from supported providers. Refresh cadence and market coverage vary by feed; source timestamps and freshness checks help identify stale data.",
     detail:
-      "Over 50,000 data points processed per day across NFL, NBA, MLB, NHL, NCAAF, NCAAB, MMA, and soccer.",
+      "Structured sports and market data across supported leagues and competitions.",
   },
   {
     icon: Cpu,

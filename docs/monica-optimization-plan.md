@@ -1,3 +1,5 @@
+> **ARCHIVED — NOT A SOURCE OF TRUTH.** This July 2026 draft contains unverified performance figures and superseded tactics. Do not reuse its win-rate, units, sportsbook-count, or marketing claims. Follow `docs/CHALKPICKS_MASTER_BLUEPRINT.md` and `docs/directory-submissions.md` instead.
+
 # ChalkPicks Optimization Plan — Consolidated from Monica AI Multi-Model Audit
 
 Source: Monica AI chat (GPT-5.5, Gemini 3.1 Pro, Claude Sonnet 4.6, Grok 4.3, Monica)

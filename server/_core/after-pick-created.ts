@@ -13,7 +13,13 @@ export type PickInsertShape = {
   pickType?: string | null;
   odds?: number | null;
   confidenceScore?: number | null;
+  edgeScore?: number | string | null;
+  marketSource?: string | null;
+  marketSnapshotAt?: string | null;
+  marketSelection?: string | null;
+  marketPoint?: number | null;
   pickDate?: string | null;
+  gameStartAt?: string | Date | null;
   tier?: string | null;
 };
 
@@ -37,7 +43,7 @@ export async function afterPickCreated(
   }
 
   const pickId = Number(id);
-  void commitPickRowToLedger({
+  const ledgerLock = await commitPickRowToLedger({
     id: pickId,
     sportKey: fields.sportKey,
     homeTeam: fields.homeTeam,
@@ -46,9 +52,19 @@ export async function afterPickCreated(
     pickType: fields.pickType,
     odds: fields.odds,
     confidenceScore: fields.confidenceScore,
+    edgeScore: fields.edgeScore,
+    marketSource: fields.marketSource,
+    marketSnapshotAt: fields.marketSnapshotAt,
+    marketSelection: fields.marketSelection,
+    marketPoint: fields.marketPoint,
     pickDate: fields.pickDate,
+    gameStartAt: fields.gameStartAt,
     tier: fields.tier,
-  }).catch(e => console.warn("[afterPickCreated] ledger failed:", e));
+  });
+  if (!ledgerLock) {
+    console.warn(`[afterPickCreated] pick ${pickId} was not published to the public ledger`);
+    return null;
+  }
 
   return pickId;
 }

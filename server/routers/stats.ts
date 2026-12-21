@@ -1,8 +1,8 @@
 import {
-  protectedProcedure,
+  adminProcedure,
+  premiumProcedure,
   publicProcedure,
   router,
-  premiumProcedure,
 } from "../_core/trpc";
 import { z } from "zod/v4";
 import {
@@ -11,11 +11,15 @@ import {
   getAllSportsNews,
   getTopAthletes,
   type LiveGame,
-  type NewsItem,
 } from "../services/espnService";
 import { getDb } from "../db";
 import { getInjuries } from "../services/globalDataSite";
 import { checkSportsProviders, getCollegeFootballGames, getNbaGames } from "../services/additionalSportsProviders";
+import {
+  checkSportsProviders,
+  getCollegeFootballGames,
+  getNbaGames,
+} from "../services/additionalSportsProviders";
 import { sql } from "drizzle-orm";
 
 // ─── Real-time stats router using ESPN public API ────────────────────────────
@@ -112,6 +116,21 @@ export const statsRouter = router({
       if (ctx.user?.role !== "admin") throw new Error("Admin access required");
       return getNbaGames(input.date);
     }),
+  providerHealth: adminProcedure.query(() => checkSportsProviders()),
+
+  collegeFootballGames: premiumProcedure
+    .input(
+      z.object({
+        year: z.number().int().min(2000).max(2100),
+        week: z.number().int().min(1).max(20).optional(),
+        seasonType: z.enum(["regular", "postseason", "both"]).optional(),
+      })
+    )
+    .query(({ input }) => getCollegeFootballGames(input)),
+
+  nbaProviderGames: premiumProcedure
+    .input(z.object({ date: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) }))
+    .query(({ input }) => getNbaGames(input.date)),
 
   // Platform stats — real DB-backed data from picks + pick_ledger
   platformStats: publicProcedure.query(async () => {

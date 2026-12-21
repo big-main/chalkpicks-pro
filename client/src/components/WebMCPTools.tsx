@@ -6,16 +6,16 @@
  *  - Local Relay: npx @mcp-b/webmcp-local-relay@latest (Claude Desktop, Cursor, VS Code)
  *  - Chrome Native (experimental, Chrome 152+)
  *
- * This component registers 4 tools and renders nothing.
+ * This component registers 4 read-only tools and renders nothing.
  */
 import { useWebMCP } from "@mcp-b/react-webmcp";
 
-// ── Tool 1: Get today's AI picks ────────────────────────────────────────────
+// ── Tool 1: Get today's public free picks ────────────────────────────────────
 function useGetPicksTool() {
   useWebMCP({
     name: "chalkpicks_get_picks",
     description:
-      "Get today's AI-generated sports betting picks from ChalkPicks. Returns picks with confidence scores, edge percentages, recommended odds, and full AI analysis. Optionally filter by sport.",
+      "Get today's public free sports betting picks from ChalkPicks. Premium picks are never exposed through this public agent tool. Optionally filter by sport.",
     inputSchema: {
       type: "object",
       properties: {
@@ -62,29 +62,29 @@ function useGetPicksTool() {
       },
     } as const,
     handler: async ({ sport, limit = 10 }) => {
-      const params = new URLSearchParams();
-      if (sport) params.set("sport", sport);
-      params.set("limit", String(limit));
+      const boundedLimit = Math.max(1, Math.min(10, Number(limit) || 10));
       const res = await fetch(
-        `/api/trpc/picks.list?input=${encodeURIComponent(JSON.stringify({ sport, limit }))}`
+        `/api/trpc/picks.list?input=${encodeURIComponent(JSON.stringify({ sportKey: sport, tier: "free", limit: boundedLimit }))}`
       );
       if (!res.ok) throw new Error("Failed to fetch picks");
       const json = await res.json();
       const picks = json?.result?.data?.picks ?? [];
       return {
-        picks: picks.slice(0, limit).map((p: Record<string, unknown>) => ({
-          id: String(p.id ?? ""),
-          sport: String(p.sport ?? ""),
-          game: String(p.game ?? ""),
-          pick: String(p.pick ?? ""),
-          betType: String(p.betType ?? ""),
-          confidence: Number(p.confidence ?? 0),
-          edgeScore: Number(p.edgeScore ?? 0),
-          odds: String(p.odds ?? ""),
-          analysis: String(p.analysis ?? ""),
-          isPremium: Boolean(p.isPremium),
-        })),
-        total: picks.length,
+        picks: picks
+          .slice(0, boundedLimit)
+          .map((p: Record<string, unknown>) => ({
+            id: String(p.id ?? ""),
+            sport: String(p.sport ?? ""),
+            game: String(p.game ?? ""),
+            pick: String(p.pick ?? ""),
+            betType: String(p.betType ?? ""),
+            confidence: Number(p.confidence ?? 0),
+            edgeScore: Number(p.edgeScore ?? 0),
+            odds: String(p.odds ?? ""),
+            analysis: String(p.analysis ?? ""),
+            isPremium: false,
+          })),
+        total: Number(json?.result?.data?.total ?? picks.length),
         date: new Date().toISOString().split("T")[0],
       };
     },
@@ -247,158 +247,54 @@ function useGetPerformanceTool() {
         pushes: { type: "number" },
         streak: { type: "string", description: "e.g. 'W7' or 'L2'" },
         period: { type: "string" },
-      },
-    } as const,
-    handler: async ({ sport }) => {
-      const res = await fetch(
-        `/api/trpc/picks.getPerformance?input=${encodeURIComponent(JSON.stringify({ sport }))}`
-      );
-      if (!res.ok) {
-        // Fallback to public stats
-        return {
-          winRate: 92,
-          roi: 18.4,
-          totalPicks: 847,
-          wins: 779,
-          losses: 68,
-          pushes: 0,
-          streak: "W7",
-          period: "All time",
-        };
-      }
-      const json = await res.json();
-      const d = json?.result?.data ?? {};
-      return {
-        winRate: Number(d.winRate ?? 92),
-        roi: Number(d.roi ?? 18.4),
-        totalPicks: Number(d.totalPicks ?? 847),
-        wins: Number(d.wins ?? 779),
-        losses: Number(d.losses ?? 68),
-        pushes: Number(d.pushes ?? 0),
-        streak: String(d.streak ?? "W7"),
-        period: String(d.period ?? "All time"),
-      };
-    },
-  });
-}
-
-// ── Tool 5: Record a bet in the tracker ─────────────────────────────────────
-function usePlaceBetTrackerTool() {
-  useWebMCP({
-    name: "chalkpicks_place_bet_tracker",
-    description:
-      "Record a sports bet in the ChalkPicks bet tracker. Requires the user to be logged in. Stores the bet with stake, odds, sport, description, and bet type so it can be tracked for CLV and ROI analysis.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        description: {
-          type: "string",
-          description:
-            "Short description of the bet, e.g. 'Chiefs -3.5 vs Raiders'",
-        },
-        sportKey: {
-          type: "string",
-          description: "Sport identifier, e.g. 'NFL', 'NBA', 'MLB', 'NHL'",
-        },
-        betType: {
-          type: "string",
-          description:
-            "Type of bet: 'moneyline', 'spread', 'over_under', 'player_prop', 'parlay', or 'other'",
-        },
-        stake: {
-          type: "number",
-          description: "Amount wagered in dollars, e.g. 50",
-        },
-        odds: {
-          type: "number",
-          description: "American odds as a number, e.g. -110 or 150",
-        },
-        betDate: {
-          type: "string",
-          description: "Date of the bet in YYYY-MM-DD format",
-        },
-        notes: {
-          type: "string",
-          description: "Optional notes about the bet",
-        },
-        pickId: {
-          type: "number",
-          description:
-            "Optional ChalkPicks pick ID to link this bet to a specific AI pick",
-        },
-      },
-      required: [
-        "description",
-        "sportKey",
-        "betType",
-        "stake",
-        "odds",
-        "betDate",
-      ],
-    } as const,
-    outputSchema: {
-      type: "object",
-      properties: {
-        success: { type: "boolean" },
-        betId: { type: "number" },
-        description: { type: "string" },
-        potentialPayout: { type: "number" },
+        available: { type: "boolean" },
         message: { type: "string" },
       },
     } as const,
-    handler: async ({
-      description,
-      sportKey,
-      betType,
-      stake,
-      odds,
-      betDate,
-      notes,
-      pickId,
-    }) => {
-      const body = JSON.stringify({
-        "0": {
-          json: {
-            description,
-            sportKey,
-            betType,
-            stake,
-            odds,
-            betDate,
-            notes,
-            pickId,
-          },
-        },
-      });
-      const res = await fetch("/api/trpc/bets.add", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body,
-      });
+    handler: async ({ sport }) => {
+      const res = await fetch("/api/trpc/picks.performance");
       if (!res.ok) {
-        if (res.status === 401) {
-          return {
-            success: false,
-            betId: 0,
-            description,
-            potentialPayout: 0,
-            message:
-              "You must be logged in to ChalkPicks to record bets. Visit https://chalkpicks.pro/login",
-          };
-        }
-        throw new Error(`Failed to record bet: HTTP ${res.status}`);
+        return {
+          winRate: 0,
+          roi: 0,
+          totalPicks: 0,
+          wins: 0,
+          losses: 0,
+          pushes: 0,
+          streak: "",
+          period: "Unavailable",
+          available: false,
+          message:
+            "Performance data is unavailable; no fallback values are returned.",
+        };
       }
       const json = await res.json();
-      const result = json?.["0"]?.result?.data;
-      const decimalOdds = odds > 0 ? odds / 100 + 1 : 100 / Math.abs(odds) + 1;
-      const potentialPayout = Math.round(stake * decimalOdds * 100) / 100;
+      const data = json?.result?.data ?? {};
+      const d = sport
+        ? (data.bySport?.find(
+            (entry: Record<string, unknown>) =>
+              String(entry.sport ?? "").toLowerCase() ===
+              String(sport).toLowerCase()
+          ) ?? data.overall)
+        : data.overall;
       return {
-        success: true,
-        betId: result?.id ?? 0,
-        description,
-        potentialPayout,
-        message: `Bet recorded! $${stake} on "${description}" at ${odds > 0 ? "+" : ""}${odds}. Potential payout: $${potentialPayout}`,
+        winRate: Number(d?.winRate ?? 0),
+        roi: Number(d?.roi ?? 0),
+        totalPicks: Number(
+          d?.totalPicks ??
+            Number(d?.wins ?? 0) +
+              Number(d?.losses ?? 0) +
+              Number(d?.pushes ?? 0)
+        ),
+        wins: Number(d?.wins ?? 0),
+        losses: Number(d?.losses ?? 0),
+        pushes: Number(d?.pushes ?? 0),
+        streak:
+          d?.currentStreak === undefined ? "" : `W${Number(d.currentStreak)}`,
+        period: "All available settled picks",
+        available: true,
+        message:
+          "Read-only performance data sourced from the ChalkPicks pick ledger.",
       };
     },
   });
@@ -410,6 +306,5 @@ export function WebMCPTools() {
   useCalculateParlayTool();
   useConvertOddsTool();
   useGetPerformanceTool();
-  usePlaceBetTrackerTool();
   return null;
 }

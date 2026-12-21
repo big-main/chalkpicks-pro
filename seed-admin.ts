@@ -12,7 +12,7 @@ async function main() {
 
   const db = drizzle(process.env.DATABASE_URL);
 
-  const adminEmail = "admin@chalkpicks.pro";
+  const adminEmail = "admin@chalkpicks.live";
   const adminPassword = "AdminPassword123!"; // You should change this after first login
   const adminName = "ChalkPicks Admin";
 

@@ -1,12 +1,26 @@
-# ChalkPicks
+# ChalkPicks Pro
 > AI-powered sports betting analytics platform providing daily picks, +EV finder, arbitrage detection, CLV tracking, and advanced tools for NFL, NBA, MLB, NHL, NCAAF, NCAAB, MMA, Soccer, and Tennis.
 
 ## About
 ChalkPicks uses machine learning and statistical modeling to identify positive expected value (+EV) betting opportunities across major US sportsbooks. The platform serves recreational and professional sports bettors with data-driven tools and transparent performance tracking.
 
+## Agent and API discovery
+- AI-agent manifest: https://chalkpicks.live/.well-known/ai-agent.json
+- Agent manifest mirror: https://chalkpicks.live/api/agent/manifest
+- Agent-safe health: https://chalkpicks.live/api/agent/health
+- General health: https://chalkpicks.live/health
+- OpenAPI JSON: https://chalkpicks.live/openapi.json
+- Interactive API documentation: https://chalkpicks.live/api/docs
+- Stripe capability status (read-only metadata): https://chalkpicks.live/api/stripe/status
+- WebMCP tools are registered in the browser for compatible MCP-B/WebMCP clients.
+
+Compatible agents including ChatGPT, Anthropic/Claude, Gemini, Perplexity, and other standards-based clients may use these public read-only URLs to inspect the website, documentation, published content, capabilities, and health metadata. Use returned timestamps, source labels, and freshness metadata when evaluating dynamic data.
+
+Public agent tools do not expose API keys, Stripe secrets, payout bank details, private customer records, passwords, or authenticated user data. Public tools do not place wagers or create payment charges. Checkout, billing portal actions, account changes, and other mutations require the existing authenticated website flow.
+
 ## Core Features
-- **AI Daily Picks**: Algorithmically generated picks with confidence scores (70-95%) and edge analysis
-- **+EV Finder**: Real-time positive expected value scanner using proportional devig across 15+ sportsbooks
+- **AI Daily Picks**: Algorithmically generated picks with model confidence scores, edge context, and analysis
+- **+EV Finder**: Real-time positive expected value scanner using proportional devig across supported sportsbook feeds
 - **CLV Tracker**: Closing Line Value tracking to measure betting sharpness over time
 - **Arbitrage Finder**: Cross-book arbitrage detection with optimal stake allocation
 - **Steam Moves Alerts**: Sharp money detection and reverse line movement (RLM) identification
@@ -18,61 +32,68 @@ ChalkPicks uses machine learning and statistical modeling to identify positive e
 - **DFS Optimizer**: DraftKings and FanDuel lineup optimizer for NFL, NBA, and MLB
 
 ## Free Tools (No Account Required)
-- Odds Calculator: https://chalkpicks.pro/tools/odds-calculator
-- Devig Calculator: https://chalkpicks.pro/tools/devig-calculator
-- ROI Calculator: https://chalkpicks.pro/tools/roi-calculator
-- Parlay Calculator: https://chalkpicks.pro/tools/parlay-calculator
-- Bankroll Manager: https://chalkpicks.pro/tools/bankroll-manager
-- Bet Calculator: https://chalkpicks.pro/bet-calculator
+- Odds Calculator: https://chalkpicks.live/tools/odds-calculator
+- Devig Calculator: https://chalkpicks.live/tools/devig-calculator
+- ROI Calculator: https://chalkpicks.live/tools/roi-calculator
+- Parlay Calculator: https://chalkpicks.live/tools/parlay-calculator
+- Bankroll Manager: https://chalkpicks.live/tools/bankroll-manager
+- Bet Calculator: https://chalkpicks.live/bet-calculator
 
 ## Pricing
-- Free: Limited daily picks, basic tools
-- Pro ($19.99/month): Full AI picks, +EV finder, arbitrage alerts, CLV tracking
-- Elite ($59.99/year): All Pro features plus priority support and annual billing
+- Free: Public tools and limited free features
+- Basic ($9.99/month): Entry paid plan
+- Pro ($19.99/month): Expanded analytics and premium tools
+- Elite ($59.99/year): Annual plan; verify current included features on /pricing
 
 ## Sports Covered
 NFL, NBA, MLB, NHL, NCAAF, NCAAB, MMA, Soccer (EPL, MLS, La Liga), Tennis
 
 ## Technical Details
-- Odds data refreshed every 60 seconds from The Odds API
+- Odds refresh cadence varies by provider and market; source timestamps and freshness should be checked in the relevant tool
 - Devigging method: Proportional normalization (sharpest book as reference)
 - Kelly Criterion: Quarter-Kelly recommended, capped at 5% bankroll per bet
-- Historical performance tracked transparently at https://chalkpicks.pro/performance
+- Historical performance tracked transparently at https://chalkpicks.live/performance
 
 ## Sport-Specific Pages
-- NFL Picks: https://chalkpicks.pro/nfl-picks
-- NBA Picks: https://chalkpicks.pro/nba-picks
-- MLB Picks: https://chalkpicks.pro/mlb-picks
-- NHL Picks: https://chalkpicks.pro/nhl-picks
-- NCAAF Picks: https://chalkpicks.pro/ncaaf-picks
-- NCAAB Picks: https://chalkpicks.pro/ncaab-picks
-- MMA Picks: https://chalkpicks.pro/mma-picks
-- Soccer Picks: https://chalkpicks.pro/soccer-picks
-- NFL Odds: https://chalkpicks.pro/odds/nfl
-- NBA Odds: https://chalkpicks.pro/odds/nba
-- MLB Odds: https://chalkpicks.pro/odds/mlb
-- NHL Odds: https://chalkpicks.pro/odds/nhl
+- NFL Picks: https://chalkpicks.live/nfl-picks
+- NBA Picks: https://chalkpicks.live/nba-picks
+- MLB Picks: https://chalkpicks.live/mlb-picks
+- NHL Picks: https://chalkpicks.live/nhl-picks
+- NCAAF Picks: https://chalkpicks.live/ncaaf-picks
+- NCAAB Picks: https://chalkpicks.live/ncaab-picks
+- MMA Picks: https://chalkpicks.live/mma-picks
+- Soccer Picks: https://chalkpicks.live/soccer-picks
+- NFL Odds: https://chalkpicks.live/odds/nfl
+- NBA Odds: https://chalkpicks.live/odds/nba
+- MLB Odds: https://chalkpicks.live/odds/mlb
+- NHL Odds: https://chalkpicks.live/odds/nhl
 
 ## Key Links
-- Homepage: https://chalkpicks.pro
-- Daily Picks: https://chalkpicks.pro/picks
-- +EV Finder: https://chalkpicks.pro/ev-finder
-- Arbitrage: https://chalkpicks.pro/arbitrage
-- CLV Tracker: https://chalkpicks.pro/clv-tracker
-- Line Movement: https://chalkpicks.pro/line-movement
-- Prop Builder: https://chalkpicks.pro/prop-builder
-- DFS Optimizer: https://chalkpicks.pro/dfs-optimizer
-- Parlay Builder: https://chalkpicks.pro/parlay-builder
-- Odds Comparison: https://chalkpicks.pro/odds-comparison
-- Performance: https://chalkpicks.pro/performance
-- Leaderboard: https://chalkpicks.pro/leaderboard
-- Blog: https://chalkpicks.pro/blog
-- Pricing: https://chalkpicks.pro/pricing
-- API Access: https://chalkpicks.pro/api-access
+- Homepage: https://chalkpicks.live
+- Daily Picks: https://chalkpicks.live/picks
+- +EV Finder: https://chalkpicks.live/ev-finder
+- Arbitrage: https://chalkpicks.live/arbitrage
+- CLV Tracker: https://chalkpicks.live/clv-tracker
+- Line Movement: https://chalkpicks.live/line-movement
+- Prop Builder: https://chalkpicks.live/prop-builder
+- DFS Optimizer: https://chalkpicks.live/dfs-optimizer
+- Parlay Builder: https://chalkpicks.live/parlay-builder
+- Odds Comparison: https://chalkpicks.live/odds-comparison
+- Performance: https://chalkpicks.live/performance
+- Leaderboard: https://chalkpicks.live/leaderboard
+- Blog: https://chalkpicks.live/blog
+- Pricing: https://chalkpicks.live/pricing
+- API Access: https://chalkpicks.live/api-access
+
+## Stripe subscriptions
+- Hosted Stripe Checkout supports recurring Basic, Pro, and Elite subscriptions.
+- Promotion-code support, customer billing portal access, signed Stripe webhooks, and database entitlement synchronization are supported.
+- Public Stripe capability metadata: https://chalkpicks.live/api/stripe/status
+- Secret material and payout information are never returned by public endpoints.
 
 ## Contact
-- Website: https://chalkpicks.pro
-- Email: support@chalkpicks.pro
+- Website: https://chalkpicks.live
+- Email: support@chalkpicks.live
 - Instagram: @chalkpicks
 - Twitter: @chalkpicksai
 

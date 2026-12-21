@@ -184,7 +184,7 @@ export default function Sponsors() {
             data-driven, and ready to act.
           </p>
           <a
-            href="mailto:sponsors@chalkpicks.pro"
+            href="mailto:sponsors@chalkpicks.live"
             className="inline-flex items-center gap-2 mt-6 px-6 py-3 text-sm font-bold tracking-wider rounded transition-all"
             style={{
               background: "#39ff14",
@@ -300,7 +300,7 @@ export default function Sponsors() {
                   ))}
                 </ul>
                 <a
-                  href="mailto:sponsors@chalkpicks.pro"
+                  href="mailto:sponsors@chalkpicks.live"
                   className="w-full py-3 text-sm font-bold tracking-wider flex items-center justify-center gap-2 rounded transition-all"
                   style={{
                     background: tier.popular ? tier.color : `${tier.color}18`,
@@ -367,7 +367,7 @@ export default function Sponsors() {
                     {ad.price}
                   </div>
                   <a
-                    href="mailto:sponsors@chalkpicks.pro"
+                    href="mailto:sponsors@chalkpicks.live"
                     className="px-4 py-2 text-xs font-bold tracking-wider rounded"
                     style={{
                       background: "rgba(57,255,20,0.1)",
@@ -416,7 +416,7 @@ export default function Sponsors() {
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <a
-              href="mailto:sponsors@chalkpicks.pro"
+              href="mailto:sponsors@chalkpicks.live"
               className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold tracking-wider rounded"
               style={{
                 background: "#39ff14",
@@ -426,7 +426,7 @@ export default function Sponsors() {
               }}
             >
               <Mail className="w-4 h-4" />
-              sponsors@chalkpicks.pro
+              sponsors@chalkpicks.live
             </a>
             <div
               className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm"

@@ -133,7 +133,8 @@ describe("picks", () => {
     expect(stats).toBeDefined();
     expect(stats.overall).toBeDefined();
     expect(typeof stats.overall.winRate).toBe("number");
-    expect(typeof stats.overall.roi).toBe("number");
+    expect(stats.overall.roi === null || typeof stats.overall.roi === "number").toBe(true);
+    expect(typeof stats.overall.roiSample).toBe("number");
     expect(Array.isArray(stats.bySport)).toBe(true);
   });
 
@@ -144,15 +145,12 @@ describe("picks", () => {
     ).rejects.toThrow();
   });
 
-  it("generates AI picks for authenticated users", async () => {
+  it("does not publish an AI pick without a fresh scheduled market snapshot", async () => {
     const caller = appRouter.createCaller(createAuthContext());
-    const result = await caller.picks.generateAI({
+    await expect(caller.picks.generateAI({
       sportKey: "nfl",
       matchup: "Chiefs vs Raiders",
-    });
-    expect(result.success).toBe(true);
-    expect(result.pick).toBeDefined();
-    expect(result.pick.recommendation).toBeDefined();
+    })).rejects.toThrow();
   });
 });
 
@@ -222,6 +220,14 @@ describe("subscription", () => {
     expect(plans.yearly.amountCents).toBe(5999);
     expect(plans.daily.amountCents).toBe(999);
     expect(Array.isArray(plans.monthly.features)).toBe(true);
+  });
+
+  it("uses the verified live Stripe prices for the ChalkPicks account", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+    const plans = await caller.subscription.plans();
+    expect(plans.daily.priceId).toBe("price_1TyE4dJXlShpHPhg9dzcCcI3");
+    expect(plans.monthly.priceId).toBe("price_1TyE4dJXlShpHPhgkvMuFmfz");
+    expect(plans.yearly.priceId).toBe("price_1TyE4dJXlShpHPhg8rAyn1VZ");
   });
 
   it("requires auth to check subscription", async () => {

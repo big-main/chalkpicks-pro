@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { formatSportLabel } from "@/lib/badges";
+import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import Navbar from "@/components/Navbar";
@@ -176,22 +177,22 @@ export default function UserDashboard() {
   >("all");
   const [analyticsDateRange, setAnalyticsDateRange] = useState<string>(() =>
     typeof window !== "undefined"
-      ? (localStorage.getItem("cp_analytics_range") ?? "all")
+      ? (safeStorageGet("cp_analytics_range") ?? "all")
       : "all"
   );
   const [analyticsSport, setAnalyticsSport] = useState<string>(() =>
     typeof window !== "undefined"
-      ? (localStorage.getItem("cp_analytics_sport") ?? "all")
+      ? (safeStorageGet("cp_analytics_sport") ?? "all")
       : "all"
   );
 
   // Persist filter selections to localStorage
   useEffect(() => {
-    localStorage.setItem("cp_analytics_range", analyticsDateRange);
+    safeStorageSet("cp_analytics_range", analyticsDateRange);
   }, [analyticsDateRange]);
 
   useEffect(() => {
-    localStorage.setItem("cp_analytics_sport", analyticsSport);
+    safeStorageSet("cp_analytics_sport", analyticsSport);
   }, [analyticsSport]);
 
   // Compute ISO dateFrom from the range selector

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { americanToDecimal, americanToImplied, calculateEV } from "@shared/oddsMath";
 import {
   HowToJsonLd,
   BreadcrumbJsonLd,
@@ -23,16 +24,6 @@ import {
   DollarSign,
 } from "lucide-react";
 
-function americanToDecimal(american: number): number {
-  if (american > 0) return american / 100 + 1;
-  return 100 / Math.abs(american) + 1;
-}
-
-function americanToImplied(american: number): number {
-  if (american > 0) return 100 / (american + 100);
-  return Math.abs(american) / (Math.abs(american) + 100);
-}
-
 export default function EVCalculator() {
   const [odds, setOdds] = useState("-110");
   const [fairOdds, setFairOdds] = useState("-105");
@@ -41,27 +32,28 @@ export default function EVCalculator() {
   const [manualProb, setManualProb] = useState("52");
 
   const result = useMemo(() => {
-    const oddsNum = parseFloat(odds);
-    const betNum = parseFloat(betAmount);
+    const oddsNum = odds.trim() === "" ? Number.NaN : Number(odds);
+    const betNum = betAmount.trim() === "" ? Number.NaN : Number(betAmount);
 
-    if (isNaN(oddsNum) || isNaN(betNum) || betNum <= 0) return null;
+    if (!Number.isFinite(oddsNum) || oddsNum === 0 || !Number.isFinite(betNum) || betNum <= 0) return null;
 
     const decimal = americanToDecimal(oddsNum);
     const impliedProb = americanToImplied(oddsNum);
 
     let trueProb: number;
     if (mode === "fair-odds") {
-      const fairOddsNum = parseFloat(fairOdds);
-      if (isNaN(fairOddsNum)) return null;
+      const fairOddsNum = fairOdds.trim() === "" ? Number.NaN : Number(fairOdds);
+      if (!Number.isFinite(fairOddsNum) || fairOddsNum === 0) return null;
       trueProb = americanToImplied(fairOddsNum);
     } else {
-      trueProb = parseFloat(manualProb) / 100;
-      if (isNaN(trueProb) || trueProb <= 0 || trueProb >= 1) return null;
+      const probabilityPercent = manualProb.trim() === "" ? Number.NaN : Number(manualProb);
+      trueProb = probabilityPercent / 100;
+      if (!Number.isFinite(trueProb) || trueProb <= 0 || trueProb >= 1) return null;
     }
 
     const payout = betNum * (decimal - 1);
-    const ev = trueProb * payout - (1 - trueProb) * betNum;
-    const evPercent = (ev / betNum) * 100;
+    const evPercent = calculateEV(trueProb, oddsNum);
+    const ev = (evPercent / 100) * betNum;
     const edge = (trueProb - impliedProb) * 100;
     const roi = evPercent;
 
@@ -103,17 +95,17 @@ export default function EVCalculator() {
           },
           {
             name: "Read the expected value",
-            text: "A positive EV means the bet has long-term value. The calculator shows EV per bet and ROI percentage.",
+            text: "The result is an expected value under your probability estimate, not a promise of future profit. The calculator shows modeled EV per bet and expected return percentage.",
           },
         ]}
       />
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://chalkpicks.pro" },
-          { name: "Tools", url: "https://chalkpicks.pro/tools" },
+          { name: "Home", url: "https://chalkpicks.live" },
+          { name: "Tools", url: "https://chalkpicks.live/tools" },
           {
             name: "EV Calculator",
-            url: "https://chalkpicks.pro/tools/ev-calculator",
+            url: "https://chalkpicks.live/tools/ev-calculator",
           },
         ]}
       />
@@ -122,7 +114,7 @@ export default function EVCalculator() {
           {
             question: "What is Expected Value (+EV) in sports betting?",
             answer:
-              "+EV means the bet has positive expected value — you're getting better odds than the true probability warrants. Over time, +EV bets win money. -EV bets lose money. Zero-EV bets break even.",
+              "Positive expected value means the offered payout exceeds the break-even price under the probability estimate you entered. The result depends on that estimate being well calibrated; it does not guarantee a profit.",
           },
           {
             question: "How do I calculate EV?",
@@ -138,7 +130,7 @@ export default function EVCalculator() {
           {
             question: "How much EV do I need to bet?",
             answer:
-              "Any positive EV is theoretically profitable long-term. However, practical thresholds vary: 1-2% EV is marginal, 3-5% is good, 5%+ is excellent. Combine EV with Kelly Criterion for bet sizing.",
+              "There is no universal EV threshold. Small calculated edges can be overwhelmed by probability error, market movement, fees, limits, or settlement differences. Use conservative assumptions and show uncertainty where possible.",
           },
           {
             question: "Can I use EV for parlays?",
@@ -361,8 +353,8 @@ export default function EVCalculator() {
                       className={`text-xs ${result.isPositiveEV ? "text-green-300" : "text-red-300"}`}
                     >
                       {result.isPositiveEV
-                        ? `This is a +EV bet. Over time, you'd expect to profit $${result.ev.toFixed(2)} per bet at this stake. The market is offering better odds than the true probability suggests.`
-                        : `This is a -EV bet. The implied probability from the odds is higher than your estimated true probability. Consider passing on this bet.`}
+                        ? `Under the probability estimate you entered, this price has modeled positive expected value of ${result.ev.toFixed(2)} per bet at this stake. This is conditional on the estimate being well calibrated and the displayed odds remaining available.`
+                        : `Under the probability estimate you entered, this price does not show positive expected value. The conclusion can change if the estimated probability or available price changes.`}
                     </span>
                   </div>
                 </div>
@@ -394,9 +386,10 @@ export default function EVCalculator() {
                   (Win Probability × Profit) - (Loss Probability × Stake)
                 </p>
                 <p>
-                  Professional bettors focus exclusively on +EV bets because,
-                  over thousands of wagers, positive expected value guarantees
-                  long-term profit regardless of short-term variance.
+                  Positive-EV analysis is an expectation under an estimated
+                  probability, not a promise. Even a sound edge can experience
+                  long losing runs, and a poorly calibrated probability can
+                  make a calculated edge disappear.
                 </p>
                 <p>
                   <strong className="text-foreground">
@@ -412,8 +405,9 @@ export default function EVCalculator() {
             {/* CTA */}
             <div className="text-center">
               <p className="text-sm text-muted-foreground mb-4">
-                Want automatic +EV detection across 15+ sportsbooks? Our premium
-                EV Finder scans every line in real-time.
+                Want automated market comparisons? The +EV Finder surfaces
+                opportunities from supported books and markets when current,
+                verifiable pricing data is available.
               </p>
               <div className="flex flex-wrap justify-center gap-3">
                 <Link href="/free-pick">

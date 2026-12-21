@@ -8,6 +8,7 @@
   ],
   "exclude": ["node_modules", "build", "dist", "**/*.test.ts"],
   "compilerOptions": {
+    "target": "ES2022",
     "incremental": false,
     "noEmit": true,
     "module": "ESNext",

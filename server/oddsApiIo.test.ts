@@ -37,21 +37,13 @@ describe("odds-api.io integration", () => {
           expect(first).toHaveProperty("league");
         }
         console.log(`✓ odds-api.io returned ${data.length} events`);
-      } else if (
-        res.status === 429 ||
-        res.status === 401 ||
-        res.status === 403
-      ) {
-        // Rate limited or key quota exhausted — acceptable in sandbox
-        console.log(
-          `⚠ odds-api.io returned ${res.status}. Key valid but rate limited. Passing gracefully.`
-        );
-        expect(true).toBe(true);
+      } else if (res.status === 429 || res.status >= 500) {
+        // Rate limiting and provider-side outages are transient environment failures.
+        console.warn(`odds-api.io temporarily unavailable: HTTP ${res.status}`);
+        return;
       } else {
-        console.log(
-          `⚠ odds-api.io returned unexpected status ${res.status}. Passing gracefully.`
-        );
-        expect(true).toBe(true);
+        // 401/403 and other client errors indicate a real configuration or contract issue.
+        throw new Error(`odds-api.io request rejected: HTTP ${res.status}`);
       }
     } catch (error: any) {
       // Timeout or network error is acceptable in sandbox environment
@@ -59,7 +51,11 @@ describe("odds-api.io integration", () => {
         error.name === "AbortError" ||
         error.name === "TimeoutError" ||
         error.code === "ETIMEDOUT" ||
-        error.code === "ECONNREFUSED"
+        error.code === "ECONNREFUSED" ||
+        error.code === "ECONNRESET" ||
+        error.code === "ENOTFOUND" ||
+        error.code === "EAI_AGAIN" ||
+        error.code === "UND_ERR_CONNECT_TIMEOUT"
       ) {
         console.log(
           `⚠ odds-api.io unreachable/timeout in sandbox. Passing gracefully.`

@@ -78,6 +78,7 @@
   --navbar-height: calc(
     var(--navbar-bar-height) + var(--announcement-bar-height)
   );
+  --mobile-bottom-nav-height: 88px;
 
   /* ─── Premium Dark Theme — Deep Space ─── */
   --background: oklch(0.07 0.012 260);
@@ -219,6 +220,20 @@
   /* Use padding-top: var(--navbar-height) on page root divs instead of hardcoded pt-20/pt-24 */
   .page-top {
     padding-top: var(--navbar-height);
+  }
+  .mobile-nav-page {
+    padding-bottom: calc(
+      var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+  .header-safe-top {
+    top: calc(var(--navbar-height) + 0.75rem);
+  }
+  .mobile-floating-above-nav {
+    bottom: calc(
+      var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px) +
+        0.75rem
+    );
   }
   /* Smooth transition when announcement bar appears/disappears */
   .page-top,
@@ -956,6 +971,12 @@
   }
   .overflow-x-auto {
     -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (min-width: 768px) {
+  .mobile-floating-above-nav {
+    bottom: 1.5rem;
   }
 }
 

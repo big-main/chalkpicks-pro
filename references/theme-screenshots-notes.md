@@ -1,6 +1,6 @@
-# ChalkPicks Live Theme Screenshots (Jul 3, 2026)
+# ChalkPicks Theme Screenshots (Jul 3, 2026)
 
-## Current State (deployed at chalkpicks.pro)
+## Current State (deployed at chalkpicks.live)
 
 Screenshots taken at:
 

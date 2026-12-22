@@ -14,7 +14,6 @@ import {
 } from "../services/espnService";
 import { getDb } from "../db";
 import { getInjuries } from "../services/globalDataSite";
-import { checkSportsProviders, getCollegeFootballGames, getNbaGames } from "../services/additionalSportsProviders";
 import {
   checkSportsProviders,
   getCollegeFootballGames,
@@ -98,24 +97,6 @@ export const statsRouter = router({
       return [];
     }),
 
-  providerHealth: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user?.role !== "admin") throw new Error("Admin access required");
-    return checkSportsProviders();
-  }),
-
-  collegeFootballGames: protectedProcedure
-    .input(z.object({ year: z.number().int().min(2000).max(2100), week: z.number().int().min(1).max(20).optional(), seasonType: z.enum(["regular", "postseason", "both"]).optional() }))
-    .query(async ({ input, ctx }) => {
-      if (ctx.user?.role !== "admin") throw new Error("Admin access required");
-      return getCollegeFootballGames(input);
-    }),
-
-  nbaProviderGames: protectedProcedure
-    .input(z.object({ date: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) }))
-    .query(async ({ input, ctx }) => {
-      if (ctx.user?.role !== "admin") throw new Error("Admin access required");
-      return getNbaGames(input.date);
-    }),
   providerHealth: adminProcedure.query(() => checkSportsProviders()),
 
   collegeFootballGames: premiumProcedure

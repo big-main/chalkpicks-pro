@@ -133,7 +133,9 @@ describe("picks", () => {
     expect(stats).toBeDefined();
     expect(stats.overall).toBeDefined();
     expect(typeof stats.overall.winRate).toBe("number");
-    expect(stats.overall.roi === null || typeof stats.overall.roi === "number").toBe(true);
+    expect(
+      stats.overall.roi === null || typeof stats.overall.roi === "number"
+    ).toBe(true);
     expect(typeof stats.overall.roiSample).toBe("number");
     expect(Array.isArray(stats.bySport)).toBe(true);
   });
@@ -147,10 +149,12 @@ describe("picks", () => {
 
   it("does not publish an AI pick without a fresh scheduled market snapshot", async () => {
     const caller = appRouter.createCaller(createAuthContext());
-    await expect(caller.picks.generateAI({
-      sportKey: "nfl",
-      matchup: "Chiefs vs Raiders",
-    })).rejects.toThrow();
+    await expect(
+      caller.picks.generateAI({
+        sportKey: "nfl",
+        matchup: "Chiefs vs Raiders",
+      })
+    ).rejects.toThrow();
   });
 });
 
@@ -327,15 +331,32 @@ describe("stats", () => {
   });
 
   it("returns injury reports", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async input => {
+        const url = String(input);
+        const payload = url.includes("api-sports")
+          ? { response: [] }
+          : { items: [] };
+        return new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      });
+
     const caller = appRouter.createCaller(
       createAuthContext({
         subscriptionTier: "daily",
         subscriptionExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       })
     );
-    const result = await caller.stats.injuryReport({ sport: "nfl" });
-    expect(result).toBeDefined();
-    expect(Array.isArray(result)).toBe(true);
+    try {
+      const result = await caller.stats.injuryReport({ sport: "nfl" });
+      expect(result).toBeDefined();
+      expect(Array.isArray(result)).toBe(true);
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
 

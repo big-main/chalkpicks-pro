@@ -117,5 +117,6 @@ overrides:
   minimatch: "11.0.10"
   ws: "8.23.0"
   tar: "8.0.2"
+  plist: ">=5.0.1"
 patchedDependencies:
   wouter@3.7.1: patches/wouter@3.7.1.patch

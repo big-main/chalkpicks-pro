@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Mail, CheckCircle, AlertCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { trackMarketingEvent } from "@/hooks/usePageTracking";
 
 export function NewsletterSignup() {
   const [email, setEmail] = useState("");
@@ -13,6 +14,7 @@ export function NewsletterSignup() {
 
   const subscribeToNewsletter = trpc.newsletter.subscribe.useMutation({
     onSuccess: () => {
+      trackMarketingEvent("newsletter_subscribed", { placement: "component" });
       setStatus("success");
       setMessage("✓ Check your email for the daily picks digest!");
       setEmail("");

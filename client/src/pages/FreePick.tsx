@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import ConfidenceBar from "@/components/ConfidenceBar";
+import { trackMarketingEvent } from "@/hooks/usePageTracking";
 
 const SPORT_ICONS: Record<string, string> = {
   nfl: "🏈",
@@ -55,6 +56,9 @@ export default function FreePick() {
   const [subscribed, setSubscribed] = useState(false);
   const newsletterMutation = trpc.newsletter.subscribe.useMutation({
     onSuccess: () => {
+      trackMarketingEvent("free_pick_email_captured", {
+        placement: "free_pick",
+      });
       setSubscribed(true);
       toast.success("Subscribed! You'll get free daily picks in your inbox.");
     },

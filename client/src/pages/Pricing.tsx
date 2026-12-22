@@ -6,6 +6,7 @@ import {
 import { useAuth } from "@/_core/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import { trpc } from "@/lib/trpc";
+import { trackMarketingEvent } from "@/hooks/usePageTracking";
 import NeonCard from "@/components/NeonCard";
 import PricingCard from "@/components/PricingCard";
 import { safeStorageGet, safeStorageSet } from "@/lib/safeStorage";
@@ -305,11 +306,19 @@ export default function Pricing() {
   const createCheckout = trpc.subscription.createCheckout.useMutation({
     onSuccess: data => {
       if (data.url) {
+        trackMarketingEvent("checkout_redirected", {
+          funnel: "pricing",
+          tier: loadingTier ?? "unknown",
+        });
         window.location.href = data.url;
       }
       setLoadingTier(null);
     },
     onError: err => {
+      trackMarketingEvent("checkout_error", {
+        funnel: "pricing",
+        tier: loadingTier ?? "unknown",
+      });
       alert(err.message || "Failed to create checkout session");
       setLoadingTier(null);
     },
@@ -326,6 +335,7 @@ export default function Pricing() {
 
   const handleSubscribe = (tier: "daily" | "monthly" | "yearly") => {
     if (!isAuthenticated) {
+      trackMarketingEvent("signup_redirected_from_pricing", { tier });
       // Send new visitors to sign up, then bring them straight back to pricing
       // so they don't lose their place in the checkout funnel.
       window.location.href = "/signup?redirect=/pricing";
@@ -338,6 +348,11 @@ export default function Pricing() {
       return;
     }
     setLoadingTier(tier);
+    trackMarketingEvent("checkout_started", {
+      funnel: "pricing",
+      tier,
+      promo_applied: promoApplied,
+    });
     createCheckout.mutate({
       tier,
       origin: window.location.origin,
@@ -453,7 +468,8 @@ export default function Pricing() {
           </h1>
           <p className="mt-4 text-lg max-w-xl mx-auto text-white/45">
             Join {siteStats ? siteStats.totalMembers.toLocaleString() : "other"}{" "}
-            sports fans and market researchers using AI-assisted analytics, supported odds data, and professional tools to compare markets.
+            sports fans and market researchers using AI-assisted analytics,
+            supported odds data, and professional tools to compare markets.
           </p>
           {/* Live social proof pills */}
           <div className="flex flex-wrap items-center justify-center gap-3 mt-5">

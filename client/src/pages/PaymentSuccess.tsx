@@ -15,6 +15,7 @@ import {
 import { Link } from "wouter";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
+import { trackMarketingEvent } from "@/hooks/usePageTracking";
 
 function fireConfetti() {
   // First burst — center
@@ -69,12 +70,14 @@ export default function PaymentSuccess() {
   const searchParams = new URLSearchParams(window.location.search);
   const sessionId = searchParams.get("session_id") ?? "";
   const tier = (searchParams.get("tier") ?? "monthly") as
-    | "daily"
-    | "monthly"
-    | "yearly";
+    "daily" | "monthly" | "yearly";
 
   const activate = trpc.subscription.activate.useMutation({
     onSuccess: () => {
+      trackMarketingEvent("subscription_activated", {
+        funnel: "stripe",
+        tier,
+      });
       setActivationError(false);
       setActivated(true);
       toast.success("Subscription activated! Welcome to ChalkPicks Pro.");

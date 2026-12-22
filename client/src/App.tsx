@@ -76,6 +76,7 @@ const DataIntelligence = lazy(() => import("@/pages/DataIntelligence"));
 const AdminStats = lazy(() =>
   import("@/pages/AdminStats").then(m => ({ default: m.AdminStats }))
 );
+const DataIntelligence = lazy(() => import("@/pages/DataIntelligence"));
 const CreditDashboard = lazy(() => import("@/pages/CreditDashboard"));
 const PropBuilder = lazy(() => import("@/pages/PropBuilder"));
 const LineMovement = lazy(() => import("@/pages/LineMovement"));
@@ -234,6 +235,7 @@ function Router() {
                 component={DataIntelligence}
               />
               <Route path="/admin/stats" component={AdminStats} />
+              <Route path="/admin/data-intelligence" component={DataIntelligence} />
               <Route path="/credits" component={CreditDashboard} />
               <Route path="/prop-builder" component={PropBuilder} />
               <Route path="/line-movement" component={LineMovement} />

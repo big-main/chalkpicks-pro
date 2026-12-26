@@ -40,6 +40,7 @@ const SubscriptionManagement = lazy(
 const FeedbackAnalytics = lazy(() => import("./pages/FeedbackAnalytics"));
 const Notifications = lazy(() => import("@/pages/Notifications"));
 const EVFinder = lazy(() => import("@/pages/EVFinder"));
+const SignalFusionLab = lazy(() => import("@/pages/SignalFusionLab"));
 const ToolsHub = lazy(() => import("@/pages/ToolsHub"));
 const SignUp = lazy(() => import("@/pages/SignUp"));
 const Login = lazy(() => import("@/pages/Login"));
@@ -193,6 +194,7 @@ function Router() {
               <Route path="/feedback-analytics" component={FeedbackAnalytics} />
               <Route path="/notifications" component={Notifications} />
               <Route path="/ev-finder" component={EVFinder} />
+              <Route path="/signal-fusion" component={SignalFusionLab} />
               <Route path="/tools" component={ToolsHub} />
               <Route path="/signup" component={SignUp} />
               <Route path="/login" component={Login} />

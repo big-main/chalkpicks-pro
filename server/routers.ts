@@ -57,6 +57,7 @@ import { newsRadarRouter } from "./routers/newsRadar";
 import { liveOddsPresetsRouter } from "./routers/liveOddsPresets";
 import { aiReviewRouter } from "./routers/aiReview";
 import { livePropsRouter } from "./routers/liveProps";
+import { signalFusionRouter } from "./routers/signalFusion";
 // leaderboardPayouts and draftKings routers disabled — schema not yet migrated
 // import { leaderboardPayoutsRouter } from "./routers/leaderboardPayouts";
 // import { draftKingsRouter } from "./routers/draftkings";
@@ -310,6 +311,7 @@ export const appRouter = router({
   newsRadar: newsRadarRouter,
   aiReview: aiReviewRouter,
   liveProps: livePropsRouter,
+  signalFusion: signalFusionRouter,
 });
 
 export type AppRouter = typeof appRouter;

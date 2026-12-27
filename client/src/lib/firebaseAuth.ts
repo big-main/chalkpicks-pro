@@ -12,18 +12,46 @@ export function firebaseAuthClient() {
   return getAuth(firebaseApp);
 }
 
-/** Trade a verified Firebase ID token for the site session cookie. */
-export async function postFirebaseSession(user: User): Promise<void> {
+export class SignInError extends Error {
+  constructor(message: string, public code?: string) {
+    super(message);
+  }
+}
+
+/**
+ * Trade a verified Firebase ID token for the site session cookie.
+ * Throws SignInError with code "password_required" when the email already has a
+ * password account that must be linked by entering its password.
+ */
+export async function postFirebaseSession(
+  user: User,
+  existingPassword?: string
+): Promise<void> {
   const idToken = await user.getIdToken();
   const res = await fetch("/api/auth/firebase", {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken }),
+    body: JSON.stringify({ idToken, existingPassword }),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || "Sign-in could not be completed. Please retry.");
+    const code: string | undefined = body.error;
+    if (code === "password_required") {
+      throw new SignInError(
+        "This email already has a ChalkPicks account. Enter its password to link it.",
+        code
+      );
+    }
+    if (code === "wrong_password") {
+      throw new SignInError("That password doesn't match your existing account.", code);
+    }
+    throw new SignInError(
+      code === "Email must be verified before signing in"
+        ? "Verify your email first, then log in."
+        : "Sign-in could not be completed. Please retry.",
+      code
+    );
   }
 }
 

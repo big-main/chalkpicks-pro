@@ -23,6 +23,7 @@ import {
   friendlyAuthError,
   postFirebaseSession,
   signInWithGoogle,
+  type SignInError,
 } from "@/lib/firebaseAuth";
 import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
@@ -66,9 +67,11 @@ export default function Login() {
   }, [isAuthenticated, setLocation, redirectTo]);
 
   const [busy, setBusy] = useState(false);
+  // Set when the email belongs to an older password account that must be linked.
+  const [linkPrompt, setLinkPrompt] = useState(false);
 
   // Firebase hands back a user; the server session is created from its ID token.
-  const finishSignIn = async (user: User) => {
+  const finishSignIn = async (user: User, existingPassword?: string) => {
     if (!user.emailVerified) {
       await sendEmailVerification(user);
       await signOut(firebaseAuthClient());
@@ -76,7 +79,15 @@ export default function Login() {
         "Verify your email first. We sent you another verification link."
       );
     }
-    await postFirebaseSession(user);
+    try {
+      await postFirebaseSession(user, existingPassword);
+    } catch (err) {
+      if ((err as SignInError).code === "password_required") {
+        setLinkPrompt(true);
+        throw new Error((err as Error).message);
+      }
+      throw err;
+    }
     await utils.auth.me.invalidate();
     setLocation(redirectTo);
   };
@@ -100,17 +111,24 @@ export default function Login() {
       return;
     }
     void run(async () => {
+      if (linkPrompt) {
+        const current = firebaseAuthClient().currentUser;
+        if (!current) throw new Error("Please sign in with Google again.");
+        await finishSignIn(current, password);
+        return;
+      }
       const cred = await signInWithEmailAndPassword(
         firebaseAuthClient(),
         email,
         password
       );
-      await finishSignIn(cred.user);
+      await finishSignIn(cred.user, password);
     });
   };
 
   const handleGoogle = () =>
     void run(async () => {
+      setLinkPrompt(false);
       const user = await signInWithGoogle();
       await finishSignIn(user);
     });
@@ -191,7 +209,7 @@ export default function Login() {
               disabled={busy}
             >
               <Lock className="w-5 h-5 mr-2" />
-              {busy ? "Logging in..." : "Log In"}
+              {busy ? "Logging in..." : linkPrompt ? "Link account" : "Log In"}
             </Button>
           </form>
         </CardContent>

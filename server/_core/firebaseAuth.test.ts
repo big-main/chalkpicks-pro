@@ -1,7 +1,9 @@
+import bcrypt from "bcryptjs";
 import { describe, expect, it, vi } from "vitest";
 import {
   checkFirebaseClaims,
   firebaseOpenId,
+  PasswordLinkError,
   resolveFirebaseUser,
   type FirebaseUserStore,
 } from "./firebaseAuth";
@@ -57,19 +59,24 @@ describe("firebaseOpenId", () => {
 
 type Row = { id: number; name: string | null };
 
-function memoryStore(seed: Row[] = []) {
-  const rows: Array<Row & { openId?: string; email?: string }> = [...seed];
+function memoryStore(seed: any[] = []) {
+  const rows: any[] = [...seed];
   const create = vi.fn(async (data: any) => {
     const row = { id: rows.length + 1, name: data.name, openId: data.openId, email: data.email };
     rows.push(row);
     return row;
   });
+  const link = vi.fn(async (id: number, openId: string) => {
+    const row = rows.find(r => r.id === id);
+    if (row && !row.openId) row.openId = openId;
+  });
   const store: FirebaseUserStore<any> = {
     byOpenId: async id => rows.find(r => r.openId === id),
     byEmail: async e => rows.find(r => r.email === e),
+    link,
     create,
   };
-  return { store, create, rows };
+  return { store, create, link, rows };
 }
 
 const identity = { uid: "uid123", email: "customer@example.com", name: "Jane" };
@@ -95,12 +102,48 @@ describe("resolveFirebaseUser", () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
-  it("links an existing email/password customer by verified email", async () => {
+  it("asks for the existing password before linking an email/password account", async () => {
+    const passwordHash = await bcrypt.hash("old-password-1", 4);
+    const { store, link, create } = memoryStore([
+      { id: 7, name: "Existing", email: "customer@example.com", openId: null, passwordHash },
+    ]);
+    await expect(resolveFirebaseUser(identity, store)).rejects.toMatchObject({
+      code: "password_required",
+    });
+    expect(link).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a wrong existing password", async () => {
+    const passwordHash = await bcrypt.hash("old-password-1", 4);
+    const { store, link } = memoryStore([
+      { id: 7, name: "Existing", email: "customer@example.com", openId: null, passwordHash },
+    ]);
+    const err = await resolveFirebaseUser(identity, store, "guess").catch(e => e);
+    expect(err).toBeInstanceOf(PasswordLinkError);
+    expect(err.code).toBe("wrong_password");
+    expect(link).not.toHaveBeenCalled();
+  });
+
+  it("links the account on the correct password and keeps it on repeat sign-ins", async () => {
+    const passwordHash = await bcrypt.hash("old-password-1", 4);
+    const { store, link, create } = memoryStore([
+      { id: 7, name: "Existing", email: "customer@example.com", openId: null, passwordHash },
+    ]);
+    const user = await resolveFirebaseUser(identity, store, "old-password-1");
+    expect(user.id).toBe(7);
+    expect(link).toHaveBeenCalledWith(7, firebaseOpenId("uid123"));
+    const again = await resolveFirebaseUser(identity, store);
+    expect(again.id).toBe(7);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("links an account that came from another sign-in method without a password", async () => {
     const { store, create } = memoryStore([
-      { id: 7, name: "Existing", email: "customer@example.com" } as Row,
+      { id: 9, name: "Manus user", email: "customer@example.com", openId: "manus-123", passwordHash: null },
     ]);
     const user = await resolveFirebaseUser(identity, store);
-    expect(user.id).toBe(7);
+    expect(user.id).toBe(9);
     expect(create).not.toHaveBeenCalled();
   });
 });

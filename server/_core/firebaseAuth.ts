@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import bcrypt from "bcryptjs";
 import { COOKIE_NAME, ONE_YEAR_MS } from "../../shared/const";
 import * as db from "../db";
 import { sdk } from "./sdk";
@@ -70,11 +71,23 @@ export function firebaseOpenId(uid: string): string {
   return "fb:" + createHash("sha256").update(uid).digest("hex").slice(0, 48);
 }
 
-type UserRow = { id: number; name: string | null };
+type UserRow = {
+  id: number;
+  name: string | null;
+  openId?: string | null;
+  passwordHash?: string | null;
+};
+
+export class PasswordLinkError extends Error {
+  constructor(public code: "password_required" | "wrong_password") {
+    super(code);
+  }
+}
 
 export type FirebaseUserStore<T extends UserRow> = {
   byOpenId: (openId: string) => Promise<T | undefined>;
   byEmail: (email: string) => Promise<T | undefined>;
+  link: (userId: number, openId: string) => Promise<void>;
   create: (data: {
     openId: string;
     name: string;
@@ -84,20 +97,36 @@ export type FirebaseUserStore<T extends UserRow> = {
 };
 
 /**
- * Find the user for a verified Firebase identity: by Firebase uid first, then by
- * verified email (so existing email/password customers keep their account), and
- * create a new row only when neither exists.
+ * Find the user for a verified Firebase identity.
+ *  1. Same Firebase uid: return that account.
+ *  2. Existing email/password account with the same email: the customer must
+ *     enter its current password once. On success the account is linked to the
+ *     Firebase uid, so the password is not asked again.
+ *  3. Existing account created another way (e.g. Manus OAuth): return it.
+ *  4. No account: create one.
  */
 export async function resolveFirebaseUser<T extends UserRow>(
   identity: FirebaseIdentity,
-  store: FirebaseUserStore<T>
+  store: FirebaseUserStore<T>,
+  existingPassword?: string
 ): Promise<T> {
-  const existing =
-    (await store.byOpenId(firebaseOpenId(identity.uid))) ??
-    (await store.byEmail(identity.email));
-  if (existing) return existing;
+  const openId = firebaseOpenId(identity.uid);
+  const byUid = await store.byOpenId(openId);
+  if (byUid) return byUid;
+
+  const byEmail = await store.byEmail(identity.email);
+  if (byEmail) {
+    if (byEmail.passwordHash && !byEmail.openId) {
+      if (!existingPassword) throw new PasswordLinkError("password_required");
+      const ok = await bcrypt.compare(existingPassword, byEmail.passwordHash);
+      if (!ok) throw new PasswordLinkError("wrong_password");
+      await store.link(byEmail.id, openId);
+    }
+    return byEmail;
+  }
+
   return store.create({
-    openId: firebaseOpenId(identity.uid),
+    openId,
     name: identity.name || "Member",
     email: identity.email,
     loginMethod: "firebase",
@@ -119,6 +148,7 @@ export async function verifyFirebaseIdToken(
 const userStore: FirebaseUserStore<any> = {
   byOpenId: db.getUserByOpenId,
   byEmail: db.getUserByEmail,
+  link: db.linkFirebaseOpenId,
   create: db.createOAuthUser,
 };
 
@@ -130,6 +160,10 @@ export function registerFirebaseAuthRoute(app: Express) {
       return;
     }
     const idToken = typeof req.body?.idToken === "string" ? req.body.idToken : "";
+    const existingPassword =
+      typeof req.body?.existingPassword === "string" && req.body.existingPassword
+        ? req.body.existingPassword.slice(0, 1024)
+        : undefined;
     if (!idToken) {
       res.status(400).json({ error: "idToken is required" });
       return;
@@ -150,7 +184,11 @@ export function registerFirebaseAuthRoute(app: Express) {
     }
 
     try {
-      const user = await resolveFirebaseUser(decision.identity, userStore);
+      const user = await resolveFirebaseUser(
+        decision.identity,
+        userStore,
+        existingPassword
+      );
       const session = await sdk.createSessionToken(
         user.id,
         user.name || "Member",
@@ -161,7 +199,13 @@ export function registerFirebaseAuthRoute(app: Express) {
         maxAge: ONE_YEAR_MS,
       });
       res.json({ ok: true });
-    } catch {
+    } catch (err) {
+      if (err instanceof PasswordLinkError) {
+        res
+          .status(err.code === "password_required" ? 409 : 401)
+          .json({ error: err.code });
+        return;
+      }
       res.status(500).json({ error: "Sign-in could not be completed. Please retry." });
     }
   });

@@ -35,6 +35,7 @@ export async function createOAuthUser(data: {
   openId: string;
   name: string;
   email: string | null;
+  loginMethod?: string;
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
@@ -42,7 +43,7 @@ export async function createOAuthUser(data: {
     .insert(users)
     .values({
       ...data,
-      loginMethod: "google",
+      loginMethod: data.loginMethod ?? "google",
       subscriptionTier: "free",
       lastSignedIn: new Date(),
     });

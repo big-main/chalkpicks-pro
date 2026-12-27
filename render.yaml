@@ -68,6 +68,8 @@ services:
       - key: CRON_SERVICE_TOKEN
         sync: false
       # Object storage on Cloudflare R2 (free tier)
+      - key: FIREBASE_PROJECT_ID
+        value: chalkpicks-pro
       - key: STORAGE_BACKEND
         value: r2
       - key: R2_ACCOUNT_ID

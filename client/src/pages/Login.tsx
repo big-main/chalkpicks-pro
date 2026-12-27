@@ -12,6 +12,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import {
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from "firebase/auth";
+import {
+  firebaseAuthClient,
+  friendlyAuthError,
+  postFirebaseSession,
+  signInWithGoogle,
+} from "@/lib/firebaseAuth";
 import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
 import { Lock } from "lucide-react";
@@ -53,23 +65,55 @@ export default function Login() {
     if (isAuthenticated) setLocation(redirectTo);
   }, [isAuthenticated, setLocation, redirectTo]);
 
-  const loginMutation = trpc.auth.login.useMutation({
-    onSuccess: async () => {
-      await utils.auth.me.invalidate();
-      setLocation(redirectTo);
-    },
-    onError: err => setError(err.message || "Invalid email or password"),
-  });
+  const [busy, setBusy] = useState(false);
+
+  // Firebase hands back a user; the server session is created from its ID token.
+  const finishSignIn = async (user: User) => {
+    if (!user.emailVerified) {
+      await sendEmailVerification(user);
+      await signOut(firebaseAuthClient());
+      throw new Error(
+        "Verify your email first. We sent you another verification link."
+      );
+    }
+    await postFirebaseSession(user);
+    await utils.auth.me.invalidate();
+    setLocation(redirectTo);
+  };
+
+  const run = async (fn: () => Promise<void>) => {
+    setError("");
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
     if (!email || !password) {
       setError("Please enter your email and password");
       return;
     }
-    loginMutation.mutate({ email, password });
+    void run(async () => {
+      const cred = await signInWithEmailAndPassword(
+        firebaseAuthClient(),
+        email,
+        password
+      );
+      await finishSignIn(cred.user);
+    });
   };
+
+  const handleGoogle = () =>
+    void run(async () => {
+      const user = await signInWithGoogle();
+      await finishSignIn(user);
+    });
 
   return (
     <AuthPageShell rightLink={{ href: "/signup", label: "Sign Up" }}>
@@ -94,6 +138,15 @@ export default function Login() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full h-11 mb-4"
+            onClick={handleGoogle}
+            disabled={busy}
+          >
+            Continue with Google
+          </Button>
           {OAUTH_HOST_OK && (
             <Button asChild variant="outline" className="w-full h-11 mb-4">
               <a href="/api/oauth/start">Continue with Google / Manus</a>
@@ -135,10 +188,10 @@ export default function Login() {
               type="submit"
               className="btn-premium w-full h-11 text-base"
               size="lg"
-              disabled={loginMutation.isPending}
+              disabled={busy}
             >
               <Lock className="w-5 h-5 mr-2" />
-              {loginMutation.isPending ? "Logging in..." : "Log In"}
+              {busy ? "Logging in..." : "Log In"}
             </Button>
           </form>
         </CardContent>

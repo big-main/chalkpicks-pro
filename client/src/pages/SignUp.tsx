@@ -11,6 +11,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signOut,
+  updateProfile,
+} from "firebase/auth";
+import {
+  firebaseAuthClient,
+  friendlyAuthError,
+  postFirebaseSession,
+  signInWithGoogle,
+} from "@/lib/firebaseAuth";
 import { trpc } from "@/lib/trpc";
 import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
@@ -49,14 +61,20 @@ export default function SignUp() {
     if (isAuthenticated) setLocation(redirectTo);
   }, [isAuthenticated, setLocation, redirectTo]);
 
-  const registerMutation = trpc.auth.register.useMutation({
-    onSuccess: async () => {
-      await utils.auth.me.invalidate();
-      setLocation(redirectTo);
-    },
-    onError: err =>
-      setError(err.message || "Registration failed. Please try again."),
-  });
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  const run = async (fn: () => Promise<void>) => {
+    setError("");
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,8 +91,24 @@ export default function SignUp() {
       setError("Passwords do not match");
       return;
     }
-    registerMutation.mutate({ name: name.trim(), email, password });
+    void run(async () => {
+      const auth = firebaseAuthClient();
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(cred.user, { displayName: name.trim() });
+      await sendEmailVerification(cred.user);
+      // Account exists but the site session starts only after the email is verified.
+      await signOut(auth);
+      setSentTo(email);
+    });
   };
+
+  const handleGoogle = () =>
+    void run(async () => {
+      const user = await signInWithGoogle();
+      await postFirebaseSession(user);
+      await utils.auth.me.invalidate();
+      setLocation(redirectTo);
+    });
 
   return (
     <AuthPageShell
@@ -133,6 +167,17 @@ export default function SignUp() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {sentTo ? (
+            <div className="space-y-4">
+              <p style={{ color: "#e8e8f0" }}>
+                We sent a verification link to <strong>{sentTo}</strong>. Open it,
+                then log in.
+              </p>
+              <Button asChild className="btn-premium w-full h-11">
+                <Link href="/login">Go to log in</Link>
+              </Button>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name" style={{ color: "#a8a8b0" }}>
@@ -197,11 +242,18 @@ export default function SignUp() {
               type="submit"
               className="btn-premium w-full h-11 text-base"
               size="lg"
-              disabled={registerMutation.isPending}
+              disabled={busy}
             >
-              {registerMutation.isPending
-                ? "Creating account..."
-                : "Create Account"}
+              {busy ? "Creating account..." : "Create Account"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full h-11"
+              onClick={handleGoogle}
+              disabled={busy}
+            >
+              Continue with Google
             </Button>
             <p
               style={{
@@ -214,6 +266,7 @@ export default function SignUp() {
               Policy
             </p>
           </form>
+          )}
         </CardContent>
       </Card>
 

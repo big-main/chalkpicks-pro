@@ -6,7 +6,6 @@ import { sdk } from "./sdk";
 import { getSessionCookieOptions } from "./cookies";
 
 /**
- * Admin-only Firebase Auth sign-in.
  *
  * Regular users keep the existing OAuth flow. This route only issues the
  * existing session cookie for an admin account, and only when all of these hold:

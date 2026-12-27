@@ -1,3 +1,5 @@
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 // Preconfigured storage helpers for Manus WebDev templates
 // Uses the Biz-provided storage proxy (Authorization: Bearer <token>)
 
@@ -67,7 +69,7 @@ function buildAuthHeaders(apiKey: string): HeadersInit {
   return { Authorization: `Bearer ${apiKey}` };
 }
 
-export async function storagePut(
+async function manusStoragePut(
   relKey: string,
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream"
@@ -92,11 +94,78 @@ export async function storagePut(
   return { key, url };
 }
 
-export async function storageGet(relKey: string): Promise<{ key: string; url: string; }> {
+async function manusStorageGet(relKey: string): Promise<{ key: string; url: string; }> {
   const { baseUrl, apiKey } = getStorageConfig();
   const key = normalizeKey(relKey);
   return {
     key,
     url: await buildDownloadUrl(baseUrl, key, apiKey),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Cloudflare R2 backend (free tier, S3-compatible). Enabled with STORAGE_BACKEND=r2.
+// Objects stay private; the app serves them via /storage/<key> with short-lived signed URLs.
+// ---------------------------------------------------------------------------
+
+function usingR2(): boolean {
+  return process.env.STORAGE_BACKEND === "r2";
+}
+
+let r2Singleton: S3Client | null = null;
+function r2Client(): S3Client {
+  if (!r2Singleton) {
+    const accountId = process.env.R2_ACCOUNT_ID;
+    const accessKeyId = process.env.R2_ACCESS_KEY_ID;
+    const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+    if (!accountId || !accessKeyId || !secretAccessKey) {
+      throw new Error("R2 storage misconfigured: set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY");
+    }
+    r2Singleton = new S3Client({
+      region: "auto",
+      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      credentials: { accessKeyId, secretAccessKey },
+    });
+  }
+  return r2Singleton;
+}
+
+function r2Bucket(): string {
+  const bucket = process.env.R2_BUCKET;
+  if (!bucket) throw new Error("R2 storage misconfigured: set R2_BUCKET");
+  return bucket;
+}
+
+/** Stable app-relative URL. Persisting this is safe; the signed URL is only issued on request. */
+export function storageAppPath(key: string): string {
+  return `/storage/${normalizeKey(key)}`;
+}
+
+export async function storagePut(
+  relKey: string,
+  data: Buffer | Uint8Array | string,
+  contentType = "application/octet-stream"
+): Promise<{ key: string; url: string }> {
+  if (!usingR2()) return manusStoragePut(relKey, data, contentType);
+  const key = normalizeKey(relKey);
+  await r2Client().send(
+    new PutObjectCommand({
+      Bucket: r2Bucket(),
+      Key: key,
+      Body: typeof data === "string" ? Buffer.from(data) : data,
+      ContentType: contentType,
+    })
+  );
+  return { key, url: storageAppPath(key) };
+}
+
+export async function storageGet(relKey: string): Promise<{ key: string; url: string }> {
+  if (!usingR2()) return manusStorageGet(relKey);
+  const key = normalizeKey(relKey);
+  const url = await getSignedUrl(
+    r2Client(),
+    new GetObjectCommand({ Bucket: r2Bucket(), Key: key }),
+    { expiresIn: 300 }
+  );
+  return { key, url };
 }

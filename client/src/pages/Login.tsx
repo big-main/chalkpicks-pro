@@ -12,6 +12,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import {
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from "firebase/auth";
+import {
+  firebaseAuthClient,
+  friendlyAuthError,
+  postFirebaseSession,
+  sendChalkPicksVerificationEmail,
+  type SignInError,
+} from "@/lib/firebaseAuth";
 import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
 import { Lock } from "lucide-react";
@@ -40,22 +52,64 @@ export default function Login() {
     if (isAuthenticated) setLocation(redirectTo);
   }, [isAuthenticated, setLocation, redirectTo]);
 
-  const loginMutation = trpc.auth.login.useMutation({
-    onSuccess: async () => {
-      await utils.auth.me.invalidate();
-      setLocation(redirectTo);
-    },
-    onError: err => setError(err.message || "Invalid email or password"),
-  });
+  const [busy, setBusy] = useState(false);
+  // Set when the email belongs to an older password account that must be linked.
+  const [linkPrompt, setLinkPrompt] = useState(false);
+
+  // Firebase hands back a user; the server session is created from its ID token.
+  const finishSignIn = async (user: User, existingPassword?: string) => {
+    if (!user.emailVerified) {
+      await sendChalkPicksVerificationEmail(user);
+      await signOut(firebaseAuthClient());
+      throw new Error(
+        "Verify your email first. We sent you another verification link."
+      );
+    }
+    try {
+      await postFirebaseSession(user, existingPassword);
+    } catch (err) {
+      if ((err as SignInError).code === "password_required") {
+        setLinkPrompt(true);
+        throw new Error((err as Error).message);
+      }
+      throw err;
+    }
+    await utils.auth.me.invalidate();
+    setLocation(redirectTo);
+  };
+
+  const run = async (fn: () => Promise<void>) => {
+    setError("");
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
     if (!email || !password) {
       setError("Please enter your email and password");
       return;
     }
-    loginMutation.mutate({ email, password });
+    void run(async () => {
+      if (linkPrompt) {
+        const current = firebaseAuthClient().currentUser;
+        if (!current) throw new Error("Please sign in with Google again.");
+        await finishSignIn(current, password);
+        return;
+      }
+      const cred = await signInWithEmailAndPassword(
+        firebaseAuthClient(),
+        email,
+        password
+      );
+      await finishSignIn(cred.user, password);
+    });
   };
 
   return (
@@ -75,13 +129,10 @@ export default function Login() {
             Log In to Your Account
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            Continue with Google / Manus, or use your email and password
+            Log in with your email and password
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button asChild variant="outline" className="w-full h-11 mb-4">
-            <a href="/api/oauth/start">Continue with Google / Manus</a>
-          </Button>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email" style={{ color: "#a8a8b0" }}>
@@ -118,10 +169,10 @@ export default function Login() {
               type="submit"
               className="btn-premium w-full h-11 text-base"
               size="lg"
-              disabled={loginMutation.isPending}
+              disabled={busy}
             >
               <Lock className="w-5 h-5 mr-2" />
-              {loginMutation.isPending ? "Logging in..." : "Log In"}
+              {busy ? "Logging in..." : linkPrompt ? "Link account" : "Log In"}
             </Button>
           </form>
         </CardContent>

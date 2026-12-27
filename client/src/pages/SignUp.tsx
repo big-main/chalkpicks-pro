@@ -11,7 +11,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { trpc } from "@/lib/trpc";
+import {
+  createUserWithEmailAndPassword,
+  signOut,
+  updateProfile,
+} from "firebase/auth";
+import {
+  firebaseAuthClient,
+  friendlyAuthError,
+  sendChalkPicksVerificationEmail,
+} from "@/lib/firebaseAuth";
 import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
 import { Zap, Shield, TrendingUp } from "lucide-react";
@@ -31,7 +40,6 @@ const features = [
 export default function SignUp() {
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
-  const utils = trpc.useUtils();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -49,14 +57,20 @@ export default function SignUp() {
     if (isAuthenticated) setLocation(redirectTo);
   }, [isAuthenticated, setLocation, redirectTo]);
 
-  const registerMutation = trpc.auth.register.useMutation({
-    onSuccess: async () => {
-      await utils.auth.me.invalidate();
-      setLocation(redirectTo);
-    },
-    onError: err =>
-      setError(err.message || "Registration failed. Please try again."),
-  });
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  const run = async (fn: () => Promise<void>) => {
+    setError("");
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +87,15 @@ export default function SignUp() {
       setError("Passwords do not match");
       return;
     }
-    registerMutation.mutate({ name: name.trim(), email, password });
+    void run(async () => {
+      const auth = firebaseAuthClient();
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(cred.user, { displayName: name.trim() });
+      await sendChalkPicksVerificationEmail(cred.user);
+      // Account exists but the site session starts only after the email is verified.
+      await signOut(auth);
+      setSentTo(email);
+    });
   };
 
   return (
@@ -133,6 +155,17 @@ export default function SignUp() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {sentTo ? (
+            <div className="space-y-4">
+              <p style={{ color: "#e8e8f0" }}>
+                We sent a verification link to <strong>{sentTo}</strong>. Open it,
+                then log in.
+              </p>
+              <Button asChild className="btn-premium w-full h-11">
+                <Link href="/login">Go to log in</Link>
+              </Button>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name" style={{ color: "#a8a8b0" }}>
@@ -197,11 +230,9 @@ export default function SignUp() {
               type="submit"
               className="btn-premium w-full h-11 text-base"
               size="lg"
-              disabled={registerMutation.isPending}
+              disabled={busy}
             >
-              {registerMutation.isPending
-                ? "Creating account..."
-                : "Create Account"}
+              {busy ? "Creating account..." : "Create Account"}
             </Button>
             <p
               style={{
@@ -214,6 +245,7 @@ export default function SignUp() {
               Policy
             </p>
           </form>
+          )}
         </CardContent>
       </Card>
 

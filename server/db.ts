@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import { users, promoCodes, promoCodeUsage } from "../drizzle/schema";
-import { eq, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { InsertPromoCode, InsertPromoCodeUsage } from "../drizzle/schema";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -35,6 +35,7 @@ export async function createOAuthUser(data: {
   openId: string;
   name: string;
   email: string | null;
+  loginMethod?: string;
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
@@ -42,13 +43,23 @@ export async function createOAuthUser(data: {
     .insert(users)
     .values({
       ...data,
-      loginMethod: "google",
+      loginMethod: data.loginMethod ?? "google",
       subscriptionTier: "free",
       lastSignedIn: new Date(),
     });
   const user = await getUserByOpenId(data.openId);
   if (!user) throw new Error("User not created");
   return user;
+}
+
+/** Tie an existing email/password row to a Firebase identity. Never overwrites an existing openId. */
+export async function linkFirebaseOpenId(userId: number, openId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db
+    .update(users)
+    .set({ openId, loginMethod: "firebase" })
+    .where(and(eq(users.id, userId), isNull(users.openId)));
 }
 
 export async function createUser(data: {

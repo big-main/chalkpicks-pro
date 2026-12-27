@@ -1,3 +1,7 @@
+# Free-stack deployment. Verify before first deploy:
+#  - BACKEND_URL below must match the web service's public URL (set it after creating the service).
+#  - Free web services spin down after 15 idle minutes (~1 min wake-up). See migration notes.
+#  - Static-site rewrites add proxy latency; the frontend can call BACKEND_URL directly if that matters.
 services:
   - type: web
     name: chalkpicks
@@ -7,7 +11,7 @@ services:
     plan: free
     region: oregon
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeploy: false   # deploy deliberately until the migration is verified
     envVars:
       - key: NODE_ENV
         value: production
@@ -63,3 +67,44 @@ services:
         sync: false
       - key: CRON_SERVICE_TOKEN
         sync: false
+      # Object storage on Cloudflare R2 (free tier)
+      - key: STORAGE_BACKEND
+        value: r2
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+
+  - type: web
+    name: chalkpicks-web
+    runtime: static
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm exec vite build
+    staticPublishPath: dist/public
+    envVars:
+      - key: VITE_APP_ID
+        sync: false
+      - key: VITE_OAUTH_PORTAL_URL
+        sync: false
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: VITE_FIREBASE_PROJECT_ID
+        sync: false
+      - key: VITE_FIREBASE_APP_ID
+        sync: false
+    routes:
+      # Order matters: API and file routes go to the backend before the SPA fallback.
+      - type: rewrite
+        source: /api/*
+        destination: https://chalkpicks.onrender.com/api/*
+      - type: rewrite
+        source: /storage/*
+        destination: https://chalkpicks.onrender.com/storage/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

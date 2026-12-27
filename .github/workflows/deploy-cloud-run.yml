@@ -1,6 +1,12 @@
 name: Deploy ChalkPicks API and Firebase Hosting
 on:
   workflow_dispatch:
+    inputs:
+      publish_hosting:
+        description: "Publish Firebase Hosting API rewrites (production traffic cutover). Keep false until smoke tests pass."
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
   id-token: write
@@ -66,6 +72,13 @@ jobs:
             fi
           done
           gcloud run deploy "$CLOUD_RUN_SERVICE" --image "$IMAGE" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --platform managed --allow-unauthenticated --port 8080 --min 0 --max 3 --timeout 3600 --set-env-vars "NODE_ENV=production,PORT=8080,ENABLE_BACKGROUND_JOBS=true,ENABLE_LIVE_DATA_STREAMING=false,SCHEDULER_MODE=external,FIREBASE_PROJECT_ID=$GCP_PROJECT_ID" --set-secrets "$SECRET_BINDINGS" --quiet
+      - name: Verify Cloud Run health before configuring scheduled work
+        shell: bash
+        run: |
+          set -euo pipefail
+          SERVICE_URL="$(gcloud run services describe "$CLOUD_RUN_SERVICE" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --format='value(status.url)')"
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors "$SERVICE_URL/health"
+
       - name: Configure external scheduler tick
         shell: bash
         run: |
@@ -79,14 +92,18 @@ jobs:
             gcloud scheduler jobs create http chalkpicks-scheduler-tick --location "$GCP_REGION" --project "$GCP_PROJECT_ID" --schedule="*/10 * * * *" --time-zone="UTC" --uri="$SERVICE_URL/api/internal/scheduler/tick" --http-method=POST --headers="x-scheduler-secret=$SCHEDULER_SECRET" --attempt-deadline=600s
           fi
       - uses: actions/setup-node@v4
+        if: inputs.publish_hosting == true
         with:
           node-version: "22"
       - uses: pnpm/action-setup@v4
+        if: inputs.publish_hosting == true
         with:
           version: 10.34.5
       - name: Install dependencies
+        if: inputs.publish_hosting == true
         run: pnpm install --frozen-lockfile
       - name: Build Firebase Hosting frontend
+        if: inputs.publish_hosting == true
         run: pnpm build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
@@ -98,6 +115,8 @@ jobs:
           VITE_FIREBASE_MEASUREMENT_ID: G-PZGEBWW3BC
           VITE_PUBLIC_APP_URL: https://chalkpicks-pro.web.app
       - name: Deploy Firebase Hosting
+        if: inputs.publish_hosting == true
         run: |
           npm install --global firebase-tools
           firebase deploy --only hosting --project "$GCP_PROJECT_ID" --non-interactive
+          curl --fail --silent --show-error "https://chalkpicks-pro.web.app/health"

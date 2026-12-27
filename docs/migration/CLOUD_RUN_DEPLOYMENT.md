@@ -41,7 +41,10 @@ storage remains temporarily dependent on the legacy Manus proxy. Do not switch
 to R2 until old objects are copied and verified.
 
 ## Safety
-The workflow is manual-only. It does not run Drizzle migrations, alter DNS,
-delete Manus resources, or change Stripe products/prices. Keep Manus and the
-current production database available until health, authentication, account
-recovery, checkout, webhook delivery, uploads and data integrity all pass.
+The workflow is manual-only. Its `publish_hosting` input defaults to false:
+the API can be deployed and health-checked without changing customer traffic.
+Set it to true only after the Cloud Run API, auth/account recovery, checkout,
+webhook delivery, uploads and data-integrity smoke tests have passed. The
+workflow does not run Drizzle migrations, alter DNS, delete Manus resources,
+or change Stripe products/prices. Keep Manus and the current production
+database available until the full cutover is verified.

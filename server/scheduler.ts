@@ -277,7 +277,7 @@ function scheduleDaily(
   console.warn(`[Scheduler] ${label} scheduled at ${hourUTC}:00 UTC daily`);
 }
 
-async function runGameResultsJob() {
+export async function runGameResultsJob() {
   console.warn("[Scheduler] Running game results resolution...");
   await syncGameScores();
   const results = await resolveGameResults();

@@ -16,6 +16,19 @@ import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
 import { Lock } from "lucide-react";
 
+// Mirrors server/_core/oauth.ts redirectUri(): the OAuth route only works on these hosts.
+const OAUTH_HOST_OK = (() => {
+  if (typeof window === "undefined") return false;
+  const h = window.location.hostname;
+  return (
+    h === "chalkpicks.live" ||
+    h.endsWith(".manus.space") ||
+    h.endsWith(".manus.computer") ||
+    h === "localhost" ||
+    h === "127.0.0.1"
+  );
+})();
+
 const inputStyle = {
   background: "rgba(255,255,255,0.05)",
   border: "1px solid rgba(212,160,23,0.2)",
@@ -75,13 +88,17 @@ export default function Login() {
             Log In to Your Account
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            Continue with Google / Manus, or use your email and password
+            {OAUTH_HOST_OK
+              ? "Continue with Google / Manus, or use your email and password"
+              : "Log in with your email and password"}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button asChild variant="outline" className="w-full h-11 mb-4">
-            <a href="/api/oauth/start">Continue with Google / Manus</a>
-          </Button>
+          {OAUTH_HOST_OK && (
+            <Button asChild variant="outline" className="w-full h-11 mb-4">
+              <a href="/api/oauth/start">Continue with Google / Manus</a>
+            </Button>
+          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email" style={{ color: "#a8a8b0" }}>

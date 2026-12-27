@@ -13,7 +13,9 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import {
+  GoogleAuthProvider,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User,
 } from "firebase/auth";
@@ -90,6 +92,15 @@ export default function Login() {
     }
   };
 
+  const handleGoogleSignIn = () =>
+    void run(async () => {
+      const credential = await signInWithPopup(
+        firebaseAuthClient(),
+        new GoogleAuthProvider()
+      );
+      await finishSignIn(credential.user);
+    });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
@@ -129,10 +140,24 @@ export default function Login() {
             Log In to Your Account
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            Log in with your email and password
+            Log in with Google or your email and password
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full h-11 mb-4"
+            disabled={busy}
+            onClick={handleGoogleSignIn}
+          >
+            Continue with Google
+          </Button>
+          <div className="flex items-center gap-3 mb-4 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            OR CONTINUE WITH EMAIL
+            <span className="h-px flex-1 bg-border" />
+          </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email" style={{ color: "#a8a8b0" }}>

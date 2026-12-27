@@ -59,8 +59,14 @@ export async function postFirebaseSession(
  * customers on a Firebase-hosted action page after confirming their address.
  */
 export async function sendChalkPicksVerificationEmail(user: User): Promise<void> {
+  // Use a stable, Firebase-authorized destination for preview deployments.
+  // Set VITE_PUBLIC_APP_URL to https://chalkpicks.live once that custom domain
+  // is connected and added to Firebase Authentication's authorized domains.
+  const publicAppUrl =
+    import.meta.env.VITE_PUBLIC_APP_URL?.trim() ||
+    "https://chalkpicks-pro.web.app";
   await sendEmailVerification(user, {
-    url: new URL("/login", window.location.origin).toString(),
+    url: new URL("/login", publicAppUrl).toString(),
     handleCodeInApp: false,
   });
 }

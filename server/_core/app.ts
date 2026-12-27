@@ -1,3 +1,5 @@
+import { verifyServiceSecret } from "./serviceAuth";
+import { registerR2StorageRoute } from "./r2StorageRoute";
 import "dotenv/config";
 import express from "express";
 import { createServer, Server } from "http";
@@ -58,6 +60,7 @@ export async function createApp({ serverless = false } = {}) {
   registerRevenueCatWebhook(app); // RevenueCat App Store / Google Play events
   // Storage proxy for uploaded assets
   registerStorageProxy(app);
+  registerR2StorageRoute(app);
 
   // SharpAPI real-time odds stream proxy (SSE)
   const { sharpStreamHandler } = await import("../routes/sharpStream");
@@ -1028,6 +1031,16 @@ export async function createApp({ serverless = false } = {}) {
   );
 
   // Scheduled cron handlers — must come before SPA catch-all
+  // Scheduled jobs post, email and pay out. Require a shared secret; never trust the Manus cron header.
+  app.use("/api/scheduled", (req, res, next) => {
+    const header = req.headers.authorization ?? "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+    const ok =
+      verifyServiceSecret(token, process.env.SCHEDULER_SECRET, "SCHEDULER_SECRET") ||
+      verifyServiceSecret(token, process.env.CRON_SERVICE_TOKEN, "CRON_SERVICE_TOKEN");
+    if (!ok) return res.status(401).json({ error: "Unauthorized" });
+    next();
+  });
   app.post("/api/scheduled/refresh-arbitrage", arbitrageRefreshHandler);
   app.post("/api/scheduled/daily-social-post", dailySocialPostHandler);
   app.post("/api/scheduled/weekly-newsletter", weeklyNewsletterHandler);

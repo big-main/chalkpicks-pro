@@ -55,9 +55,16 @@ async function startServer() {
     // Initialize WebSocket for real-time updates
     initializeWebSocket(server);
     if (shouldRunBackgroundJobs()) {
-      // Start live data streaming and daily picks scheduler in production only.
-      startLiveDataStreaming();
-      startScheduler();
+      // Scale-to-zero hosts use an external scheduler and must not hold open
+      // a continuous odds stream. Both behaviours are explicit env controls.
+      if (process.env.ENABLE_LIVE_DATA_STREAMING !== "false") {
+        startLiveDataStreaming();
+      }
+      if (process.env.SCHEDULER_MODE === "external") {
+        console.warn("[Scheduler] external mode: in-process timers disabled");
+      } else {
+        startScheduler();
+      }
     } else {
       console.warn(
         "[BackgroundJobs] Disabled outside production (set ENABLE_BACKGROUND_JOBS=true to opt in)"

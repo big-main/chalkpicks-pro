@@ -92,6 +92,7 @@
     "express-rate-limit": "^8.7.6",
     "fast-uri": "4.2.4",
     "fast-xml-parser": "^5.12.1",
+    "firebase": "^13.5.1",
     "framer-motion": "^12.23.22",
     "helmet": "^8.2.0",
     "input-otp": "^1.5.0",

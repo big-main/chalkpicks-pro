@@ -2,12 +2,12 @@
  * External job dispatcher.
  *
  * Replaces the in-process timers in server/scheduler.ts when
- * SCHEDULER_MODE=external (Cloud Run scales to zero, so timers inside the web
- * process stop and multiple instances would duplicate work).
+ * SCHEDULER_MODE=external. This keeps timers out of web processes that may
+ * sleep or scale horizontally, where in-process timers can stop or duplicate.
  *
- * One Cloud Scheduler job calls POST /api/internal/scheduler/tick every
- * 10 minutes. The tick runs every job that is due. The free tier of Cloud
- * Scheduler covers three jobs, so one dispatcher is used instead of one per job.
+ * An external scheduler (for example, a hosted cron service) calls
+ * POST /api/internal/scheduler/tick on its chosen cadence. The tick runs every
+ * job that is due, so one scheduled request can coordinate all supported jobs.
  *
  * Safety:
  *  - Each job takes a row lock in `job_locks` (conditional UPDATE), so two

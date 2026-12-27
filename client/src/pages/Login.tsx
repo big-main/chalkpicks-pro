@@ -13,7 +13,6 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import {
-  sendEmailVerification,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -22,25 +21,12 @@ import {
   firebaseAuthClient,
   friendlyAuthError,
   postFirebaseSession,
-  signInWithGoogle,
+  sendChalkPicksVerificationEmail,
   type SignInError,
 } from "@/lib/firebaseAuth";
 import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
 import { Lock } from "lucide-react";
-
-// Mirrors server/_core/oauth.ts redirectUri(): the OAuth route only works on these hosts.
-const OAUTH_HOST_OK = (() => {
-  if (typeof window === "undefined") return false;
-  const h = window.location.hostname;
-  return (
-    h === "chalkpicks.live" ||
-    h.endsWith(".manus.space") ||
-    h.endsWith(".manus.computer") ||
-    h === "localhost" ||
-    h === "127.0.0.1"
-  );
-})();
 
 const inputStyle = {
   background: "rgba(255,255,255,0.05)",
@@ -73,7 +59,7 @@ export default function Login() {
   // Firebase hands back a user; the server session is created from its ID token.
   const finishSignIn = async (user: User, existingPassword?: string) => {
     if (!user.emailVerified) {
-      await sendEmailVerification(user);
+      await sendChalkPicksVerificationEmail(user);
       await signOut(firebaseAuthClient());
       throw new Error(
         "Verify your email first. We sent you another verification link."
@@ -126,13 +112,6 @@ export default function Login() {
     });
   };
 
-  const handleGoogle = () =>
-    void run(async () => {
-      setLinkPrompt(false);
-      const user = await signInWithGoogle();
-      await finishSignIn(user);
-    });
-
   return (
     <AuthPageShell rightLink={{ href: "/signup", label: "Sign Up" }}>
       <div className="text-center mb-8">
@@ -150,26 +129,10 @@ export default function Login() {
             Log In to Your Account
           </CardTitle>
           <CardDescription className="text-muted-foreground">
-            {OAUTH_HOST_OK
-              ? "Continue with Google / Manus, or use your email and password"
-              : "Log in with your email and password"}
+            Log in with your email and password
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full h-11 mb-4"
-            onClick={handleGoogle}
-            disabled={busy}
-          >
-            Continue with Google
-          </Button>
-          {OAUTH_HOST_OK && (
-            <Button asChild variant="outline" className="w-full h-11 mb-4">
-              <a href="/api/oauth/start">Continue with Google / Manus</a>
-            </Button>
-          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email" style={{ color: "#a8a8b0" }}>

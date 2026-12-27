@@ -13,17 +13,14 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   createUserWithEmailAndPassword,
-  sendEmailVerification,
   signOut,
   updateProfile,
 } from "firebase/auth";
 import {
   firebaseAuthClient,
   friendlyAuthError,
-  postFirebaseSession,
-  signInWithGoogle,
+  sendChalkPicksVerificationEmail,
 } from "@/lib/firebaseAuth";
-import { trpc } from "@/lib/trpc";
 import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
 import { Zap, Shield, TrendingUp } from "lucide-react";
@@ -43,7 +40,6 @@ const features = [
 export default function SignUp() {
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
-  const utils = trpc.useUtils();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -95,20 +91,12 @@ export default function SignUp() {
       const auth = firebaseAuthClient();
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(cred.user, { displayName: name.trim() });
-      await sendEmailVerification(cred.user);
+      await sendChalkPicksVerificationEmail(cred.user);
       // Account exists but the site session starts only after the email is verified.
       await signOut(auth);
       setSentTo(email);
     });
   };
-
-  const handleGoogle = () =>
-    void run(async () => {
-      const user = await signInWithGoogle();
-      await postFirebaseSession(user);
-      await utils.auth.me.invalidate();
-      setLocation(redirectTo);
-    });
 
   return (
     <AuthPageShell
@@ -245,15 +233,6 @@ export default function SignUp() {
               disabled={busy}
             >
               {busy ? "Creating account..." : "Create Account"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full h-11"
-              onClick={handleGoogle}
-              disabled={busy}
-            >
-              Continue with Google
             </Button>
             <p
               style={{

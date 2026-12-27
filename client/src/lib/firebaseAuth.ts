@@ -1,7 +1,6 @@
 import {
   getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
+  sendEmailVerification,
   type User,
 } from "firebase/auth";
 import { firebaseApp } from "./firebase";
@@ -55,12 +54,15 @@ export async function postFirebaseSession(
   }
 }
 
-export async function signInWithGoogle(): Promise<User> {
-  const cred = await signInWithPopup(
-    firebaseAuthClient(),
-    new GoogleAuthProvider()
-  );
-  return cred.user;
+/**
+ * Send verification links back to the ChalkPicks site rather than leaving
+ * customers on a Firebase-hosted action page after confirming their address.
+ */
+export async function sendChalkPicksVerificationEmail(user: User): Promise<void> {
+  await sendEmailVerification(user, {
+    url: new URL("/login", window.location.origin).toString(),
+    handleCodeInApp: false,
+  });
 }
 
 /** Firebase error codes that mean the email or password was wrong. */

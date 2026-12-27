@@ -6,7 +6,6 @@ import { sdk } from "./sdk";
 import { getSessionCookieOptions } from "./cookies";
 
 /**
- *
  * Regular users keep the existing OAuth flow. This route only issues the
  * existing session cookie for an admin account, and only when all of these hold:
  *   - FIREBASE_PROJECT_ID and ADMIN_FIREBASE_EMAIL are configured (fail closed otherwise)

@@ -32,6 +32,7 @@ import compression from "compression";
 import { getSitemapXml } from "./sitemap";
 import { registerIndexNowKeyRoute } from "./indexnow";
 import { registerOAuthRoutes } from "./oauth";
+import { registerFirebaseAdminAuthRoute } from "./firebaseAdminAuth";
 import { canonicalDomainRedirect } from "../middleware/canonicalDomain";
 import { getAgentHealth, getAgentManifest } from "../agentManifest";
 import { getStripePublicStatus } from "../stripePublicStatus";
@@ -77,6 +78,7 @@ export async function createApp({ serverless = false } = {}) {
   // images). Everything else gets a tight 1mb cap to shrink the DoS surface.
   app.use("/api/trpc", express.json({ limit: "50mb" }));
   app.use(express.json({ limit: "1mb" }));
+  registerFirebaseAdminAuthRoute(app);
   app.use(express.urlencoded({ limit: "1mb", extended: true }));
   // tRPC API
   app.use(

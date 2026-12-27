@@ -1,7 +1,7 @@
-# Free-stack deployment. Verify before first deploy:
-#  - BACKEND_URL below must match the web service's public URL (set it after creating the service).
-#  - Free web services spin down after 15 idle minutes (~1 min wake-up). See migration notes.
-#  - Static-site rewrites add proxy latency; the frontend can call BACKEND_URL directly if that matters.
+# Single-service deployment: Express serves both the API and the built React app.
+# Start on Free to validate the deployment. Free is NOT production-ready:
+# it sleeps after 15 minutes idle. Upgrade this service to Starter ($7/mo)
+# before pointing chalkpicks.live at it.
 services:
   - type: web
     name: chalkpicks
@@ -11,15 +11,21 @@ services:
     plan: free
     region: oregon
     healthCheckPath: /health
-    autoDeploy: false   # deploy deliberately until the migration is verified
+    autoDeploy: false
     envVars:
       - key: NODE_ENV
         value: production
+      - key: PORT
+        value: "10000"
       - key: ENABLE_BACKGROUND_JOBS
         value: "false"
-      - key: PORT
-        value: "3000"
+      - key: ENABLE_LIVE_DATA_STREAMING
+        value: "false"
+      - key: SCHEDULER_MODE
+        value: external
       - key: APP_URL
+        sync: false
+      - key: VITE_PUBLIC_APP_URL
         sync: false
       - key: DATABASE_URL
         sync: false
@@ -41,6 +47,16 @@ services:
         sync: false
       - key: OAUTH_SERVER_URL
         sync: false
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        value: chalkpicks-pro.firebaseapp.com
+      - key: VITE_FIREBASE_PROJECT_ID
+        value: chalkpicks-pro
+      - key: VITE_FIREBASE_APP_ID
+        value: 1:195331020939:web:314aeab13df308c886dc8e
+      - key: FIREBASE_PROJECT_ID
+        value: chalkpicks-pro
       - key: ODDS_API_KEY
         sync: false
       - key: ODDS_API_IO_KEY
@@ -67,11 +83,10 @@ services:
         sync: false
       - key: CRON_SERVICE_TOKEN
         sync: false
-      # Object storage on Cloudflare R2 (free tier)
-      - key: FIREBASE_PROJECT_ID
-        value: chalkpicks-pro
+      # Preserve the current storage backend. Do not switch to R2 until
+      # existing objects have been copied and verified.
       - key: STORAGE_BACKEND
-        value: r2
+        sync: false
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_ACCESS_KEY_ID
@@ -80,33 +95,3 @@ services:
         sync: false
       - key: R2_BUCKET
         sync: false
-
-  - type: web
-    name: chalkpicks-web
-    runtime: static
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm exec vite build
-    staticPublishPath: dist/public
-    envVars:
-      - key: VITE_APP_ID
-        sync: false
-      - key: VITE_OAUTH_PORTAL_URL
-        sync: false
-      - key: VITE_FIREBASE_API_KEY
-        sync: false
-      - key: VITE_FIREBASE_AUTH_DOMAIN
-        sync: false
-      - key: VITE_FIREBASE_PROJECT_ID
-        sync: false
-      - key: VITE_FIREBASE_APP_ID
-        sync: false
-    routes:
-      # Order matters: API and file routes go to the backend before the SPA fallback.
-      - type: rewrite
-        source: /api/*
-        destination: https://chalkpicks.onrender.com/api/*
-      - type: rewrite
-        source: /storage/*
-        destination: https://chalkpicks.onrender.com/storage/*
-      - type: rewrite
-        source: /*
-        destination: /index.html

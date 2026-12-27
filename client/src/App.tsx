@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { AnimatePresence } from "framer-motion";
+import "@/lib/firebase";
 import { PageTransition } from "@/components/PageTransition";
 import { useLocation } from "wouter";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";

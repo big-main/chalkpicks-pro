@@ -11,14 +11,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
   signOut,
   updateProfile,
 } from "firebase/auth";
 import {
   firebaseAuthClient,
   friendlyAuthError,
+  postFirebaseSession,
   sendChalkPicksVerificationEmail,
 } from "@/lib/firebaseAuth";
 import AuthPageShell from "@/components/AuthPageShell";
@@ -40,6 +44,7 @@ const features = [
 export default function SignUp() {
   const [, setLocation] = useLocation();
   const { isAuthenticated } = useAuth();
+  const utils = trpc.useUtils();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -71,6 +76,17 @@ export default function SignUp() {
       setBusy(false);
     }
   };
+
+  const handleGoogleSignUp = () =>
+    void run(async () => {
+      const credential = await signInWithPopup(
+        firebaseAuthClient(),
+        new GoogleAuthProvider()
+      );
+      await postFirebaseSession(credential.user);
+      await utils.auth.me.invalidate();
+      setLocation(redirectTo);
+    });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,7 +167,7 @@ export default function SignUp() {
             Create Your Account
           </CardTitle>
           <CardDescription style={{ color: "#a8a8b0" }}>
-            Sign up in seconds — no credit card required
+            Sign up with Google or email — no credit card required
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -166,6 +182,21 @@ export default function SignUp() {
               </Button>
             </div>
           ) : (
+          <>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full h-11 mb-4"
+            disabled={busy}
+            onClick={handleGoogleSignUp}
+          >
+            Continue with Google
+          </Button>
+          <div className="flex items-center gap-3 mb-4 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            OR SIGN UP WITH EMAIL
+            <span className="h-px flex-1 bg-border" />
+          </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name" style={{ color: "#a8a8b0" }}>
@@ -245,6 +276,7 @@ export default function SignUp() {
               Policy
             </p>
           </form>
+          </>
           )}
         </CardContent>
       </Card>

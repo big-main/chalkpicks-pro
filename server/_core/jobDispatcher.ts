@@ -18,6 +18,7 @@
  */
 import { sql } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
+import rateLimit from "express-rate-limit";
 import { getDb } from "../db";
 import { verifyServiceSecret } from "./serviceAuth";
 import { runGameResultsJob } from "../scheduler";
@@ -147,11 +148,14 @@ export async function runJob(name: string): Promise<RunOutcome> {
   try {
     await job.run();
     await releaseLock(db, name, true, Date.now());
-    console.warn(`[Dispatcher] ${name} ran`);
+    console.warn("[Dispatcher] job completed", { name });
     return "ran";
   } catch (err) {
     await releaseLock(db, name, false, Date.now());
-    console.error(`[Dispatcher] ${name} failed; will retry on next tick`, err);
+    console.error("[Dispatcher] job failed; will retry on next tick", {
+      name,
+      error: err instanceof Error ? err.message : "unknown error",
+    });
     return "failed";
   }
 }
@@ -193,6 +197,15 @@ function requireSchedulerSecret(req: Request, res: Response): boolean {
 
 /** Register the dispatcher routes. Each route requires x-scheduler-secret. */
 export function registerJobRoutes(app: Express): void {
+  const schedulerRateLimit = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { ok: false, error: "rate limit exceeded" },
+  });
+  app.use("/api/internal/scheduler", schedulerRateLimit);
+
   app.post("/api/internal/scheduler/tick", async (req, res) => {
     if (!requireSchedulerSecret(req, res)) return;
     try {
@@ -213,7 +226,10 @@ export function registerJobRoutes(app: Express): void {
     try {
       res.json({ ok: true, name, outcome: await runJob(name) });
     } catch (err) {
-      console.error(`[Dispatcher] manual run of ${name} failed`, err);
+      console.error("[Dispatcher] manual job run failed", {
+        name,
+        error: err instanceof Error ? err.message : "unknown error",
+      });
       res.status(500).json({ ok: false, error: "job failed" });
     }
   });

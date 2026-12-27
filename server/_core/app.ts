@@ -33,6 +33,7 @@ import { getSitemapXml } from "./sitemap";
 import { registerIndexNowKeyRoute } from "./indexnow";
 import { registerOAuthRoutes } from "./oauth";
 import { registerFirebaseAuthRoute } from "./firebaseAuth";
+import { registerJobRoutes } from "./jobDispatcher";
 import { canonicalDomainRedirect } from "../middleware/canonicalDomain";
 import { getAgentHealth, getAgentManifest } from "../agentManifest";
 import { getStripePublicStatus } from "../stripePublicStatus";
@@ -62,6 +63,8 @@ export async function createApp({ serverless = false } = {}) {
   // Storage proxy for uploaded assets
   registerStorageProxy(app);
   registerR2StorageRoute(app);
+  // Secret-gated endpoints invoked by Cloud Scheduler; no process-local timers.
+  registerJobRoutes(app);
 
   // SharpAPI real-time odds stream proxy (SSE)
   const { sharpStreamHandler } = await import("../routes/sharpStream");

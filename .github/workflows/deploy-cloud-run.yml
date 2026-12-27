@@ -65,7 +65,7 @@ jobs:
               SECRET_BINDINGS="$SECRET_BINDINGS,$secret=$secret:latest"
             fi
           done
-          gcloud run deploy "$CLOUD_RUN_SERVICE" --image "$IMAGE" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --platform managed --allow-unauthenticated --port 8080 --min 0 --max 3 --timeout 3600 --set-env-vars "NODE_ENV=production,PORT=8080,ENABLE_BACKGROUND_JOBS=true,ENABLE_LIVE_DATA_STREAMING=false,SCHEDULER_MODE=external,FIREBASE_PROJECT_ID=$GCP_PROJECT_ID,APP_URL=https://chalkpicks.live" --set-secrets "$SECRET_BINDINGS" --quiet
+          gcloud run deploy "$CLOUD_RUN_SERVICE" --image "$IMAGE" --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --platform managed --allow-unauthenticated --port 8080 --min 0 --max 3 --timeout 3600 --set-env-vars "NODE_ENV=production,PORT=8080,ENABLE_BACKGROUND_JOBS=true,ENABLE_LIVE_DATA_STREAMING=false,SCHEDULER_MODE=external,FIREBASE_PROJECT_ID=$GCP_PROJECT_ID" --set-secrets "$SECRET_BINDINGS" --quiet
       - name: Configure external scheduler tick
         shell: bash
         run: |
@@ -96,7 +96,7 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: "195331020939"
           VITE_FIREBASE_APP_ID: "1:195331020939:web:314aeab13df308c886dc8e"
           VITE_FIREBASE_MEASUREMENT_ID: G-PZGEBWW3BC
-          VITE_PUBLIC_APP_URL: https://chalkpicks.live
+          VITE_PUBLIC_APP_URL: https://chalkpicks-pro.web.app
       - name: Deploy Firebase Hosting
         run: |
           npm install --global firebase-tools

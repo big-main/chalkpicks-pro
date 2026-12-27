@@ -30,8 +30,10 @@ sessions same-origin and avoiding third-party cookie restrictions.
    Usage Admin and Firebase Hosting Admin.
 5. Grant the Cloud Run runtime service account Secret Accessor on the required
    secrets. The database URL must point to a restorable production copy.
-6. Confirm chalkpicks.live is an authorized Firebase Auth domain before sending
-   verification links there.
+6. Keep verification links on https://chalkpicks-pro.web.app for the first
+   backend rollout. Switch VITE_PUBLIC_APP_URL and the email action URL to
+   https://chalkpicks.live only after its DNS cutover and Firebase Hosting
+   custom-domain verification are complete.
 
 Optional provider keys and Forge compatibility credentials are bound when
 their Secret Manager entries exist. If Forge credentials are still used,

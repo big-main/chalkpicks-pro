@@ -105,6 +105,7 @@ tmp/
 temp/
 
 # Database
+.manus/db/
 *.db
 *.sqlite
 *.sqlite3

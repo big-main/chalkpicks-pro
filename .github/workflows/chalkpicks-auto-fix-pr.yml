@@ -1,0 +1,95 @@
+name: ChalkPicks Domain Drift Auto-Fix PR Agent
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 12 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: chalkpicks-domain-autofix
+  cancel-in-progress: false
+
+jobs:
+  auto-fix-domain-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+        with:
+          ref: free
+          fetch-depth: 0
+
+      - name: Find and safely replace retired .pro production URLs
+        id: fix_urls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+          import re
+
+          # Only application source/config files are eligible. Never rewrite docs,
+          # workflow definitions, lockfiles, robots.txt, sitemap files, or redirect rules.
+          roots = [Path("client/src"), Path("server"), Path("scripts")]
+          extensions = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", ".html", ".css"}
+          pattern = re.compile(r"https?://(?:www\.)?chalkpicks\.pro", re.IGNORECASE)
+          changed = []
+
+          for root in roots:
+              if not root.exists():
+                  continue
+              for path in root.rglob("*"):
+                  if not path.is_file() or path.suffix.lower() not in extensions:
+                      continue
+                  try:
+                      original = path.read_text(encoding="utf-8")
+                  except (UnicodeDecodeError, OSError):
+                      continue
+                  updated, count = pattern.subn("https://chalkpicks.live", original)
+                  if count:
+                      path.write_text(updated, encoding="utf-8")
+                      changed.append(str(path))
+
+          Path("autofix_files.txt").write_text("\n".join(changed), encoding="utf-8")
+          print("\n".join(changed) if changed else "No eligible retired-domain URLs found.")
+          PY
+
+          if [[ -s autofix_files.txt ]]; then
+            echo "changes_made=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changes_made=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create review branch and pull request
+        if: steps.fix_urls.outputs.changes_made == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH="fix/domain-drift-chalkpicks-pro"
+          git config user.name "chalkpicks-ai-agent[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add client/src server scripts
+          if git diff --cached --quiet; then
+            echo "No staged changes after replacement; skipping PR."
+            exit 0
+          fi
+          git commit -m "fix(domain): restore canonical chalkpicks.live URLs"
+          git push --force origin "$BRANCH"
+          EXISTING_PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --base free --head "$BRANCH" --state open --json number --jq '.[0].number' || true)
+          if [[ -n "$EXISTING_PR" ]]; then
+            echo "Updated existing auto-fix PR #$EXISTING_PR"
+            exit 0
+          fi
+          gh pr create \
+            --base free \
+            --head "$BRANCH" \
+            --title "fix(domain): restore canonical chalkpicks.live URLs" \
+            --body "### Automated domain drift correction\n\nThis PR replaces retired production-host URLs with the canonical https://chalkpicks.live host in eligible application source/config files only. It deliberately excludes docs, Markdown, workflows, lockfiles, robots/sitemap files, and redirect configuration.\n\nReview before merge:\n- [ ] Confirm all changed references are production URLs, not intentional external redirect/history logic.\n- [ ] Verify Stripe success/cancel URLs use the configured production URL.\n- [ ] Verify Stripe webhook endpoint and signature verification remain correct.\n- [ ] Confirm PUBLIC_APP_URL is configured in production."

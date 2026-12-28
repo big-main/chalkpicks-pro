@@ -60,6 +60,25 @@ jobs:
               echo "- [PASS] No tracked legacy .pro URL references found outside workflow definitions."
             fi
             echo
+            echo
+            echo "#### Render deployment configuration"
+            if [[ -f render.yaml ]]; then
+              RENDER_REFS=$(grep -nE 'buildCommand|startCommand|healthCheckPath|PUBLIC_APP_URL|STRIPE_' render.yaml || true)
+              if [[ -n "$RENDER_REFS" ]]; then
+                echo '~~~text'
+                printf '%s\\n' "$RENDER_REFS"
+                echo '~~~'
+              else
+                echo "- [WARN] render.yaml exists but no build/start/health or app/Stripe environment references were found."
+              fi
+              if grep -qE '^[[:space:]]*(buildCommand|build):' render.yaml && grep -qE '^[[:space:]]*(startCommand|start):' render.yaml; then
+                echo "- [PASS] Build and start command keys appear to be present."
+              else
+                echo "- [WARN] Could not confirm both build and start command keys in render.yaml; inspect manually."
+              fi
+            else
+              echo "- [INFO] No render.yaml found; verify Render dashboard uses PUBLIC_APP_URL=https://chalkpicks.live and required Stripe environment keys."
+            fi
             STRIPE_REFS=$(git grep -n -I -E 'stripe\.(checkout|webhooks)|STRIPE_WEBHOOK|success_url|cancel_url|PUBLIC_APP_URL' -- ':!*.lock' || true)
             if [[ -n "$STRIPE_REFS" ]]; then
               echo "#### Stripe checkout and webhook touchpoints (review required)"
@@ -124,9 +143,13 @@ jobs:
                   ]
                 })
               });
-              if (!response.ok) throw new Error("OpenAI review request failed with HTTP " + response.status);
+              if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error("OpenAI API HTTP " + response.status + ": " + errorBody.slice(0, 500));
+              }
               const payload = await response.json();
-              review = payload?.choices?.[0]?.message?.content || "AI review returned empty output.";
+              review = payload?.choices?.[0]?.message?.content;
+              if (!review) throw new Error("OpenAI API returned an empty completion payload.");
             }
 
             fs.writeFileSync("final_comment.md", staticReport + "\n\n---\n\n### AI Engineering Agent Review\n\n" + review + "\n");
@@ -135,7 +158,7 @@ jobs:
           main().catch(error => {
             const report = fs.existsSync("scan_report.md") ? fs.readFileSync("scan_report.md", "utf8") : "";
             fs.writeFileSync("final_comment.md", report + "\n\nAI review error: " + error.message + "\n");
-            process.exitCode = 0;
+            process.exitCode = 1;
           });
           NODE
 

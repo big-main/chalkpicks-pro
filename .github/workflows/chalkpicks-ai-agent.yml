@@ -1,0 +1,175 @@
+name: ChalkPicks AI Code & QA Agent
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main, free]
+  workflow_dispatch:
+    inputs:
+      target_focus:
+        description: "Focus area for the AI agent audit"
+        required: false
+        default: "stripe-and-domain-audit"
+        type: choice
+        options:
+          - stripe-and-domain-audit
+          - full-pr-review
+          - quant-prompt-integrity
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: chalkpicks-ai-qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ai-engineering-agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout ChalkPicks
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Static guardrail scan
+        id: static_scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "### Automated Static Guardrail Report"
+            echo
+            echo "Canonical production domain: `chalkpicks.live`."
+            echo "Legacy `.pro` references are flagged for review; redirects and historical documentation must not be blindly rewritten."
+            echo
+            LEGACY_REFS=$(git grep -n -I -E 'https?://(www\.)?chalkpicks\.pro' -- ':!*.lock' ':!.github/workflows/*' || true)
+            if [[ -n "$LEGACY_REFS" ]]; then
+              echo "#### [REVIEW] Legacy .pro URL references"
+              echo '~~~text'
+              printf '%s\n' "$LEGACY_REFS" | head -n 60
+              echo '~~~'
+            else
+              echo "- [PASS] No tracked legacy .pro URL references found outside workflow definitions."
+            fi
+            echo
+            echo
+            echo "#### Render deployment configuration"
+            if [[ -f render.yaml ]]; then
+              RENDER_REFS=$(grep -nE 'buildCommand|startCommand|healthCheckPath|PUBLIC_APP_URL|STRIPE_' render.yaml || true)
+              if [[ -n "$RENDER_REFS" ]]; then
+                echo '~~~text'
+                printf '%s\\n' "$RENDER_REFS"
+                echo '~~~'
+              else
+                echo "- [WARN] render.yaml exists but no build/start/health or app/Stripe environment references were found."
+              fi
+              if grep -qE '^[[:space:]]*(buildCommand|build):' render.yaml && grep -qE '^[[:space:]]*(startCommand|start):' render.yaml; then
+                echo "- [PASS] Build and start command keys appear to be present."
+              else
+                echo "- [WARN] Could not confirm both build and start command keys in render.yaml; inspect manually."
+              fi
+            else
+              echo "- [INFO] No render.yaml found; verify Render dashboard uses PUBLIC_APP_URL=https://chalkpicks.live and required Stripe environment keys."
+            fi
+            STRIPE_REFS=$(git grep -n -I -E 'stripe\.(checkout|webhooks)|STRIPE_WEBHOOK|success_url|cancel_url|PUBLIC_APP_URL' -- ':!*.lock' || true)
+            if [[ -n "$STRIPE_REFS" ]]; then
+              echo "#### Stripe checkout and webhook touchpoints (review required)"
+              echo '~~~text'
+              printf '%s\n' "$STRIPE_REFS" | head -n 60
+              echo '~~~'
+            else
+              echo "- [INFO] No Stripe checkout/webhook patterns found."
+            fi
+          } > scan_report.md
+          cat scan_report.md
+
+      - name: Run AI engineering review
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          FOCUS: ${{ inputs.target_focus || 'stripe-and-domain-audit' }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const { execFileSync } = require("node:child_process");
+
+          async function main() {
+            const staticReport = fs.readFileSync("scan_report.md", "utf8");
+            let diff = "Manual repository audit.";
+            if (process.env.PR_NUMBER && process.env.BASE_SHA) {
+              try {
+                diff = execFileSync("git", ["diff", "--no-ext-diff", "--unified=3", process.env.BASE_SHA, "HEAD"], {
+                  encoding: "utf8",
+                  maxBuffer: 5 * 1024 * 1024
+                }).slice(0, 24000);
+              } catch {
+                diff = "Unable to compute the pull request diff.";
+              }
+            }
+
+            let review = "AI review skipped: add OPENAI_API_KEY as a repository Actions secret to enable the optional deep review.";
+            if (process.env.OPENAI_API_KEY) {
+              const systemPrompt = [
+                "You are the principal engineering reviewer for big-main/chalkpicks-pro.",
+                "Stack: TypeScript, React, Vite, Tailwind, tRPC, Drizzle ORM, Stripe and sports-data integrations.",
+                "Canonical production domain is https://chalkpicks.live. Do not recommend changing it to .pro. The .pro domain may be a retired redirect; preserve intentional redirects and historical records.",
+                "Review for Stripe price-mode mismatches, HTTPS success/cancel URLs, webhook signature verification, promo edge cases, async error handling, Zod validation, React/TypeScript defects, secrets exposure, and quant-prompt integrity.",
+                "For quant prompts, flag fabricated odds/probabilities/EV, stale data use, missing data gates, and any arithmetic performed outside deterministic tools.",
+                "Report only actionable findings with severity, file/line, impact, and a concise remediation. Do not claim tests ran unless the diff proves it."
+              ].join("\n");
+
+              const response = await fetch("https://api.openai.com/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "Authorization": "Bearer " + process.env.OPENAI_API_KEY
+                },
+                body: JSON.stringify({
+                  model: "gpt-4o-mini",
+                  temperature: 0.2,
+                  messages: [
+                    { role: "system", content: systemPrompt + "\nAudit focus: " + (process.env.FOCUS || "stripe-and-domain-audit") },
+                    { role: "user", content: "Static scan:\n" + staticReport + "\n\nPR diff / context:\n" + diff }
+                  ]
+                })
+              });
+              if (!response.ok) {
+                const errorBody = await response.text();
+                throw new Error("OpenAI API HTTP " + response.status + ": " + errorBody.slice(0, 500));
+              }
+              const payload = await response.json();
+              review = payload?.choices?.[0]?.message?.content;
+              if (!review) throw new Error("OpenAI API returned an empty completion payload.");
+            }
+
+            fs.writeFileSync("final_comment.md", staticReport + "\n\n---\n\n### AI Engineering Agent Review\n\n" + review + "\n");
+          }
+
+          main().catch(error => {
+            const report = fs.existsSync("scan_report.md") ? fs.readFileSync("scan_report.md", "utf8") : "";
+            fs.writeFileSync("final_comment.md", report + "\n\nAI review error: " + error.message + "\n");
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Publish review summary and PR comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          cat final_comment.md >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "${PR_NUMBER:-}" ]]; then
+            gh pr comment "$PR_NUMBER" --repo "$REPOSITORY" --body-file final_comment.md
+          fi

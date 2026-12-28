@@ -37,7 +37,7 @@ jobs:
           # workflow definitions, lockfiles, robots.txt, sitemap files, or redirect rules.
           roots = [Path("client/src"), Path("server"), Path("scripts")]
           extensions = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", ".html", ".css"}
-          pattern = re.compile(r"https?://(?:www\\.)?chalkpicks\\.pro", re.IGNORECASE)
+          pattern = re.compile(r"https?://(?:www\.)?chalkpicks\.pro", re.IGNORECASE)
           changed = []
 
           for root in roots:

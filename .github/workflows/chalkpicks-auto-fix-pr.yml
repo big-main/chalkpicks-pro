@@ -72,15 +72,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BRANCH="fix/domain-drift-live-$(date -u +%Y%m%d%H%M)"
+          BRANCH="fix/domain-drift-chalkpicks-pro"
           git config user.name "chalkpicks-ai-agent[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
-          git add $(cat autofix_files.txt)
+          git checkout -B "$BRANCH"
+          git add client/src server scripts
+          if git diff --cached --quiet; then
+            echo "No staged changes after replacement; skipping PR."
+            exit 0
+          fi
           git commit -m "fix(domain): restore canonical chalkpicks.live URLs"
-          git push origin "$BRANCH"
+          git push --force-with-lease origin "$BRANCH"
+          EXISTING_PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --base free --head "$BRANCH" --state open --json number --jq '.[0].number' || true)
+          if [[ -n "$EXISTING_PR" ]]; then
+            echo "Updated existing auto-fix PR #$EXISTING_PR"
+            exit 0
+          fi
           gh pr create \
             --base free \
             --head "$BRANCH" \
             --title "fix(domain): restore canonical chalkpicks.live URLs" \
-            --body "### Automated domain drift correction\n\nThis PR replaces retired production-host URLs with the canonical https://chalkpicks.live host in eligible application source/config files only. It deliberately excludes docs, workflows, robots/sitemap files, and redirect configuration.\n\nReview before merge:\n- [ ] Confirm all changed references are production URLs, not intentional external redirect/history logic.\n- [ ] Verify Stripe success/cancel URLs use the configured production URL.\n- [ ] Verify Stripe webhook endpoint and signature verification remain correct.\n- [ ] Confirm PUBLIC_APP_URL is configured in production."
+            --body "### Automated domain drift correction\n\nThis PR replaces retired production-host URLs with the canonical https://chalkpicks.live host in eligible application source/config files only. It deliberately excludes docs, Markdown, workflows, lockfiles, robots/sitemap files, and redirect configuration.\n\nReview before merge:\n- [ ] Confirm all changed references are production URLs, not intentional external redirect/history logic.\n- [ ] Verify Stripe success/cancel URLs use the configured production URL.\n- [ ] Verify Stripe webhook endpoint and signature verification remain correct.\n- [ ] Confirm PUBLIC_APP_URL is configured in production."

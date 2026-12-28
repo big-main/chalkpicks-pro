@@ -66,7 +66,7 @@ jobs:
               RENDER_REFS=$(grep -nE 'buildCommand|startCommand|healthCheckPath|PUBLIC_APP_URL|STRIPE_' render.yaml || true)
               if [[ -n "$RENDER_REFS" ]]; then
                 echo '~~~text'
-                printf '%s\\n' "$RENDER_REFS"
+                printf '%s\n' "$RENDER_REFS"
                 echo '~~~'
               else
                 echo "- [WARN] render.yaml exists but no build/start/health or app/Stripe environment references were found."

@@ -55,8 +55,8 @@ jobs:
                       path.write_text(updated, encoding="utf-8")
                       changed.append(str(path))
 
-          Path("autofix_files.txt").write_text("\\n".join(changed), encoding="utf-8")
-          print("\\n".join(changed) if changed else "No eligible retired-domain URLs found.")
+          Path("autofix_files.txt").write_text("\n".join(changed), encoding="utf-8")
+          print("\n".join(changed) if changed else "No eligible retired-domain URLs found.")
           PY
 
           if [[ -s autofix_files.txt ]]; then
@@ -82,7 +82,7 @@ jobs:
             exit 0
           fi
           git commit -m "fix(domain): restore canonical chalkpicks.live URLs"
-          git push --force-with-lease origin "$BRANCH"
+          git push --force origin "$BRANCH"
           EXISTING_PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --base free --head "$BRANCH" --state open --json number --jq '.[0].number' || true)
           if [[ -n "$EXISTING_PR" ]]; then
             echo "Updated existing auto-fix PR #$EXISTING_PR"

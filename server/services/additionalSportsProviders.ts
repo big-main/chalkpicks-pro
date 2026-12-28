@@ -1,6 +1,6 @@
 /**
- * Additional server-side sports providers. Keys never leave this module.
- * Free-tier requests are cached to reduce quota consumption.
+ * Additional server-side sports providers. API keys stay server-side.
+ * Successful responses are cached to reduce free-tier quota consumption.
  */
 export type ProviderCheck = {
   provider: string;
@@ -35,12 +35,6 @@ type CacheEntry = { expiresAt: number; value: unknown };
 const responseCache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-async function requestJson<T>(provider: string, url: string, headers: Record<string, string>, cacheKey: string, ttlMs = CACHE_TTL_MS): Promise<T> {
-  const cached = responseCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) return cached.value as T;
-  const response = await fetch(url, { headers: { Accept: "application/json", ...headers }, signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`${provider} request failed: ${response.status === 429 ? "rate limited" : `HTTP ${response.status}`}`);
-  const value = await response.json() as T;
 async function requestJson<T>(
   provider: string,
   url: string,
@@ -66,82 +60,6 @@ async function requestJson<T>(
   return value;
 }
 
-export async function getCollegeFootballGames(input: { year: number; week?: number; seasonType?: "regular" | "postseason" | "both" }) {
-  const key = process.env.CFBD_API_KEY;
-  if (!key) return { available: false as const, reason: "CFBD_API_KEY is not configured", data: [] };
-  const params = new URLSearchParams({ year: String(input.year) });
-  if (input.week !== undefined) params.set("week", String(input.week));
-  if (input.seasonType) params.set("seasonType", input.seasonType);
-  const data = await requestJson<unknown[]>("CollegeFootballData", `https://api.collegefootballdata.com/games?${params}`, { Authorization: `Bearer ${key}` }, `cfbd:games:${params}`, 10 * 60 * 1000);
-  return { available: true as const, provider: "CollegeFootballData", fetchedAt: new Date().toISOString(), data };
-export async function getCollegeFootballGames(input: {
-  year: number;
-  week?: number;
-  seasonType?: "regular" | "postseason" | "both";
-}) {
-  const key = process.env.CFBD_API_KEY;
-  if (!key) {
-    return {
-      available: false as const,
-      reason: "CFBD_API_KEY is not configured",
-      data: [],
-    };
-  }
-
-  const params = new URLSearchParams({ year: String(input.year) });
-  if (input.week !== undefined) params.set("week", String(input.week));
-  if (input.seasonType) params.set("seasonType", input.seasonType);
-
-  const data = await requestJson<unknown[]>(
-    "CollegeFootballData",
-    `https://api.collegefootballdata.com/games?${params}`,
-    { Authorization: `Bearer ${key}` },
-    `cfbd:games:${params}`,
-    10 * 60 * 1000
-  );
-  return {
-    available: true as const,
-    provider: "CollegeFootballData",
-    ...feedMeta(10 * 60 * 1000, "https://api.collegefootballdata.com/games"),
-    data: data.map(normalizeCfbdGame),
-  };
-}
-
-export async function getNbaGames(date: string) {
-  const key = process.env.BALLDONTLIE_API_KEY;
-  if (!key) return { available: false as const, reason: "BALLDONTLIE_API_KEY is not configured", data: [] };
-  const params = new URLSearchParams();
-  params.append("dates[]", date);
-  params.set("per_page", "100");
-  const result = await requestJson<{ data?: unknown[]; meta?: unknown }>("BALLDONTLIE", `https://api.balldontlie.io/v1/games?${params}`, { Authorization: key }, `balldontlie:games:${date}`, 2 * 60 * 1000);
-  return { available: true as const, provider: "BALLDONTLIE", fetchedAt: new Date().toISOString(), data: result.data ?? [], pagination: result.meta ?? null };
-  if (!key) {
-    return {
-      available: false as const,
-      reason: "BALLDONTLIE_API_KEY is not configured",
-      data: [],
-    };
-  }
-
-  const params = new URLSearchParams();
-  params.append("dates[]", date);
-  params.set("per_page", "100");
-  const result = await requestJson<{ data?: unknown[]; meta?: unknown }>(
-    "BALLDONTLIE",
-    `https://api.balldontlie.io/v1/games?${params}`,
-    { Authorization: key },
-    `balldontlie:games:${date}`,
-    2 * 60 * 1000
-  );
-  return {
-    available: true as const,
-    provider: "BALLDONTLIE",
-    ...feedMeta(2 * 60 * 1000, "https://api.balldontlie.io/v1/games"),
-    data: (result.data ?? []).map(normalizeNbaGame),
-    pagination: result.meta ?? null,
-  };
-}
-
 function feedMeta(cacheTtlMs: number, sourceUrl: string): ProviderFeedMeta {
   const fetchedAt = new Date();
   return {
@@ -152,13 +70,69 @@ function feedMeta(cacheTtlMs: number, sourceUrl: string): ProviderFeedMeta {
   };
 }
 
+export async function getCollegeFootballGames(input: {
+  year: number;
+  week?: number;
+  seasonType?: "regular" | "postseason" | "both";
+}) {
+  const key = process.env.CFBD_API_KEY;
+  if (!key) {
+    return { available: false as const, reason: "CFBD_API_KEY is not configured", data: [] };
+  }
+
+  const params = new URLSearchParams({ year: String(input.year) });
+  if (input.week !== undefined) params.set("week", String(input.week));
+  if (input.seasonType) params.set("seasonType", input.seasonType);
+  const ttlMs = 10 * 60 * 1000;
+  const sourceUrl = "https://api.collegefootballdata.com/games";
+  const data = await requestJson<unknown[]>(
+    "CollegeFootballData",
+    `${sourceUrl}?${params}`,
+    { Authorization: `Bearer ${key}` },
+    `cfbd:games:${params}`,
+    ttlMs
+  );
+
+  return {
+    available: true as const,
+    provider: "CollegeFootballData",
+    ...feedMeta(ttlMs, sourceUrl),
+    data: data.map(normalizeCfbdGame),
+  };
+}
+
+export async function getNbaGames(date: string) {
+  const key = process.env.BALLDONTLIE_API_KEY;
+  if (!key) {
+    return { available: false as const, reason: "BALLDONTLIE_API_KEY is not configured", data: [] };
+  }
+
+  const params = new URLSearchParams();
+  params.append("dates[]", date);
+  params.set("per_page", "100");
+  const ttlMs = 2 * 60 * 1000;
+  const sourceUrl = "https://api.balldontlie.io/v1/games";
+  const result = await requestJson<{ data?: unknown[]; meta?: unknown }>(
+    "BALLDONTLIE",
+    `${sourceUrl}?${params}`,
+    { Authorization: key },
+    `balldontlie:games:${date}`,
+    ttlMs
+  );
+
+  return {
+    available: true as const,
+    provider: "BALLDONTLIE",
+    ...feedMeta(ttlMs, sourceUrl),
+    data: (result.data ?? []).map(normalizeNbaGame),
+    pagination: result.meta ?? null,
+  };
+}
+
 function normalizeCfbdGame(value: unknown): ProviderGame {
   const game = value as Record<string, unknown>;
   return {
-    id: String(
-      game.id ??
-        `${game.away_id}-${game.home_id}-${game.start_date ?? "unknown"}`
-    ),
+    id: String(game.id ?? `${game.away_id}-${game.home_id}-${game.start_date ?? "unknown"}`),
     provider: "CollegeFootballData",
     sport: "ncaaf",
     startTime: typeof game.start_date === "string" ? game.start_date : null,
@@ -180,8 +154,7 @@ function normalizeNbaGame(value: unknown): ProviderGame {
     provider: "BALLDONTLIE",
     sport: "nba",
     startTime: typeof game.date === "string" ? game.date : null,
-    status:
-      typeof game.status === "string" ? game.status.toLowerCase() : "scheduled",
+    status: typeof game.status === "string" ? game.status.toLowerCase() : "scheduled",
     awayTeam: String(away.full_name ?? away.abbreviation ?? "Away team"),
     homeTeam: String(home.full_name ?? home.abbreviation ?? "Home team"),
     awayScore: toNullableNumber(game.visitor_team_score),
@@ -198,19 +171,6 @@ function toNullableNumber(value: unknown): number | null {
 
 export async function checkSportsProviders(): Promise<ProviderCheck[]> {
   return Promise.all([
-    checkOne("CollegeFootballData", process.env.CFBD_API_KEY, "https://api.collegefootballdata.com/teams", key => ({ Authorization: `Bearer ${key}` })),
-    checkOne("BALLDONTLIE", process.env.BALLDONTLIE_API_KEY, "https://api.balldontlie.io/v1/teams", key => ({ Authorization: key })),
-  ]);
-}
-
-async function checkOne(provider: string, key: string | undefined, url: string, makeHeaders: (key: string) => Record<string, string>): Promise<ProviderCheck> {
-  if (!key) return { provider, configured: false, status: "missing_key", checkedAt: new Date().toISOString(), latencyMs: null, message: "API key not configured" };
-  const started = Date.now();
-  try {
-    await requestJson(provider, url, makeHeaders(key), `health:${provider}`, 60_000);
-    return { provider, configured: true, status: "healthy", checkedAt: new Date().toISOString(), latencyMs: Date.now() - started, message: "Provider responded successfully" };
-  } catch (error) {
-    return { provider, configured: true, status: "error", checkedAt: new Date().toISOString(), latencyMs: Date.now() - started, message: error instanceof Error ? error.message : "Provider request failed" };
     checkOne(
       "CollegeFootballData",
       process.env.CFBD_API_KEY,
@@ -245,13 +205,7 @@ async function checkOne(
 
   const started = Date.now();
   try {
-    await requestJson(
-      provider,
-      url,
-      makeHeaders(key),
-      `health:${provider}`,
-      60_000
-    );
+    await requestJson(provider, url, makeHeaders(key), `health:${provider}`, 60_000);
     return {
       provider,
       configured: true,
@@ -267,8 +221,7 @@ async function checkOne(
       status: "error",
       checkedAt: new Date().toISOString(),
       latencyMs: Date.now() - started,
-      message:
-        error instanceof Error ? error.message : "Provider request failed",
+      message: error instanceof Error ? error.message : "Provider request failed",
     };
   }
 }

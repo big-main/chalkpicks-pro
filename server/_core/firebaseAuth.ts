@@ -61,7 +61,10 @@ export function checkFirebaseClaims(
     identity: {
       uid: claims.sub,
       email: claims.email.trim().toLowerCase(),
-      name: typeof claims.name === "string" && claims.name.trim() ? claims.name.trim() : null,
+      name:
+        typeof claims.name === "string" && claims.name.trim()
+          ? claims.name.trim()
+          : null,
     },
   };
 }
@@ -102,7 +105,7 @@ export type FirebaseUserStore<T extends UserRow> = {
  *  2. Existing email/password account with the same email: the customer must
  *     enter its current password once. On success the account is linked to the
  *     Firebase uid, so the password is not asked again.
- *  3. Existing account created another way (e.g. Manus OAuth): return it.
+ *  3. Existing account created another way (e.g. an older OAuth login): return it.
  *  4. No account: create one.
  */
 export async function resolveFirebaseUser<T extends UserRow>(
@@ -159,9 +162,11 @@ export function registerFirebaseAuthRoute(app: Express) {
       res.status(503).json({ error: "Sign-in is not configured" });
       return;
     }
-    const idToken = typeof req.body?.idToken === "string" ? req.body.idToken : "";
+    const idToken =
+      typeof req.body?.idToken === "string" ? req.body.idToken : "";
     const existingPassword =
-      typeof req.body?.existingPassword === "string" && req.body.existingPassword
+      typeof req.body?.existingPassword === "string" &&
+      req.body.existingPassword
         ? req.body.existingPassword.slice(0, 1024)
         : undefined;
     if (!idToken) {
@@ -179,7 +184,9 @@ export function registerFirebaseAuthRoute(app: Express) {
 
     const decision = checkFirebaseClaims(claims, projectId);
     if (!decision.ok) {
-      res.status(403).json({ error: "Email must be verified before signing in" });
+      res
+        .status(403)
+        .json({ error: "Email must be verified before signing in" });
       return;
     }
 
@@ -206,7 +213,9 @@ export function registerFirebaseAuthRoute(app: Express) {
           .json({ error: err.code });
         return;
       }
-      res.status(500).json({ error: "Sign-in could not be completed. Please retry." });
+      res
+        .status(500)
+        .json({ error: "Sign-in could not be completed. Please retry." });
     }
   });
 }

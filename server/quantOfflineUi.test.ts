@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const source = (file: string) =>
@@ -40,17 +40,17 @@ describe("quant offline UX", () => {
   });
 });
 
-describe("cloud sync safety contract", () => {
-  it("keeps the retry surface admin-only and redacts command output", () => {
+describe("retired Manus cloud-computer sync", () => {
+  it("removes the obsolete SSH mirror sync from the app and admin UI", () => {
+    expect(
+      existsSync(resolve(process.cwd(), "server/handlers/cloudSyncHandler.ts"))
+    ).toBe(false);
     const router = source("server/routers/admin.ts");
-    const handler = source("server/handlers/cloudSyncHandler.ts");
-
-    expect(router).toContain("cloudSyncStatus: adminProcedure");
-    expect(router).toContain("retryCloudSync: adminProcedure");
-    expect(router).toContain('CLOUD_SYNC_WORKER_ENABLED !== "true"');
-    expect(router).toContain("dedicated worker is not connected");
-    expect(handler).toContain("dedicated worker may be offline; retry shortly");
-    expect(handler).not.toContain("output: output.slice(-500)");
-    expect(handler).not.toContain("context: { url: req.url");
+    expect(router).not.toContain("cloudSyncStatus");
+    expect(router).not.toContain("retryCloudSync");
+    const app = source("server/_core/app.ts");
+    expect(app).not.toContain("/api/scheduled/cloud-sync");
+    const panel = source("client/src/pages/AdminPanel.tsx");
+    expect(panel).not.toContain("Cloud Computer Sync");
   });
 });

@@ -1,12 +1,11 @@
 /**
  * Arbitrage Refresh Handler
- * Called by Manus Heartbeat cron every 5 minutes to refresh arbitrage opportunities.
+ * Called by the external scheduler every 5 minutes to refresh arbitrage opportunities.
  * Endpoint: POST /api/scheduled/refresh-arbitrage
  *
- * Per periodic-updates.md §4a: This is a project-level Heartbeat (no end-user).
- * The handler does NOT use sdk.authenticateRequest — instead it trusts the
- * platform gateway which restricts /api/scheduled/* to cron callers only.
- * The task UID is read from the x-manus-cron-task-uid header for logging.
+ * The /api/scheduled/* router requires the shared scheduler secret; this
+ * handler does not use sdk.authenticateRequest. The job name is read from the
+ * generic x-scheduler-job header for logging.
  */
 
 import type { Request, Response } from "express";
@@ -40,7 +39,7 @@ const MIN_ARBITRAGE_PCT = 0.5;
 const OPPORTUNITY_TTL_MS = 30 * 60 * 1000;
 
 export async function arbitrageRefreshHandler(req: Request, res: Response) {
-  const taskUid = req.headers["x-manus-cron-task-uid"] as string | undefined;
+  const taskUid = req.headers["x-scheduler-job"] as string | undefined;
   const startTime = Date.now();
 
   try {

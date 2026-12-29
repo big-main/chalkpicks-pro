@@ -68,10 +68,9 @@ export const communityAutomationRouter = router({
         });
       }
 
-      // In production, this would:
-      // 1. Create a database record for the scheduled post
-      // 2. Call the Heartbeat API to create a cron job
-      // 3. Return the job ID for tracking
+      // Social posting is driven by the external scheduler
+      // (.github/workflows/scheduled-jobs.yml -> /api/scheduled/*). This
+      // mutation is a stub that returns a job ID for tracking.
 
       return {
         success: true,

@@ -22,39 +22,10 @@ import {
   postSteamAlertToDiscord,
 } from "../services/discordBot";
 import { ENV } from "../_core/env";
-import { runCloudSync } from "../handlers/cloudSyncHandler";
 import { getLiveStatsRuntime } from "../services/liveStatsRuntime";
 import { recordLiveCoordinatorTelemetry } from "../services/cockroachSidecarTelemetry";
 
 export const adminRouter = router({
-  /** Safe operational status for the dedicated cloud-sync worker. */
-  cloudSyncStatus: adminProcedure.query(() => ({
-    available:
-      process.env.NODE_ENV !== "production" ||
-      process.env.CLOUD_SYNC_WORKER_ENABLED === "true",
-    message:
-      process.env.NODE_ENV === "production" &&
-      process.env.CLOUD_SYNC_WORKER_ENABLED !== "true"
-        ? "Cloud sync is unavailable because the dedicated worker is not connected."
-        : "Cloud sync is ready to retry.",
-  })),
-
-  /** Retry the protected sync from an authenticated admin surface. */
-  retryCloudSync: adminProcedure.mutation(async () => {
-    if (
-      process.env.NODE_ENV === "production" &&
-      process.env.CLOUD_SYNC_WORKER_ENABLED !== "true"
-    ) {
-      return {
-        ok: false,
-        timestamp: new Date().toISOString(),
-        message:
-          "Cloud sync is unavailable because the dedicated worker is not connected. Retry after the worker is restored.",
-      };
-    }
-    return runCloudSync();
-  }),
-
   /**
    * Get all pending applications for review
    */

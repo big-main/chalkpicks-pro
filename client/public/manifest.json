@@ -64,8 +64,8 @@
   ],
   "screenshots": [
     {
-      "src": "https://d2xsxph8kpxj0f.cloudfront.net/310519663518369468/XUi7Hd5RzDcuAESzHPA75p/chalkpicks-og-image-7aYW8gXvMNjJG4DGWdRwYR.png",
-      "sizes": "1200x630",
+      "src": "/og-image.png",
+      "sizes": "1200x675",
       "type": "image/png",
       "form_factor": "wide",
       "label": "ChalkPicks AI Picks Dashboard"

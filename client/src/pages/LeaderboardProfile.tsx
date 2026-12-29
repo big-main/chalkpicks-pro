@@ -17,8 +17,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-const LOGO_URL =
-  "https://manuscdn.com/asset/file/iemcxn6n83gp6xpsdnjlq/lOhHHWJHEFXjYrXZqEAXSV?e=1753574400&s=IVBMKLpFcBCfFmBqWvbvtQ";
+const LOGO_URL = "/brand/chalkpicks-logo.webp";
 
 function StatCard({
   label,

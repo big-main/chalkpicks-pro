@@ -46,7 +46,7 @@ export function OrganizationJsonLd() {
     url: "https://chalkpicks.live",
     logo: {
       "@type": "ImageObject",
-      url: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663518369468/UFErFNbZfWFixyyI.png",
+      url: "https://chalkpicks.live/brand/chalkpicks-logo.png",
       width: 512,
       height: 512,
     },

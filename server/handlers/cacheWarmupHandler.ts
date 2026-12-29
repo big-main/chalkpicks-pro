@@ -4,7 +4,7 @@
  * so users always hit warm cache instead of cold API calls.
  *
  * Endpoint: POST /api/scheduled/cache-warmup
- * Heartbeat: Every 5 minutes (0 /5 * * * *)
+ * Scheduler: every 5 minutes during peak hours
  */
 import type { Request, Response } from "express";
 import { oddsApiCache } from "../services/oddsApiCache";
@@ -17,7 +17,7 @@ const WARMUP_SPORTS = [
 ];
 
 export async function cacheWarmupHandler(req: Request, res: Response) {
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  const taskUid = (req.headers["x-scheduler-job"] as string) || "manual";
 
   // Only warm up during peak hours: 3 PM to 9 PM PT = 22:00 to 04:00 UTC
   const hourUTC = new Date().getUTCHours();

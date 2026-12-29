@@ -59,6 +59,7 @@ export default tseslint.config(
     ignores: [
       "dist/",
       "node_modules/",
+      ".manus/",
       ".manus-logs/",
       "coverage/",
       "drizzle/meta/",

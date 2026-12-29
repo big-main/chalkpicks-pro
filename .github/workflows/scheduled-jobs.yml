@@ -1,16 +1,36 @@
 name: Scheduled jobs
 
-# Calls the app's /api/scheduled endpoints. Replaces in-process timers on hosts that sleep.
-# Requires repo secret SCHEDULER_SECRET (same value as the app's env) and repo variable APP_URL.
-# TODO: confirm each job's cadence against the current Manus cron config before enabling schedules.
+# Calls the app's scheduler endpoints from GitHub Actions. This replaces the
+# in-process timers and hosted legacy crons on hosts that sleep or scale to
+# zero.
+#
+# Requires repository secret SCHEDULER_SECRET (same value as the app's env)
+# and repository variable APP_URL (for example https://chalkpicks.live).
+# When either is missing the run exits successfully without calling the app.
 on:
   workflow_dispatch:
     inputs:
       job:
         description: "Job path under /api/scheduled (e.g. quota-reset)"
         required: true
+      slot:
+        description: "Optional slot for social posts (morning|afternoon|evening|night)"
+        required: false
   schedule:
-    - cron: "0 9 * * *"   # placeholder: daily at 09:00 UTC
+    - cron: "*/5 * * * *" # arbitrage refresh + cache warmup (warmup skips off-peak)
+    - cron: "*/10 * * * *" # external dispatcher tick (game results, closing lines)
+    - cron: "0 * * * *" # hourly pick-results tweets
+    - cron: "0 1 * * *" # social evening slot
+    - cron: "0 4 * * *" # social night slot
+    - cron: "0 7 * * *" # daily third-party blog sync
+    - cron: "0 11 * * *" # daily blog content generation
+    - cron: "0 13 * * *" # daily social post drafts
+    - cron: "0 15 * * *" # telegram pick + social morning slot
+    - cron: "0 16 * * *" # reddit pick
+    - cron: "0 17 * * *" # welcome drip emails
+    - cron: "0 20 * * *" # social afternoon slot
+    - cron: "0 16 * * 0" # weekly newsletter (Sunday)
+    - cron: "5 0 1 * *" # monthly quota reset
 
 jobs:
   run:
@@ -21,9 +41,104 @@ jobs:
         env:
           APP_URL: ${{ vars.APP_URL }}
           SCHEDULER_SECRET: ${{ secrets.SCHEDULER_SECRET }}
-          JOB: ${{ github.event.inputs.job || 'quota-reset' }}
+          SCHEDULE: ${{ github.event.schedule }}
+          MANUAL_JOB: ${{ github.event.inputs.job }}
+          MANUAL_SLOT: ${{ github.event.inputs.slot }}
+        shell: bash
         run: |
-          test -n "$APP_URL" && test -n "$SCHEDULER_SECRET"
-          curl --fail --silent --show-error --max-time 600 \
-            -X POST "$APP_URL/api/scheduled/$JOB" \
-            -H "Authorization: Bearer $SCHEDULER_SECRET"
+          set -euo pipefail
+          if [ -z "${APP_URL:-}" ] || [ -z "${SCHEDULER_SECRET:-}" ]; then
+            echo "APP_URL variable or SCHEDULER_SECRET secret is not configured; skipping."
+            exit 0
+          fi
+          BASE="${APP_URL%/}"
+          call_job() {
+            local path="$1"
+            local body="${2:-}"
+            echo "POST /api/scheduled/$path"
+            if [ -n "$body" ]; then
+              curl --fail --silent --show-error --max-time 600 \
+                -X POST "$BASE/api/scheduled/$path" \
+                -H "Authorization: Bearer $SCHEDULER_SECRET" \
+                -H "Content-Type: application/json" \
+                -H "x-scheduler-job: $path" \
+                -d "$body"
+            else
+              curl --fail --silent --show-error --max-time 600 \
+                -X POST "$BASE/api/scheduled/$path" \
+                -H "Authorization: Bearer $SCHEDULER_SECRET" \
+                -H "x-scheduler-job: $path"
+            fi
+            echo
+          }
+          call_tick() {
+            echo "POST /api/internal/scheduler/tick"
+            curl --fail --silent --show-error --max-time 600 \
+              -X POST "$BASE/api/internal/scheduler/tick" \
+              -H "x-scheduler-secret: $SCHEDULER_SECRET" \
+              -H "x-scheduler-job: scheduler-tick"
+            echo
+          }
+          if [ -n "${MANUAL_JOB:-}" ]; then
+            job="${MANUAL_JOB#/api/scheduled/}"
+            if [ -n "${MANUAL_SLOT:-}" ]; then
+              call_job "$job" "{\"slot\":\"$MANUAL_SLOT\"}"
+            else
+              call_job "$job"
+            fi
+            exit 0
+          fi
+          case "$SCHEDULE" in
+            "*/5 * * * *")
+              call_job refresh-arbitrage
+              call_job cache-warmup
+              ;;
+            "*/10 * * * *")
+              call_tick
+              ;;
+            "0 * * * *")
+              call_job twitter-pick-results
+              ;;
+            "0 1 * * *")
+              call_job twitter-post '{"slot":"evening"}'
+              call_job discord-post '{"slot":"evening"}'
+              ;;
+            "0 4 * * *")
+              call_job twitter-post '{"slot":"night"}'
+              call_job discord-post '{"slot":"night"}'
+              ;;
+            "0 7 * * *")
+              call_job sync-babylovegrow
+              ;;
+            "0 11 * * *")
+              call_job blog-content
+              ;;
+            "0 13 * * *")
+              call_job daily-social-post
+              ;;
+            "0 15 * * *")
+              call_job telegram-pick
+              call_job twitter-post '{"slot":"morning"}'
+              call_job discord-post '{"slot":"morning"}'
+              ;;
+            "0 16 * * *")
+              call_job reddit-pick
+              ;;
+            "0 17 * * *")
+              call_job welcome-drip
+              ;;
+            "0 20 * * *")
+              call_job twitter-post '{"slot":"afternoon"}'
+              call_job discord-post '{"slot":"afternoon"}'
+              ;;
+            "0 16 * * 0")
+              call_job weekly-newsletter
+              ;;
+            "5 0 1 * *")
+              call_job quota-reset
+              ;;
+            *)
+              echo "No handler mapped for schedule '$SCHEDULE'"
+              exit 1
+              ;;
+          esac

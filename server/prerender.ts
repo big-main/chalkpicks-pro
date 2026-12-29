@@ -62,8 +62,8 @@ function isBot(userAgent: string): boolean {
 // ─── JSON-LD builders ─────────────────────────────────────────────────────────
 
 const BASE_URL = "https://chalkpicks.live";
-const LOGO_URL =
-  "https://files.manuscdn.com/user_upload_by_module/session_file/310519663518369468/UFErFNbZfWFixyyI.png";
+const LOGO_URL = `${BASE_URL}/brand/chalkpicks-logo.png`;
+const OG_IMAGE_URL = `${BASE_URL}/og-image.png`;
 
 function orgLd(): object {
   return {
@@ -420,7 +420,7 @@ function buildPrerenderedHtml(meta: PageMeta): string {
   <meta property="og:description" content="${description}" />
   <meta property="og:url" content="${canonical}" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="${LOGO_URL}" />
+  <meta property="og:image" content="${OG_IMAGE_URL}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${title}" />
   <meta name="twitter:description" content="${description}" />

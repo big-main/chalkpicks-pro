@@ -102,10 +102,6 @@ function buildStorySvg(opts: {
   const matchup = `${escapeXml(awayTeam)} @ ${escapeXml(homeTeam)}`;
   const matchupLines = wrapText(matchup, 28);
 
-  // Gold logo text (crown + CHALKPICKS)
-  const goldLogoUrl =
-    "https://d2xsxph8kpxj0f.cloudfront.net/310519663518369468/XUi7Hd5RzDcuAESzHPA75p/cp-logo-gold-nCsATHVv3wk3X9VKdpDRvo.png";
-
   return `<svg width="1080" height="1920" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
   <defs>
     <!-- Background gradient -->

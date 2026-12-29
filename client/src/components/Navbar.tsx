@@ -45,11 +45,9 @@ import { trpc } from "@/lib/trpc";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { DISCORD_INVITE_URL } from "@/lib/links";
 
-// Logo URLs — gold crown + red splatter
-const LOGO_FULL =
-  "https://files.manuscdn.com/user_upload_by_module/session_file/310519663518369468/UFErFNbZfWFixyyI.png";
-const LOGO_ICON =
-  "https://files.manuscdn.com/user_upload_by_module/session_file/310519663518369468/UFErFNbZfWFixyyI.png";
+// Local brand asset (served from client/public/brand)
+const LOGO_FULL = "/brand/chalkpicks-logo.webp";
+const LOGO_ICON = "/brand/chalkpicks-logo.webp";
 
 function LlmStatusBadge() {
   const { data } = trpc.system.llmStatus.useQuery(undefined, {

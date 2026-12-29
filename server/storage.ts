@@ -1,19 +1,24 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-// Preconfigured storage helpers for Manus WebDev templates
-// Uses the Biz-provided storage proxy (Authorization: Bearer <token>)
+// Storage helpers. Cloudflare R2 is the production backend (STORAGE_BACKEND=r2).
+// When R2 is not selected, the legacy Forge-compatible upload proxy is used
+// with AI_API_URL/AI_API_KEY (legacy BUILT_IN_FORGE_API_* aliases also work).
 
-import { ENV } from './_core/env';
+import { ENV } from "./_core/env";
 
 type StorageConfig = { baseUrl: string; apiKey: string };
 
 function getStorageConfig(): StorageConfig {
-  const baseUrl = ENV.forgeApiUrl;
-  const apiKey = ENV.forgeApiKey;
+  const baseUrl = ENV.aiApiUrl;
+  const apiKey = ENV.aiApiKey;
 
   if (!baseUrl || !apiKey) {
     throw new Error(
-      "Storage proxy credentials missing: set BUILT_IN_FORGE_API_URL and BUILT_IN_FORGE_API_KEY"
+      "Storage proxy credentials missing: set STORAGE_BACKEND=r2 with R2_* variables, or set AI_API_URL and AI_API_KEY"
     );
   }
 
@@ -69,7 +74,7 @@ function buildAuthHeaders(apiKey: string): HeadersInit {
   return { Authorization: `Bearer ${apiKey}` };
 }
 
-async function manusStoragePut(
+async function legacyStoragePut(
   relKey: string,
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream"
@@ -94,7 +99,9 @@ async function manusStoragePut(
   return { key, url };
 }
 
-async function manusStorageGet(relKey: string): Promise<{ key: string; url: string; }> {
+async function legacyStorageGet(
+  relKey: string
+): Promise<{ key: string; url: string }> {
   const { baseUrl, apiKey } = getStorageConfig();
   const key = normalizeKey(relKey);
   return {
@@ -119,7 +126,9 @@ function r2Client(): S3Client {
     const accessKeyId = process.env.R2_ACCESS_KEY_ID;
     const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
     if (!accountId || !accessKeyId || !secretAccessKey) {
-      throw new Error("R2 storage misconfigured: set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY");
+      throw new Error(
+        "R2 storage misconfigured: set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY"
+      );
     }
     r2Singleton = new S3Client({
       region: "auto",
@@ -146,7 +155,7 @@ export async function storagePut(
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream"
 ): Promise<{ key: string; url: string }> {
-  if (!usingR2()) return manusStoragePut(relKey, data, contentType);
+  if (!usingR2()) return legacyStoragePut(relKey, data, contentType);
   const key = normalizeKey(relKey);
   await r2Client().send(
     new PutObjectCommand({
@@ -159,8 +168,10 @@ export async function storagePut(
   return { key, url: storageAppPath(key) };
 }
 
-export async function storageGet(relKey: string): Promise<{ key: string; url: string }> {
-  if (!usingR2()) return manusStorageGet(relKey);
+export async function storageGet(
+  relKey: string
+): Promise<{ key: string; url: string }> {
+  if (!usingR2()) return legacyStorageGet(relKey);
   const key = normalizeKey(relKey);
   const url = await getSignedUrl(
     r2Client(),

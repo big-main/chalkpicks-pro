@@ -5,8 +5,7 @@ const SITE_URL = "https://chalkpicks.live";
 const DEFAULT_TITLE = "ChalkPicks Pro | AI Sports Betting Analytics";
 const DEFAULT_DESCRIPTION =
   "ChalkPicks Pro delivers AI sports betting analytics, +EV tools, live odds, CLV tracking, and transparent picks for NFL, NBA, MLB, and NHL.";
-const SOCIAL_IMAGE =
-  "https://d2xsxph8kpxj0f.cloudfront.net/310519663518369468/XUi7Hd5RzDcuAESzHPA75p/og-image-discord-92LVJ3RpG7Qw25SYvGciDU.png";
+const SOCIAL_IMAGE = "https://chalkpicks.live/og-image.png";
 
 interface SEOProps {
   title?: string;

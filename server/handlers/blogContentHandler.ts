@@ -6,7 +6,7 @@
  *
  *   1. Fetch today's + yesterday's active picks from the DB
  *   2. For each pick without an existing blog post, call invokeLLM (Ollama
- *      qwen2.5:7b on the cloud computer — zero cost) to write a 650-750 word
+ *      local Ollama worker when configured — low cost) to write a 650-750 word
  *      SEO article
  *   3. Insert as "published" with source="ai-generated"
  *   4. Ping IndexNow + Google sitemap for instant indexing
@@ -182,7 +182,7 @@ Requirements:
 }
 
 export async function blogContentHandler(req: Request, res: Response) {
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  const taskUid = (req.headers["x-scheduler-job"] as string) || "manual";
   console.warn(`[BlogContent] Triggered by task: ${taskUid}`);
 
   try {

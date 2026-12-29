@@ -6,7 +6,7 @@
  *   Day 3: Referral program invite
  *   Day 7: Annual upgrade nudge (or "one week in" celebration for yearly users)
  *
- * Triggered daily by Heartbeat cron at 10 AM PT.
+ * Triggered daily by the external scheduler at 10 AM PT.
  * Checks subscriptionOrders created 1-7 days ago and sends the appropriate email.
  */
 import type { Request, Response } from "express";
@@ -16,7 +16,7 @@ import { and, gte, lte, eq } from "drizzle-orm";
 import { sendDripEmail } from "../email";
 
 export async function welcomeDripHandler(req: Request, res: Response) {
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  const taskUid = (req.headers["x-scheduler-job"] as string) || "manual";
   console.warn(`[WelcomeDrip] Triggered by task: ${taskUid}`);
 
   try {

@@ -1,7 +1,7 @@
 /**
  * OddsHarvester Client
  * Fetches supplemental odds from OddsPortal via the OddsHarvester API
- * running on the Cloud Computer (35.237.81.82:8090).
+ * running on the configured worker host (QUANT_SIDECAR_URL / odds harvester URL).
  *
  * OddsPortal covers 100+ leagues, 10 sports, and dozens of bookmakers
  * not available through The Odds API — significantly expanding arbitrage coverage.

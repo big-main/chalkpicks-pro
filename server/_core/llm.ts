@@ -56,9 +56,7 @@ export type ToolChoiceExplicit = {
 };
 
 export type ToolChoice =
-  | ToolChoicePrimitive
-  | ToolChoiceByName
-  | ToolChoiceExplicit;
+  ToolChoicePrimitive | ToolChoiceByName | ToolChoiceExplicit;
 
 /**
  * Task complexity hint for cost-optimized routing.
@@ -230,12 +228,12 @@ const normalizeToolChoice = (
 };
 
 const resolveApiUrl = () => {
-  if (!ENV.forgeApiUrl || ENV.forgeApiUrl.trim().length === 0) {
+  if (!ENV.aiApiUrl || ENV.aiApiUrl.trim().length === 0) {
     throw new Error(
-      "BUILT_IN_FORGE_API_URL is not configured. Set it to an OpenAI-compatible endpoint (e.g. https://api.openai.com)."
+      "AI_API_URL is not configured. Set it to an OpenAI-compatible endpoint (e.g. https://api.openai.com)."
     );
   }
-  return `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`;
+  return `${ENV.aiApiUrl.replace(/\/$/, "")}/v1/chat/completions`;
 };
 
 const resolveLiteLLMApiUrl = () => {
@@ -252,14 +250,14 @@ const resolveLiteLLMApiUrl = () => {
 const assertApiKey = () => {
   const hasConfiguredProvider = Boolean(
     (ENV.litellmApiUrl && ENV.litellmApiKey) ||
-      ENV.forgeApiKey ||
-      ENV.ollamaApiUrl ||
-      ENV.xaiApiKey ||
-      ENV.openRouterApiKey
+    ENV.aiApiKey ||
+    ENV.ollamaApiUrl ||
+    ENV.xaiApiKey ||
+    ENV.openRouterApiKey
   );
 
   if (!hasConfiguredProvider) {
-    throw new Error("BUILT_IN_FORGE_API_KEY (LLM API key) is not configured");
+    throw new Error("AI_API_KEY (LLM API key) is not configured");
   }
 };
 
@@ -377,7 +375,7 @@ async function checkOllamaHealth(): Promise<boolean> {
  * 5. Tool/function calling → Forge
  * 6. complexity='high' → Grok-4 if XAI_API_KEY set, else Forge
  * 7. Ollama health check fails → Forge (auto-fallback)
- * 8. Everything else → Qwen2.5 7B on Cloud Computer (FREE, simple queries only)
+ * 8. Everything else → local Ollama (FREE, simple queries only)
  */
 async function resolveProvider(
   params: InvokeParams
@@ -390,12 +388,12 @@ async function resolveProvider(
   );
   const hasTools = !!(params.tools && params.tools.length > 0);
 
-  // ChalkPal explicitly uses the Manus built-in model. Do not let an optional
-  // external gateway silently replace that requested model.
+  // ChalkPal explicitly requests the gateway's gpt-5-mini model. Do not let
+  // an optional external provider silently replace that requested model.
   if (params.model === "gpt-5-mini") {
     return {
       apiUrl: resolveApiUrl(),
-      apiKey: ENV.forgeApiKey,
+      apiKey: ENV.aiApiKey,
       model: params.model,
     };
   }
@@ -437,10 +435,10 @@ async function resolveProvider(
     // Ollama is down — fall through to Forge
   }
 
-  // Primary fallback: Forge (Gemini 2.5 Flash) — handles JSON schema, tools, complex tasks
-  // Forge is free via the platform and much faster than Ollama on CPU for complex prompts
+  // Primary fallback: the configured AI gateway (OpenAI-compatible) — handles
+  // JSON schema, tools, and complex tasks without relying on the local CPU box.
   const model = params.model ?? "gemini-2.5-flash";
-  return { apiUrl: resolveApiUrl(), apiKey: ENV.forgeApiKey, model };
+  return { apiUrl: resolveApiUrl(), apiKey: ENV.aiApiKey, model };
 }
 
 /**

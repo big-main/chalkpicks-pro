@@ -9,7 +9,7 @@
  * spam filters. Never posts guaranteed outcomes or win-rate claims.
  *
  * Endpoint: POST /api/scheduled/reddit-pick
- * Heartbeat: Daily at 9 AM PT = 16:00 UTC (0 0 16 * * *)
+ * Scheduler: daily at 9 AM PT = 16:00 UTC
  *
  * Requires env vars:
  *   REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, REDDIT_USERNAME, REDDIT_PASSWORD

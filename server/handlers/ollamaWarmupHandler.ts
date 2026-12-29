@@ -1,16 +1,22 @@
 /**
  * ollamaWarmupHandler.ts
- * Sends a lightweight ping to the Ollama server every 4 minutes to keep
- * qwen2.5:7b loaded in memory, reducing cold-start latency from ~11s to ~1s.
+ * Sends a lightweight ping to the configured Ollama server to keep the model
+ * loaded in memory, reducing cold-start latency from ~11s to ~1s.
  *
- * Triggered by Heartbeat: POST /api/scheduled/ollama-warmup
+ * Only active when OLLAMA_API_URL is configured; otherwise returns 503.
+ * Triggered by the external scheduler: POST /api/scheduled/ollama-warmup
  */
 import type { Request, Response } from "express";
 import { ENV } from "../_core/env";
 
 export async function ollamaWarmupHandler(_req: Request, res: Response) {
-  const ollamaUrl = ENV.ollamaApiUrl || "http://35.237.81.82:11434/v1";
+  const ollamaUrl = ENV.ollamaApiUrl.replace(/\/$/, "");
   const model = ENV.ollamaModel || "qwen2.5:7b";
+  if (!ollamaUrl) {
+    return res
+      .status(503)
+      .json({ ok: false, error: "OLLAMA_API_URL not configured" });
+  }
 
   const start = Date.now();
 
@@ -57,7 +63,7 @@ export async function ollamaWarmupHandler(_req: Request, res: Response) {
     console.warn(
       `[OllamaWarmup] ${model} ${isTimeout ? "timed out" : "failed"} after ${elapsed}ms: ${err?.message}`
     );
-    // Return 200 even on failure — Heartbeat should not retry on model cold-start
+    // Return 200 even on failure — the scheduler should not retry on model cold-start
     return res.json({
       ok: false,
       model,

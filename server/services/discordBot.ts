@@ -3,7 +3,7 @@
  * Uses Discord Webhook API (native fetch, no discord.js dependency)
  * Rich embed cards with colors, fields, and ChalkPicks branding
  *
- * Called by Heartbeat 4x daily (8am, 1pm, 6pm, 9pm PT) via discordPostHandler.ts
+ * Called by the external scheduler 4x daily (8am, 1pm, 6pm, 9pm PT) via discordPostHandler.ts
  */
 import { getDb } from "../db";
 import { picks } from "../../drizzle/schema";

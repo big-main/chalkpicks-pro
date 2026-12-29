@@ -1,7 +1,7 @@
 /**
  * Weekly Newsletter Handler
  * Sends a weekly picks summary to all subscribed users.
- * Triggered by Heartbeat cron every Sunday at 9 AM PT (4 PM UTC).
+ * Triggered by the external scheduler every Sunday at 9 AM PT (4 PM UTC).
  */
 import type { Request, Response } from "express";
 import { getDb } from "../db";
@@ -12,7 +12,7 @@ import { notifyOwner } from "../_core/notification";
 import { sendEmailRaw } from "../email";
 
 export async function weeklyNewsletterHandler(req: Request, res: Response) {
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  const taskUid = (req.headers["x-scheduler-job"] as string) || "manual";
   console.warn(`[WeeklyNewsletter] Triggered by task: ${taskUid}`);
 
   try {
@@ -46,16 +46,24 @@ export async function weeklyNewsletterHandler(req: Request, res: Response) {
         WHERE isPublic = 1 AND gradedAt >= ${weekAgo} AND clvValue IS NOT NULL
       `);
       const resultRows = (raw as any)[0] ?? raw;
-      clvRows = (Array.isArray(resultRows) ? resultRows : []).map((row: any) => ({
-        sportKey: String(row.sportKey ?? "Unknown"),
-        clvValue: row.clvValue,
-      }));
+      clvRows = (Array.isArray(resultRows) ? resultRows : []).map(
+        (row: any) => ({
+          sportKey: String(row.sportKey ?? "Unknown"),
+          clvValue: row.clvValue,
+        })
+      );
     } catch {
-      console.warn("[WeeklyNewsletter] CLV digest unavailable; continuing without it.");
+      console.warn(
+        "[WeeklyNewsletter] CLV digest unavailable; continuing without it."
+      );
     }
-    const clvValues = clvRows.map(row => Number(row.clvValue)).filter(Number.isFinite);
+    const clvValues = clvRows
+      .map(row => Number(row.clvValue))
+      .filter(Number.isFinite);
     const averageClv = clvValues.length
-      ? (clvValues.reduce((sum, value) => sum + value, 0) / clvValues.length).toFixed(2)
+      ? (
+          clvValues.reduce((sum, value) => sum + value, 0) / clvValues.length
+        ).toFixed(2)
       : null;
     const positiveClv = clvValues.filter(value => value > 0).length;
 

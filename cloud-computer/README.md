@@ -1,12 +1,12 @@
-# ChalkPicks Cloud Computer
+# ChalkPicks Worker Host (optional)
 
-Code that runs on the **Manus cloud computer** attached to chalkpicks.live. The
-box does two jobs:
+Code for an **optional self-hosted worker host** that works with
+chalkpicks.live. The box does two jobs:
 
 1. **Serve the LLM** (Ollama) that the site's backend already routes to for
    cheap/fast completions — `server/_core/llm.ts` calls `OLLAMA_API_URL`
-   (this machine, port 11434) first and automatically falls back to hosted
-   models when this box is down. The new ChalkPal chat widget and AI-pick
+   (this machine, port 11434) first when it is configured and automatically
+   falls back to hosted models when this box is down. The new ChalkPal chat widget and AI-pick
    summaries ride this for **zero marginal token cost**.
 2. **Run the daily content factory** (`worker.mjs`) — pulls today's slate from
    the site, drafts a game-preview article per matchup with the local LLM, and
@@ -17,15 +17,16 @@ box does two jobs:
 ## Quick start
 
 ```bash
-# on the cloud computer
-git clone https://github.com/big-main/chalkpicks-prov2 && cd chalkpicks-prov2/cloud-computer
+# on the worker host
+git clone --branch free https://github.com/big-main/chalkpicks-pro && cd chalkpicks-pro/cloud-computer
 bash setup.sh                 # installs Ollama + models + node + cron
 openssl rand -hex 32          # generate the shared secret
 nano .env                     # paste it as WORKER_API_TOKEN
 ```
 
-Then set the **same** `WORKER_API_TOKEN` value in the site's environment (Manus
-env settings for chalkpicks.live) and publish. Verify end-to-end:
+Then set the **same** `WORKER_API_TOKEN` value in the site's environment (the
+Render service env, or local `.env`) and deploy. Also set `OLLAMA_API_URL`
+there if the site should route to this box. Verify end-to-end:
 
 ```bash
 set -a && . ./.env && set +a && node worker.mjs

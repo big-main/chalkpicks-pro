@@ -122,7 +122,7 @@ async function getLineMovements(
 /**
  * HTTP surface for the ChalkPicks cloud-computer worker (see cloud-computer/).
  *
- * The worker runs on the Manus cloud computer next to Ollama. It pulls the
+ * The worker runs on a self-hosted worker host next to Ollama. It pulls the
  * day's slate from here, drafts content with the local LLM, and posts the
  * results back as blog DRAFTS (never auto-published) for review in the admin
  * blog manager.

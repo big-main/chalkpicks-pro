@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/tooltip";
 
 export default function DataIntelligence() {
+  const [, setLocation] = useLocation();
+  const { data: me } = trpc.auth.me.useQuery();
   const health = trpc.stats.providerHealth.useQuery(undefined, {
     enabled: me?.role === "admin",
     refetchInterval: 60_000,

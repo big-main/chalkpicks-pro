@@ -12,6 +12,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `/learn/expected-value-betting` evergreen guide, rounding out the `/learn` fundamentals set (CLV, no-vig odds, Kelly Criterion, line movement) with an explainer on +EV betting, wired into sitemap/FAQ schema/route meta via the shared `learnPagesMeta.ts` pattern.
+- Complete GitHub Actions schedule in `.github/workflows/scheduled-jobs.yml` for `/api/scheduled/*` and `/api/internal/scheduler/tick` (requires `APP_URL` repository variable and `SCHEDULER_SECRET` secret).
+- Local brand assets (`client/public/brand/chalkpicks-logo.png|webp`, `client/public/og-image.png`, `client/public/og-default.png`, `client/public/hero-800.webp`, `client/public/partners/toolpilot-logo.jpg`).
+- Provider-neutral `AI_API_URL` / `AI_API_KEY` env names with legacy `BUILT_IN_FORGE_API_URL` / `BUILT_IN_FORGE_API_KEY` fallback.
+- `render.yaml` now lists the full Render environment set (`STORAGE_BACKEND=r2`, R2, Firebase, Stripe, PayPal, AI gateway, scheduler and optional worker variables).
+- Legacy `/manus-storage/<key>` URLs now sign the object from R2 when `STORAGE_BACKEND=r2`.
+
+### Changed
+
+- Retired Manus runtime pieces: removed Manus OAuth (`server/_core/oauth.ts`, `/api/oauth/*`), Manus Heartbeat (`server/_core/heartbeat.ts`, `heartbeatRouter`), and cloud-computer sync (`cloudSyncHandler`, `/api/scheduled/cloud-sync`, admin procedures and Admin Panel card).
+- Scheduled handlers read the generic `x-scheduler-job` header instead of `x-manus-cron-task-uid`; removed hardcoded worker IP fallbacks in `ollamaWarmupHandler` and `scripts/elo-seed-2025.py`.
+- `notifyOwner` logs and returns `false` when no legacy notification gateway is configured instead of throwing.
+- Moved Manus/CloudFront-hosted images (logo, OG image, hero, ToolPilot partner logo) to `client/public/` and pointed metadata, manifest, prerender, and JSON-LD at `https://chalkpicks.live` assets.
+- Fixed `DataIntelligence.tsx` typecheck regression (`me`, `setLocation`), fixed all 23 baseline ESLint errors, and removed dead `sync:github` script plus `.manus/` logs.
+- Moved root markdown reports into `docs/` and updated README, CLAUDE.md, SYNC_WORKFLOW, RENDER_DEPLOYMENT, EXTERNAL_INTEGRATIONS, and worker-host docs for the Render + R2 + Firebase + GitHub Actions stack on `chalkpicks.live`.
 
 ### Planned
 

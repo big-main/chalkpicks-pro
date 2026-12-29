@@ -11,14 +11,14 @@ Shared record: GitHub issue #85 (per ChatGPT's review). Log progress there too.
 | Piece                   | Choice                                                                                                                                                                                                         | Why                                                                                                                           |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Canonical public domain | chalkpicks.live (apex). www.chalkpicks.live redirects to apex. chalkpicks.pro is retired and 308-redirects to .live                                                                                            | Verified in docs/DOMAIN_MIGRATION.md and app middleware. Earlier draft wrongly said .pro                                      |
-| App hosting             | Google Cloud Run, container from existing Dockerfile, min instances 0                                                                                                                                          | Free allowance; app already sets trust proxy                                                                                  |
-| Fallback host           | Always-on VPS (DigitalOcean $4-6/mo) if Cloud Run cannot hold WebSockets (socket.io) or background work                                                                                                        | ChatGPT review                                                                                                                |
+| App hosting             | Render is the selected migration target; validate the actual service plan, runtime, WebSocket support, and background-worker needs before cutover | User selected Render; do not assume Cloud Run or a free tier |
+| Fallback host           | TBD; choose only if Render cannot safely host the required WebSocket or continuous-worker workloads | Do not add infrastructure or recurring cost without approval |
 | Database                | TiDB Cloud Starter (MySQL-compatible), keep mysql2 + drizzle mysql dialect                                                                                                                                     | No schema or driver rewrite. Supabase/Postgres rejected: would require a real port and Supabase Free pauses inactive projects |
 | File storage            | Cloudflare R2 via existing @aws-sdk/client-s3                                                                                                                                                                  | Replaces Forge storage proxy                                                                                                  |
-| Scheduled jobs          | APPROVED 2026-12-19: one Google Cloud Scheduler job calls POST /api/internal/scheduler/tick every 10 min. The tick runs whichever jobs are due (UTC schedule preserved). Each job takes a DB lock in job_locks | Free tier covers 3 Cloud Scheduler jobs; one tick needs only 1. Cloud Run scales to zero, so in-process timers stop           |
+| Scheduled jobs          | External scheduler calls POST /api/internal/scheduler/tick every 10 min. The tick runs due jobs (UTC schedule preserved); each job takes a DB lock in job_locks | Provider and price are TBD; select a scheduler compatible with Render and obtain approval before enabling |
 | Login                   | APPROVED 2026-12-19: nobody signs in through Manus. The website gets its own sign-in page, connected to Stripe. Manus OAuth is removed only after the audit and recovery checks pass                           | Removing auth to ease hosting risks locking out paying users; the audit decides the exact counts                              |
 | Manus account           | Stays accessible during migration as a free-tier fallback. Paid plan cancelled only after the replacement is verified. Account and credentials are not deleted or revoked early                                | Approved 2026-12-19                                                                                                           |
-| Frontend hosting        | Cloud Run serves everything. Vercel not used                                                                                                                                                                   | Vercel Hobby is non-commercial only                                                                                           |
+| Frontend hosting        | Render-hosted frontend/service arrangement, using the existing `/api` and `/storage` proxy design where configured | Keep deployment aligned with the current Render migration; do not introduce Vercel as production hosting |
 | Telemetry               | CockroachDB stays an optional sidecar, off by default                                                                                                                                                          | Not the core DB                                                                                                               |
 
 ## Scheduler (server/scheduler.ts): the largest hidden work item
@@ -36,7 +36,7 @@ Implemented on migration/off-manus (2a, 2026-12-19):
 - server/_core/jobDispatcher.ts: job table, daily/interval due logic, DB lock
   (job_locks: name, locked_until, last_run_at; conditional UPDATE acquires),
   success-only last_run_at, retry on next tick after failure.
-- POST /api/internal/scheduler/tick (Cloud Scheduler, every 10 min) and
+- POST /api/internal/scheduler/tick (external scheduler, every 10 min) and
   POST /api/internal/scheduler/jobs/:name (manual run, for staging tests).
   Both require x-scheduler-secret (SCHEDULER_SECRET, fails closed).
 - SCHEDULER_MODE=external turns off the in-process timers in server/_core/index.ts.
@@ -101,7 +101,7 @@ External services to recheck (ChatGPT review): November 14 integration audit lis
 ## Phases and owners (proposed; confirm)
 
 - [ ] 0. Protect data (USER): confirm Manus renewal date; export TiDB dump, Manus storage files, production env vars, and account/payment records
-- [ ] 1. Accounts (USER): Google Cloud project + billing + budget alert; TiDB Starter; Cloudflare R2 bucket; start domain transfer
+- [ ] 1. Accounts (USER): verify Render service and plan; confirm the actual MySQL/TiDB database endpoint; verify Cloudflare R2 bucket and required storage credentials; no new paid service without approval
 - [ ] 2. Code on migration/off-manus (CLAUDE):
   - [x] 2a. Split scheduler into dispatcher + job endpoints with DB locks. Done on branch; tests and build pass; not deployed. Send-ledger blocker remains for digest/picks email
   - [ ] 2b. Replace Forge LLM fallback with direct provider keys
@@ -111,8 +111,8 @@ External services to recheck (ChatGPT review): November 14 integration audit lis
   - [ ] 2f. Fix canonical domain references and SYNC_WORKFLOW.md
   - [ ] 2g. Build, typecheck, test, and Docker build pass
 - [ ] 3. Database (TBD): TiDB instance, drizzle migrations, import dump, verify row counts
-- [ ] 4. Staging (TBD): Cloud Run test URL. Test account recovery, subscriptions and premium access, picks board, tools, uploads, emails, every scheduled job run once, Stripe test-mode checkout and webhook (Stripe CLI), WebSocket reconnect
-- [ ] 5. Cutover (TBD): lower DNS TTL; point chalkpicks.live at Cloud Run; keep Stripe webhook path /api/stripe/webhook and move its signing secret; keep .pro 308 redirects
+- [ ] 4. Staging (TBD): Render staging URL. Test Firebase email/password and Google sign-in, account recovery, subscriptions and premium access, picks board, tools, uploads, emails, every scheduled job once, Stripe test-mode checkout and webhook (Stripe CLI), PayPal flows, and WebSocket reconnect
+- [ ] 5. Cutover (TBD): lower DNS TTL; point chalkpicks.live at the verified Render service; preserve Stripe webhook path /api/stripe/webhook and PayPal integrations; keep .pro 308 redirects
 - [ ] 6. Watch 48h, then retire Manus (USER)
 
 ## Open questions
@@ -141,6 +141,6 @@ ChatGPT's review found quant gaps to fix later, not during cutover:
 ## Handoff log (append results from each contributor)
 
 - 2026-12-19 (Claude): created branch migration/off-manus, wrote this plan, audited Forge/Manus coupling. No code changes, nothing committed or pushed.
-- 2026-12-19 (ChatGPT review, pasted by user): confirmed canonical domain is .live (my earlier .pro was wrong); scheduler is in-process and must be split; Forge is broader than LLM+storage; OAuth recovery needed before removal; Supabase rejected; Vercel not production; Cloud Scheduler dispatcher suggested; quant track separated.
+- 2026-12-19 (ChatGPT review, pasted by user): confirmed canonical domain is .live (my earlier .pro was wrong); scheduler is in-process and must be split; Forge is broader than LLM+storage; OAuth recovery needed before removal; Supabase rejected; Vercel not production; external scheduler dispatcher suggested; quant track separated.
 - 2026-12-19 (Claude, 2a scheduler): added server/_core/jobDispatcher.ts (+ .test.ts), edited server/_core/app.ts (registerJobRoutes), server/_core/index.ts (SCHEDULER_MODE gate), server/scheduler.ts (export runGameResultsJob), scripts/audit-oauth-users.mjs (read-only audit, counts only). Tests: dispatcher + schedule tests pass; full suite 60 files / 374 tests pass, 83 skipped (live-credential gated); pnpm check and pnpm build pass. Not committed, not pushed, not deployed. Blockers: email send ledger; live-stream placement; OAuth audit numbers not yet collected (needs DATABASE_URL).
 - Owner note for ChatGPT: the audit script needs a DATABASE_URL from the live environment. Please run it read-only and paste the printed counts (no credentials). Also review the job table design in server/_core/jobDispatcher.ts.

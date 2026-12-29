@@ -8,7 +8,6 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { registerStripeWebhook } from "../webhook";
 import { registerStorageProxy } from "./storageProxy";
-import { registerPayPalWebhook } from "../paypal-webhook";
 import { registerRevenueCatWebhook } from "../revenuecat-webhook";
 import { arbitrageRefreshHandler } from "../handlers/arbitrageRefreshHandler";
 import { dailySocialPostHandler } from "../handlers/dailySocialPostHandler";
@@ -57,7 +56,6 @@ export async function createApp({ serverless = false } = {}) {
   app.use(canonicalDomainRedirect);
   // Register webhooks BEFORE body parsers (needs raw body)
   registerStripeWebhook(app);
-  registerPayPalWebhook(app);
   registerRevenueCatWebhook(app); // RevenueCat App Store / Google Play events
   // Legacy `/manus-storage/*` URLs (R2-backed when STORAGE_BACKEND=r2) and the
   // current `/storage/*` R2 route.

@@ -48,7 +48,7 @@ That's a real ledger entry: Tampa Bay Rays +1.5, locked 19 hours before game tim
 
 **The stack:**
 
-React 19 + Tailwind 4 + tRPC + Drizzle ORM + MySQL. Deployed on Manus (managed hosting). SharpAPI for odds data with a 3-tier fallback cascade. Heartbeat jobs for cache warmup and daily pick generation.
+React 19 + Tailwind 4 + tRPC + Drizzle ORM + MySQL. Deployed on Render (Docker web service) with Cloudflare R2 storage and Firebase Auth. SharpAPI for odds data with a 3-tier fallback cascade. GitHub Actions scheduled jobs for cache warmup and daily pick generation.
 
 ---
 

@@ -1,7 +1,7 @@
 /**
  * BabyLoveGrow Sync Handler
  * Pulls published articles from BabyLoveGrowth.ai and upserts them into blog_posts.
- * Triggered daily via Heartbeat at /api/scheduled/sync-babylovegrow
+ * Triggered daily via the external scheduler at /api/scheduled/sync-babylovegrow
  */
 
 import type { Request, Response } from "express";

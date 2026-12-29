@@ -53,7 +53,7 @@ This is CORRECT behavior (www → non-www canonical). Google reports these as "n
 
 - hero-800.webp: https://d2xsxph8kpxj0f.cloudfront.net/310519663518369468/XUi7Hd5RzDcuAESzHPA75p/hero-800.webp (65KB)
 - hero-400.webp: https://d2xsxph8kpxj0f.cloudfront.net/310519663518369468/XUi7Hd5RzDcuAESzHPA75p/hero-400.webp (18KB)
-- Original PNG: https://files.manuscdn.com/user_upload_by_module/session_file/310519663518369468/UFErFNbZfWFixyyI.png (2.8MB)
+- Local asset: `client/public/brand/chalkpicks-logo.png` (512x512 PNG, 249KB; resized from the original 1920x1920 upload)
 
 ## PageSpeed Issues (from pagespeed-notes.md)
 

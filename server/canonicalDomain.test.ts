@@ -56,8 +56,8 @@ describe("ChalkPicks .live canonical domain", () => {
       expect(next).not.toHaveBeenCalled();
     }
   );
-  it("leaves Manus preview and hosting subdomains alone", () => {
-    const { redirect, next } = request("chalkpicks-xui7hd5r.manus.space");
+  it("leaves preview and hosting subdomains alone", () => {
+    const { redirect, next } = request("chalkpicks.onrender.com");
     expect(redirect).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledOnce();
   });

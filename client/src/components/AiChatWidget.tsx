@@ -250,7 +250,7 @@ export function AiChatWidget() {
         className="px-3 pb-2 text-center text-[10px]"
         style={{ color: "rgba(255,255,255,0.3)" }}
       >
-        Built-in Manus AI · analytics & education, not betting advice · 21+ ·
+        ChalkPal AI · analytics & education, not betting advice · 21+ ·
         1-800-GAMBLER
       </div>
     </div>

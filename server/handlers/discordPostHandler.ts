@@ -1,9 +1,8 @@
 /**
  * Discord Automated Posting Handler
- * Called by Manus Heartbeat cron 4x daily (8am, 1pm, 6pm, 9pm PT)
+ * Called by the external scheduler 4x daily (8am, 1pm, 6pm, 9pm PT)
  * Endpoint: POST /api/scheduled/discord-post
  *
- * Per periodic-updates.md §4a: Project-level Heartbeat (no end-user).
  * Payload includes { slot: "morning" | "afternoon" | "evening" | "night" }
  * to determine which Discord embed to generate and post.
  */
@@ -18,7 +17,7 @@ import {
 type DiscordSlot = "morning" | "afternoon" | "evening" | "night";
 
 export async function discordPostHandler(req: Request, res: Response) {
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  const taskUid = (req.headers["x-scheduler-job"] as string) || "manual";
   const slot = (req.body?.slot as DiscordSlot) || "morning";
 
   console.warn(`[DiscordPost] Triggered — slot: ${slot}, task: ${taskUid}`);
@@ -50,7 +49,7 @@ export async function discordPostHandler(req: Request, res: Response) {
       console.error(
         `[DiscordPost] Failed — slot: ${slot}, error: ${result.error}`
       );
-      // Return 200 so Heartbeat doesn't retry (webhook failures are not transient)
+      // Return 200 so the scheduler doesn't retry (webhook failures are not transient)
       res.json({ ok: false, slot, error: result.error });
     }
   } catch (error: any) {

@@ -7,6 +7,7 @@
 The current application is React + Express/tRPC with MySQL + Drizzle. Existing data integrations include ESPN, API-Sports, The Odds API, odds-api.io, SharpAPI, CollegeFootballData, and BALLDONTLIE. Reuse these adapters and the existing provider-health/admin infrastructure before adding overlapping vendors. Do not introduce Supabase/PostgreSQL or a second datastore as part of this work without an explicit architecture decision.
 
 Relevant existing code and plans:
+
 - `server/services/dataService.ts`
 - `server/services/globalDataSite.ts`
 - `docs/SPORTS_DATA_PIPELINE.md`
@@ -20,6 +21,7 @@ The existing repository documentation identifies provider entitlement failures (
 ## Recommended source portfolio
 
 ### Odds and market consensus
+
 1. **Existing The Odds API** — retain as a broad odds/score feed; verify plan coverage and market-level timestamps.
 2. **Existing odds-api.io** — retain as a secondary odds source; verify the active key, plan, permitted use, supported markets, and latency.
 3. **OpticOdds** — evaluate as the preferred premium streaming/coverage candidate for bookmaker odds, props, injuries, lineups, and historical prices. Add only after commercial terms, sport/market coverage, rate limits, and credentials are confirmed.
@@ -29,6 +31,7 @@ The existing repository documentation identifies provider entitlement failures (
 Do not purchase subscriptions or assume advertised coverage is enabled. Build provider capability discovery and admin-visible entitlement checks first.
 
 ### Scores, schedules, lineups and statistics
+
 - ESPN and official league/team sources: schedule, game state, official lineup/inactive confirmation and news, subject to access and redistribution terms.
 - API-Sports: broad supplemental sport coverage and availability data.
 - CollegeFootballData: college football-specific advanced data.
@@ -39,6 +42,7 @@ Do not purchase subscriptions or assume advertised coverage is enabled. Build pr
 - MMA: UFCStats for historical public statistics; do not treat it as a live odds feed.
 
 ### Esports
+
 - PandaScore: first candidate for structured CS2, LoL, Valorant and other esports fixtures/results/statistics; confirm prop-level coverage and commercial rights.
 - GRID and Abios: evaluate for professional esports data, live match states, maps, player performance and roster coverage.
 - OpenDota: useful supplemental Dota 2 statistics and match data; not a universal esports feed.
@@ -61,6 +65,7 @@ Before adopting any code: pin a reviewed commit, inspect LICENSE and dependency 
 Polymarket US must remain the sole source of its own executable prices and market state. International Polymarket, Kalshi, sportsbook consensus, search snippets, and cached listings are comparison/context sources only.
 
 For each candidate, use the documented Polymarket US endpoints permitted by the account/API terms to obtain:
+
 - canonical market/contract and outcome identifiers;
 - open/tradable/suspended/closed state and settlement rules;
 - best bid and best ask, with exchange/provider timestamp;
@@ -74,6 +79,7 @@ If best ask, status, or depth cannot be fetched and validated, the contract is *
 ## Canonical data and matching
 
 Extend the existing Drizzle schema only after inspecting current tables/migrations. Keep UTC timestamps and append-only point-in-time snapshots. Each quote/input should include:
+
 - provider and provider record ID;
 - canonical event, participant, market, outcome and line/period IDs;
 - jurisdiction, bookmaker/exchange and source class;
@@ -98,6 +104,7 @@ Match events by stable provider IDs wherever possible. Fuzzy team-name/time matc
 ## Freshness, conflict and fail-closed rules
 
 Use category-specific TTLs based on provider SLAs and measured latency. Starting operational targets (to be tuned from actual feed contracts):
+
 - Polymarket executable book/status: refresh immediately before evaluation; target <= 2 seconds for live markets where the API supports it.
 - Live score/clock: target <= 10 seconds when a live feed supports it.
 - Pre-match odds: target <= 60 seconds or stricter provider SLA.
@@ -109,7 +116,7 @@ These are proposed internal targets, not promises made by vendors. Feed heartbea
 ## Reliability and operations
 
 - Provider adapters must implement timeouts, bounded retries with jitter, circuit breakers, per-provider quotas, idempotency and distributed job locks.
-- Keep API keys server-side in Manus production secrets; never commit keys or expose them through Vite/client variables.
+- Keep API keys server-side in the deployed environment secrets (Render); never commit keys or expose them through Vite/client variables.
 - Add per-provider health: last success, latency, freshness, quota remaining, error class, capability/entitlement state and coverage gaps.
 - Persist immutable odds/order-book snapshots only where contracts permit. Retain model run and pick audit records for walk-forward evaluation.
 - Test adapters against recorded sanitized fixtures and provider contract schemas. Add deterministic tests for stale quotes, status transitions, duplicate events, partial books, zero depth, fees, three-way normalization, void rules and provider outages.

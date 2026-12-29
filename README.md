@@ -49,29 +49,30 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 │  ├── Real-time: WebSocket live scores + odds streaming          │
 │  └── PWA: Offline caching, push notifications                   │
 ├─────────────────────────────────────────────────────────────────┤
-│  API Layer (tRPC 11 + Express 4)                                │
+│  API Layer (tRPC 11 + Express 4, single Docker web service)     │
 │  ├── Feature routers (picks, strategy, kalshi, clv, etc.)      │
 │  ├── Stripe webhooks + subscription gating                      │
-│  └── n8n webhook integration for automation                     │
+│  ├── Firebase Auth session exchange + email/password legacy     │
+│  └── Scheduler endpoints (/api/scheduled/*, /api/internal/*)    │
 ├─────────────────────────────────────────────────────────────────┤
 │  AI Engine                                                      │
 │  ├── invokeLLM provider abstraction — server-side routing       │
-│  ├── Ollama cloud-computer worker — drafts-only workflow         │
-│  └── Configured hosted-model fallback; no vendor hard-coding     │
+│  ├── Optional Ollama worker — drafts-only content workflow      │
+│  └── Hosted gateway fallback (AI_API_URL / AI_API_KEY)          │
 ├─────────────────────────────────────────────────────────────────┤
 │  Data Sources                                                   │
-│  ├── The Odds API — sportsbook lines (live)                 │
+│  ├── The Odds API — sportsbook lines (live)                     │
 │  ├── ESPN — Scores, stats, injury reports                       │
 │  ├── Kalshi — Prediction market contracts                       │
 │  ├── Open-Meteo — Weather impact for outdoor games              │
-│  └── Permitted historical sources when configured              │
+│  └── Permitted historical sources when configured               │
 ├─────────────────────────────────────────────────────────────────┤
 │  Infrastructure                                                 │
 │  ├── TiDB Cloud (MySQL-compatible, serverless)                  │
-│  ├── Manus always-on application server                         │
-│  ├── Cloud Computer (GCE) — Ollama, Quant Sidecar, PM2          │
-│  ├── S3 — File storage                                          │
-│  └── GitHub Actions + Vercel preview builds                      │
+│  ├── Render — Docker web service (API + built client)           │
+│  ├── Cloudflare R2 — object storage (STORAGE_BACKEND=r2)        │
+│  ├── GitHub Actions — checks, build, scheduled jobs             │
+│  └── Optional self-hosted worker host (Ollama + content worker) │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -89,19 +90,19 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 
 ### Professional Tools
 
-| Tool                    | Description                                               |
-| ----------------------- | --------------------------------------------------------- |
-| **+EV Finder**          | Identifies positive expected value across available books |
-| **Steam Move Detector** | Real-time sharp money flow alerts                         |
-| **Arbitrage Finder**    | Potential profit opportunities from line discrepancies    |
+| Tool                    | Description                                                       |
+| ----------------------- | ----------------------------------------------------------------- |
+| **+EV Finder**          | Identifies positive expected value across available books         |
+| **Steam Move Detector** | Real-time sharp money flow alerts                                 |
+| **Arbitrage Finder**    | Potential profit opportunities from line discrepancies            |
 | **Strategy Builder**    | Phase 2 planned: natural-language rules and validated backtesting |
-| **Kalshi Markets**      | Prediction market tracking + implied odds                 |
-| **CLV Tracker**         | Compare entry and closing prices when matching data is available |
-| **Parlay Builder**      | Correlation-aware AI optimizer                            |
-| **Kelly Calculator**    | Optimal bet sizing                                        |
-| **Bankroll Tracker**    | P&L, ROI, CSV export                                      |
-| **Free Bet Converter**  | Phase 2 planned calculator expansion                             |
-| **Middles Finder**      | Phase 2 planned calculator expansion                             |
+| **Kalshi Markets**      | Prediction market tracking + implied odds                         |
+| **CLV Tracker**         | Compare entry and closing prices when matching data is available  |
+| **Parlay Builder**      | Correlation-aware AI optimizer                                    |
+| **Kelly Calculator**    | Optimal bet sizing                                                |
+| **Bankroll Tracker**    | P&L, ROI, CSV export                                              |
+| **Free Bet Converter**  | Phase 2 planned calculator expansion                              |
+| **Middles Finder**      | Phase 2 planned calculator expansion                              |
 
 ### Platform
 
@@ -117,18 +118,18 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 
 ## Tech Stack
 
-| Layer    | Technology                                                |
-| -------- | --------------------------------------------------------- |
-| Frontend | React 19, TypeScript 5, Vite 7, Tailwind CSS 4, shadcn/ui |
-| Backend  | Node.js 22, tRPC 11, Express 4, Drizzle ORM               |
-| Database | TiDB Cloud (MySQL-compatible serverless)                  |
-| Payments | Stripe (subscriptions, webhooks, promo codes)             |
-| AI       | Existing `invokeLLM` provider abstraction + Ollama worker      |
-| Auth     | Manus OAuth + bcrypt session cookies                      |
-| Storage  | S3-compatible object storage                              |
-| CI/CD    | GitHub Actions + ESLint 10 + Husky                        |
-| Infra    | Manus always-on server + GCE Cloud Computer (PM2, nginx)  |
-| Data     | The Odds API, ESPN, Kalshi, Open-Meteo, and permitted sources |
+| Layer    | Technology                                                           |
+| -------- | -------------------------------------------------------------------- |
+| Frontend | React 19, TypeScript 5, Vite, Tailwind CSS 4, shadcn/ui              |
+| Backend  | Node.js 22, tRPC 11, Express 4, Drizzle ORM                          |
+| Database | TiDB Cloud (MySQL-compatible serverless)                             |
+| Payments | Stripe (subscriptions, webhooks, promo codes)                        |
+| AI       | `invokeLLM` provider routing + optional Ollama worker                |
+| Auth     | Firebase Auth (email/password + Google) + signed JWT session cookie  |
+| Storage  | Cloudflare R2 (S3-compatible object storage)                         |
+| CI/CD    | GitHub Actions (check, test, build, scheduled jobs) + ESLint + Husky |
+| Infra    | Render Docker web service + optional self-hosted worker host         |
+| Data     | The Odds API, ESPN, Kalshi, Open-Meteo, and permitted sources        |
 
 ---
 
@@ -147,38 +148,43 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 
 ```bash
 # Install dependencies
-pnpm install
+corepack pnpm install
 
 # Start dev server (port 3000)
-pnpm dev
+corepack pnpm dev
 
 # Type check (0 errors)
-pnpm check
+corepack pnpm check
 
-# Lint (ESLint 9 flat config, 0 errors)
-pnpm lint
+# Lint (ESLint flat config)
+corepack pnpm lint
 
 # Run tests
-pnpm test
+corepack pnpm test
 
 # Build for production
-pnpm build
+corepack pnpm build
 ```
+
+`pnpm` is pinned via `packageManager`; use pnpm only (not npm or yarn).
 
 ---
 
 ## Project Structure
 
 ```
-client/src/
-  pages/           ← 30+ feature pages
-  components/      ← Reusable UI (NeonCard, Paywall, SEO, etc.)
-  hooks/           ← Custom hooks (useAuth, useRouteSEO, etc.)
-  lib/trpc.ts      ← tRPC client binding
-  App.tsx          ← Routes & lazy loading
+client/
+  public/          ← Static assets (brand logos, OG image, partner logos)
+  src/
+    pages/         ← 30+ feature pages
+    components/    ← Reusable UI (NeonCard, Paywall, SEO, etc.)
+    hooks/         ← Custom hooks (useAuth, useRouteSEO, etc.)
+    lib/trpc.ts    ← tRPC client binding
+    App.tsx        ← Routes & lazy loading
 
 server/
   routers/         ← tRPC feature routers
+  handlers/        ← Scheduler-invoked jobs (picks, social, email, blog)
   services/        ← AI, odds, weather, closing-line services
   middleware/      ← Security headers, rate limiting, prerender
   scheduler.ts     ← Daily picks, results resolution, blog gen
@@ -190,21 +196,27 @@ shared/
   seo-routes.ts    ← Shared route SEO metadata
 
 scripts/           ← Sitemap gen, snapshots, IndexNow, seed
+cloud-computer/    ← Optional self-hosted Ollama + content worker
+render.yaml        ← Render Blueprint (Docker web service)
+Dockerfile         ← Reproducible production container
 ```
 
 ---
 
 ## Deployment
 
-**Production:** Manus always-on Node application server. The Express server serves the Vite frontend and dynamic APIs together. Publication is explicit; checkpoints and GitHub pushes do not auto-publish.
+The code runs as **one Docker web service on Render** (`render.yaml`). Express serves the built Vite client and the API from the same origin. The Blueprint has `autoDeploy: false`, so each release is a manual Render deploy after checks pass. See `docs/migration/RENDER_DEPLOYMENT.md` and `docs/SYNC_WORKFLOW.md`.
 
-**Domains:**
+- **Source:** `big-main/chalkpicks-pro`; migration work lives on the `free` branch.
+- **Storage:** Cloudflare R2 (`STORAGE_BACKEND=r2`). Legacy `/manus-storage/<key>` object URLs sign the object from R2 at the same key.
+- **Auth:** Firebase Auth (`FIREBASE_PROJECT_ID`), exchanged for the signed session cookie at `POST /api/auth/firebase`.
+- **Scheduled jobs:** GitHub Actions workflow `.github/workflows/scheduled-jobs.yml` posts to `/api/scheduled/*` and `/api/internal/scheduler/tick` with `SCHEDULER_SECRET`. It needs repository variable `APP_URL` and secret `SCHEDULER_SECRET`. GitHub runs scheduled workflows from the default branch only.
+- **Background jobs on the web service:** `ENABLE_BACKGROUND_JOBS=false` keeps in-process timers off on the sleeping free plan; the external scheduler drives jobs instead.
+- **AI gateway:** `AI_API_URL` / `AI_API_KEY` (OpenAI-compatible). Legacy `BUILT_IN_FORGE_API_URL` / `BUILT_IN_FORGE_API_KEY` names are still accepted.
 
-- [chalkpicks.live](https://chalkpicks.live)
-- [www.chalkpicks.live](https://www.chalkpicks.live)
-- [bet.chalkpicks.live](https://bet.chalkpicks.live)
+**Canonical domain:** [chalkpicks.live](https://chalkpicks.live) (the retired `chalkpicks.pro` host and `www.chalkpicks.live` redirect to it).
 
-**Cloud Computer Mirror:** GCE VM with nginx, PM2, Ollama, Quant Sidecar
+Manus-specific runtime pieces (OAuth, Heartbeat, cloud-computer sync, Manus CDN assets) were removed; brand, OG, hero, and partner assets are served locally from `client/public/`.
 
 ---
 

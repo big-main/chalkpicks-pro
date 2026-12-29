@@ -3,13 +3,13 @@
  * Resets the Odds API quota counter on the 1st of each month (when The Odds API billing cycle resets).
  *
  * Endpoint: POST /api/scheduled/quota-reset
- * Heartbeat: 1st of each month at 00:05 UTC (0 5 0 1 * *)
+ * Scheduler: 1st of each month at 00:05 UTC
  */
 import type { Request, Response } from "express";
 import { oddsApiCache } from "../services/oddsApiCache";
 
 export async function quotaResetHandler(req: Request, res: Response) {
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  const taskUid = (req.headers["x-scheduler-job"] as string) || "manual";
 
   const now = new Date();
   const dayOfMonth = now.getUTCDate();

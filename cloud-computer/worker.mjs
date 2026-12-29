@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * ChalkPicks Cloud-Computer Worker — the daily content factory.
+ * ChalkPicks Worker Host Content Factory.
  *
- * Runs on the Manus cloud computer next to Ollama. Each run it:
+ * Runs on a self-hosted worker host next to Ollama. Each run it:
  *   1. pulls today's slate (active picks) from chalkpicks.live's worker API,
  *   2. drafts a game-preview article per matchup with the LOCAL LLM
  *      (zero marginal cost), and

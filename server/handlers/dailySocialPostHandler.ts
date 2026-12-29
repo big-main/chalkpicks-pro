@@ -1,11 +1,10 @@
 /**
  * Daily Social Post Handler
- * Called by Manus Heartbeat cron daily at optimal posting times to generate
- * and queue social media content for Reddit, Twitter, and Discord.
+ * Called by the external scheduler daily to generate and queue social media
+ * content for Reddit, Twitter, and Discord.
  * Endpoint: POST /api/scheduled/daily-social-post
  *
- * Per periodic-updates.md §4a: This is a project-level Heartbeat (no end-user).
- * The handler trusts the platform gateway which restricts /api/scheduled/* to cron callers only.
+ * The /api/scheduled/* router requires the shared scheduler secret.
  */
 import type { Request, Response } from "express";
 import { getDb } from "../db";
@@ -101,7 +100,7 @@ Respond with JSON only:
 }
 
 export async function dailySocialPostHandler(req: Request, res: Response) {
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  const taskUid = (req.headers["x-scheduler-job"] as string) || "manual";
   console.warn(`[DailySocialPost] Triggered by task: ${taskUid}`);
 
   try {

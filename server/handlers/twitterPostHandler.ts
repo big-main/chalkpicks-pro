@@ -1,6 +1,6 @@
 /**
  * Twitter Post Handler
- * Called by Manus Heartbeat cron 4x/day to post picks, alerts, results, and previews.
+ * Called by the external scheduler 4x/day to post picks, alerts, results, and previews.
  * Endpoint: POST /api/scheduled/twitter-post
  *
  * Slots:
@@ -276,7 +276,7 @@ async function buildNightTweet(_db: any): Promise<string> {
 // ─── Main handler ─────────────────────────────────────────────────────────────
 export async function twitterPostHandler(req: Request, res: Response) {
   const slot = (req.body?.slot || req.query?.slot || "morning") as Slot;
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  const taskUid = (req.headers["x-scheduler-job"] as string) || "manual";
   console.warn(`[TwitterPost] Triggered slot=${slot} task=${taskUid}`);
 
   try {

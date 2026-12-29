@@ -7,8 +7,11 @@ export const ENV = {
   cookieSecret: process.env.JWT_SECRET ?? "",
   databaseUrl: process.env.DATABASE_URL ?? "",
   isProduction: process.env.NODE_ENV === "production",
-  forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
-  forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  // Hosted AI gateway (OpenAI-compatible endpoint used for LLM fallback and
+  // media helpers). AI_API_URL/AI_API_KEY are the canonical names; the legacy
+  // Manus-era BUILT_IN_FORGE_API_* names are still read as aliases.
+  aiApiUrl: process.env.AI_API_URL ?? process.env.BUILT_IN_FORGE_API_URL ?? "",
+  aiApiKey: process.env.AI_API_KEY ?? process.env.BUILT_IN_FORGE_API_KEY ?? "",
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? "",
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
   // LLM — require env in production; empty default avoids leaking infra
@@ -45,10 +48,10 @@ export const ENV = {
   sharpApiKey: process.env.SHARPAPI_KEY ?? "",
   hasOddsApiKey: Boolean(
     process.env.SHARPAPI_KEY ||
-      process.env.SHARPAPI_KEY_2 ||
-      process.env.SHARPAPI_KEY_3 ||
-      process.env.ODDS_API_KEY ||
-      process.env.ODDS_API_IO_KEY
+    process.env.SHARPAPI_KEY_2 ||
+    process.env.SHARPAPI_KEY_3 ||
+    process.env.ODDS_API_KEY ||
+    process.env.ODDS_API_IO_KEY
   ),
   pageSpeedApiKey: process.env.PAGESPEED_API_KEY ?? "",
 };

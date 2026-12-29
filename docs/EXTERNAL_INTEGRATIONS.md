@@ -26,18 +26,16 @@ Update `SHARPAPI_KEY` in secure server settings to a valid existing key with at 
 
 Replace `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `DISCORD_WEBHOOK_URL` and `DISCORD_STEAM_WEBHOOK_URL` with existing valid credentials/endpoints for the intended accounts and channels. No automatic credential reset or webhook recreation has been performed.
 
-Apply replacements both in Manus project secrets and the existing production environment, using `docs/SYNC_WORKFLOW.md`. Configuration changes in one runtime do not prove they reached another. Then run:
+Apply replacements in the Render service environment (and local `.env` for development), using `docs/SYNC_WORKFLOW.md`. Configuration changes in one runtime do not prove they reached another. Then run:
 
 ```bash
 pnpm exec vitest run server/sharpapi.test.ts server/ai-integration.test.ts server/discordTelegram.test.ts
 pnpm test
 pnpm check
 pnpm build
-# Save Manus checkpoint before mirroring source:
-pnpm sync:github
 ```
 
-Verify the real production deployment and JSON/API health after the build; a checkpoint or GitHub push alone does not prove production has the new credential settings. Keep failing live checks visible until the provider actually authorizes the requests. Non-billable authentication checks do not prove generation credits or checkout functionality.
+Commit, push, and deploy manually on Render. Verify the real production deployment and JSON/API health after the build; a GitHub push alone does not prove production has the new credential settings. Keep failing live checks visible until the provider actually authorizes the requests. Non-billable authentication checks do not prove generation credits or checkout functionality.
 
 ## Provider references
 

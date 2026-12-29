@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# ChalkPicks cloud-computer setup — run ONCE on the Manus cloud computer.
+# ChalkPicks worker-host setup — run ONCE on a self-hosted Linux box.
 # Installs Ollama, pulls the recommended models, and schedules the daily
 # content-factory worker. Safe to re-run (idempotent).
 set -euo pipefail
 
-echo "── ChalkPicks cloud-computer setup ─────────────────────────────"
+echo "── ChalkPicks worker-host setup ────────────────────────────────"
 
 # 1. Ollama (local LLM server)
 if ! command -v ollama >/dev/null 2>&1; then

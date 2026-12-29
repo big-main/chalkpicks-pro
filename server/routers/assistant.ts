@@ -8,8 +8,9 @@ import { invokeLLM, type Message } from "../_core/llm";
  *
  * Public but tightly bounded: short history, small responses, per-IP rate
  * limiting, and a system prompt that keeps it on ChalkPicks topics with
- * responsible-gambling guardrails. Uses Manus's built-in gpt-5-mini explicitly
- * so the public assistant does not depend on external provider keys or Ollama.
+ * responsible-gambling guardrails. Requests gpt-5-mini from the configured
+ * hosted AI gateway (AI_API_URL / AI_API_KEY) so the public assistant does not
+ * depend on Ollama.
  */
 
 const SYSTEM_PROMPT = `You are ChalkPal, the friendly in-site assistant for ChalkPicks (chalkpicks.live), an AI-powered sports betting ANALYTICS platform.

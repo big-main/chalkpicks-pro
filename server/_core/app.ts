@@ -19,7 +19,6 @@ import { discordPostHandler } from "../handlers/discordPostHandler";
 import { twitterPostHandler } from "../handlers/twitterPostHandler";
 import { twitterPickResultHandler } from "../handlers/twitterPickResultHandler";
 import { ollamaWarmupHandler } from "../handlers/ollamaWarmupHandler";
-import { cloudSyncHandler } from "../handlers/cloudSyncHandler";
 import { babyloveGrowSyncHandler } from "../handlers/babyloveGrowSyncHandler";
 import { cacheWarmupHandler } from "../handlers/cacheWarmupHandler";
 import { quotaResetHandler } from "../handlers/quotaResetHandler";
@@ -31,7 +30,6 @@ import { apiReference } from "@scalar/express-api-reference";
 import compression from "compression";
 import { getSitemapXml } from "./sitemap";
 import { registerIndexNowKeyRoute } from "./indexnow";
-import { registerOAuthRoutes } from "./oauth";
 import { registerFirebaseAuthRoute } from "./firebaseAuth";
 import { registerJobRoutes } from "./jobDispatcher";
 import { canonicalDomainRedirect } from "../middleware/canonicalDomain";
@@ -43,7 +41,7 @@ export async function createApp({ serverless = false } = {}) {
     throw new Error("JWT_SECRET environment variable is required but not set");
   }
   const app = express();
-  app.set("trust proxy", 1); // Trust first proxy (Manus/Cloud Run)
+  app.set("trust proxy", 1); // Render runs the app behind one reverse proxy
   const server = createServer(app);
   if (serverless) {
     app.use("/api/scheduled", (_req, res) => {
@@ -53,14 +51,16 @@ export async function createApp({ serverless = false } = {}) {
     });
   }
 
-  // Normalize aliases to the selected .pro site without redirecting its apex.
+  // Permanently redirect retired hosts (`www.chalkpicks.live`, `chalkpicks.pro`)
+  // to the canonical https://chalkpicks.live apex. Sign-in is handled by
+  // Firebase Auth at POST /api/auth/firebase.
   app.use(canonicalDomainRedirect);
-  registerOAuthRoutes(app);
   // Register webhooks BEFORE body parsers (needs raw body)
   registerStripeWebhook(app);
   registerPayPalWebhook(app);
   registerRevenueCatWebhook(app); // RevenueCat App Store / Google Play events
-  // Storage proxy for uploaded assets
+  // Legacy `/manus-storage/*` URLs (R2-backed when STORAGE_BACKEND=r2) and the
+  // current `/storage/*` R2 route.
   registerStorageProxy(app);
   registerR2StorageRoute(app);
   // Secret-gated endpoints invoked by Cloud Scheduler; no process-local timers.
@@ -114,7 +114,7 @@ export async function createApp({ serverless = false } = {}) {
     res.set("Cache-Control", "public, max-age=60");
     res.json(getStripePublicStatus());
   });
-  // Cloud-computer worker API (token-guarded; see cloud-computer/README.md)
+  // Background worker API (token-guarded; see cloud-computer/README.md)
   registerWorkerRoutes(app);
 
   // Scalar API Reference docs — public endpoint
@@ -135,7 +135,6 @@ export async function createApp({ serverless = false } = {}) {
       },
       servers: [
         { url: "https://chalkpicks.live/api", description: "Production" },
-        { url: "https://chalkpicks.manus.space/api", description: "Staging" },
       ],
       security: [{ cookieAuth: [] }],
       components: {
@@ -1036,13 +1035,21 @@ export async function createApp({ serverless = false } = {}) {
   );
 
   // Scheduled cron handlers — must come before SPA catch-all
-  // Scheduled jobs post, email and pay out. Require a shared secret; never trust the Manus cron header.
+  // Scheduled jobs post, email and pay out. Require a shared secret; never trust unauthenticated headers.
   app.use("/api/scheduled", (req, res, next) => {
     const header = req.headers.authorization ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     const ok =
-      verifyServiceSecret(token, process.env.SCHEDULER_SECRET, "SCHEDULER_SECRET") ||
-      verifyServiceSecret(token, process.env.CRON_SERVICE_TOKEN, "CRON_SERVICE_TOKEN");
+      verifyServiceSecret(
+        token,
+        process.env.SCHEDULER_SECRET,
+        "SCHEDULER_SECRET"
+      ) ||
+      verifyServiceSecret(
+        token,
+        process.env.CRON_SERVICE_TOKEN,
+        "CRON_SERVICE_TOKEN"
+      );
     if (!ok) return res.status(401).json({ error: "Unauthorized" });
     next();
   });
@@ -1057,7 +1064,6 @@ export async function createApp({ serverless = false } = {}) {
   app.post("/api/scheduled/twitter-post", twitterPostHandler);
   app.post("/api/scheduled/twitter-pick-results", twitterPickResultHandler);
   app.post("/api/scheduled/ollama-warmup", ollamaWarmupHandler);
-  app.post("/api/scheduled/cloud-sync", cloudSyncHandler);
   app.post("/api/scheduled/sync-babylovegrow", babyloveGrowSyncHandler);
   app.post("/api/scheduled/cache-warmup", cacheWarmupHandler);
   app.post("/api/scheduled/quota-reset", quotaResetHandler);

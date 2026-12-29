@@ -4,11 +4,14 @@ Seed Elo engine with 2024-25 NBA season, 2025 MLB season, and 2025 NFL offseason
 Uses win-loss records to generate synthetic game results proportional to actual performance.
 Source: Basketball Reference, Baseball Reference
 """
+import os
 import requests
 import time
 import random
 
-ELO_URL = "http://35.237.81.82:8091/elo/update"
+# Quant sidecar base URL (set QUANT_SIDECAR_URL for a remote host).
+QUANT_URL = os.environ.get("QUANT_SIDECAR_URL", "http://localhost:8091").rstrip("/")
+ELO_URL = f"{QUANT_URL}/elo/update"
 
 # NBA 2024-25 Final Standings (82 games each)
 # Champion: Oklahoma City Thunder (defeated Indiana Pacers in 7 games)
@@ -200,7 +203,7 @@ def main():
     print("\nVerifying updated ratings...")
     for sport in ["nba", "mlb"]:
         try:
-            resp = requests.get(f"http://35.237.81.82:8091/elo/ratings?sport={sport}", timeout=5)
+            resp = requests.get(f"{QUANT_URL}/elo/ratings?sport={sport}", timeout=5)
             if resp.status_code == 200:
                 data = resp.json()
                 ratings = data.get("ratings", data) if isinstance(data, dict) else data

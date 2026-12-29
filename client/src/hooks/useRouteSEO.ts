@@ -2,8 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { getRouteSEO, SITE_URL } from "@shared/seo-routes";
 
-const SOCIAL_IMAGE =
-  "https://d2xsxph8kpxj0f.cloudfront.net/310519663518369468/XUi7Hd5RzDcuAESzHPA75p/og-image-discord-92LVJ3RpG7Qw25SYvGciDU.png";
+const SOCIAL_IMAGE = "https://chalkpicks.live/og-image.png";
 
 function upsertMeta(attr: "name" | "property", key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(

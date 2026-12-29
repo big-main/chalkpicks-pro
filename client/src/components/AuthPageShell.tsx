@@ -1,8 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 
-const LOGO_URL =
-  "https://files.manuscdn.com/user_upload_by_module/session_file/310519663518369468/UFErFNbZfWFixyyI.png";
+const LOGO_URL = "/brand/chalkpicks-logo.webp";
 
 interface AuthPageShellProps {
   children: React.ReactNode;

@@ -165,7 +165,9 @@ export default function Performance() {
             Record
           </h1>
           <p className="text-lg text-white/45 max-w-xl mx-auto mb-8">
-            Only picks locked to the public ledger before event start are included. Win rate, ROI, and CLV are calculated from settled ledger records with their available sample sizes.
+            Only picks locked to the public ledger before event start are
+            included. Win rate, ROI, and CLV are calculated from settled ledger
+            records with their available sample sizes.
           </p>
 
           {hasAccess ? (
@@ -238,22 +240,37 @@ export default function Performance() {
             <StatCard
               label="ROI"
               value={
-                perf?.overall.roi != null
+                perf &&
+                perf.overall.roi !== null &&
+                perf.overall.roi !== undefined
                   ? `${perf.overall.roi >= 0 ? "+" : ""}${perf.overall.roi}%`
                   : "—"
               }
-              sub={perf ? `${perf.overall.roiSample} locked-odds picks · $100 flat stake` : "Awaiting verified sample"}
+              sub={
+                perf
+                  ? `${perf.overall.roiSample} locked-odds picks · $100 flat stake`
+                  : "Awaiting verified sample"
+              }
               color="#a855f7"
               icon={TrendingUp}
             />
             <StatCard
               label="Average CLV"
-              value={perf?.overall.clvAverage != null ? `${perf.overall.clvAverage}%` : "—"}
-              sub={perf ? `${perf.overall.clvSample} graded ledger entries` : "Awaiting verified sample"}
+              value={
+                perf &&
+                perf.overall.clvAverage !== null &&
+                perf.overall.clvAverage !== undefined
+                  ? `${perf.overall.clvAverage}%`
+                  : "—"
+              }
+              sub={
+                perf
+                  ? `${perf.overall.clvSample} graded ledger entries`
+                  : "Awaiting verified sample"
+              }
               color="#60a5fa"
               icon={Shield}
             />
-
           </div>
         )}
 
@@ -346,14 +363,41 @@ export default function Performance() {
             </ResponsiveContainer>
             <div className="mt-5 overflow-x-auto">
               <table className="w-full text-xs">
-                <thead><tr className="text-white/35 border-b border-white/5"><th className="py-2 text-left">Sport</th><th className="py-2 text-right">ROI</th><th className="py-2 text-right">Avg CLV</th><th className="py-2 text-right">Samples</th></tr></thead>
+                <thead>
+                  <tr className="text-white/35 border-b border-white/5">
+                    <th className="py-2 text-left">Sport</th>
+                    <th className="py-2 text-right">ROI</th>
+                    <th className="py-2 text-right">Avg CLV</th>
+                    <th className="py-2 text-right">Samples</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {(perf?.bySport ?? []).map(sport => (
-                    <tr key={sport.sport} className="border-b border-white/[0.03]">
+                    <tr
+                      key={sport.sport}
+                      className="border-b border-white/[0.03]"
+                    >
                       <td className="py-2 text-white/65">{sport.sport}</td>
-                      <td className="py-2 text-right text-white/65">{sport.roi == null ? "—" : `${sport.roi >= 0 ? "+" : ""}${sport.roi}%`} <span className="text-white/30">({sport.roiSample})</span></td>
-                      <td className="py-2 text-right text-white/65">{sport.clvAverage == null ? "—" : `${sport.clvAverage}%`} <span className="text-white/30">({sport.clvSample})</span></td>
-                      <td className="py-2 text-right text-white/45">{sport.wins + sport.losses}</td>
+                      <td className="py-2 text-right text-white/65">
+                        {sport.roi === null || sport.roi === undefined
+                          ? "—"
+                          : `${sport.roi >= 0 ? "+" : ""}${sport.roi}%`}{" "}
+                        <span className="text-white/30">
+                          ({sport.roiSample})
+                        </span>
+                      </td>
+                      <td className="py-2 text-right text-white/65">
+                        {sport.clvAverage === null ||
+                        sport.clvAverage === undefined
+                          ? "—"
+                          : `${sport.clvAverage}%`}{" "}
+                        <span className="text-white/30">
+                          ({sport.clvSample})
+                        </span>
+                      </td>
+                      <td className="py-2 text-right text-white/45">
+                        {sport.wins + sport.losses}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -507,7 +551,11 @@ export default function Performance() {
                                 : "rgba(255,255,255,0.5)",
                           }}
                         >
-                          {pick.odds == null ? "—" : pick.odds > 0 ? `+${pick.odds}` : pick.odds}
+                          {pick.odds === null || pick.odds === undefined
+                            ? "—"
+                            : pick.odds > 0
+                              ? `+${pick.odds}`
+                              : pick.odds}
                         </td>
                         <td className="px-3 py-3">
                           <div className="flex items-center gap-2">
@@ -526,7 +574,10 @@ export default function Performance() {
                                     : "#f0b800",
                               }}
                             >
-                              {pick.confidenceScore == null ? "—" : `${pick.confidenceScore}%`}
+                              {pick.confidenceScore === null ||
+                              pick.confidenceScore === undefined
+                                ? "—"
+                                : `${pick.confidenceScore}%`}
                             </span>
                           </div>
                         </td>
@@ -598,12 +649,14 @@ export default function Performance() {
                 <ul className="space-y-2.5 text-sm text-white/50">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
-                    Public ledger entries can be independently checked through the /verify page
+                    Public ledger entries can be independently checked through
+                    the /verify page
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
-                    CLV (Closing Line Value) is reported only when a comparable closing quote
-                    is available; it is a process metric, not a guarantee
+                    CLV (Closing Line Value) is reported only when a comparable
+                    closing quote is available; it is a process metric, not a
+                    guarantee
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
@@ -612,14 +665,20 @@ export default function Performance() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#60a5fa] mt-0.5 flex-shrink-0" />{" "}
-                    Lifetime public-ledger sample shown by default; non-ledger records
-                    are excluded
+                    Lifetime public-ledger sample shown by default; non-ledger
+                    records are excluded
                   </li>
                 </ul>
               </div>
             </div>
           </NeonCard>
-          <p className="mt-4 text-xs text-white/35 leading-relaxed">ROI uses a $100 flat-stake convention and includes only settled ledger entries with locked American odds; records without locked odds are excluded. CLV is included only when a comparable closing quote is available. Historical metrics do not predict or guarantee future outcomes.</p>
+          <p className="mt-4 text-xs text-white/35 leading-relaxed">
+            ROI uses a $100 flat-stake convention and includes only settled
+            ledger entries with locked American odds; records without locked
+            odds are excluded. CLV is included only when a comparable closing
+            quote is available. Historical metrics do not predict or guarantee
+            future outcomes.
+          </p>
         </div>
 
         {/* Bottom CTA */}
@@ -632,7 +691,8 @@ export default function Performance() {
             Ready to Bet <span className="text-emerald-gradient">Smarter?</span>
           </h2>
           <p className="text-white/45 mb-8 max-w-md mx-auto">
-            Get access to available picks, supported odds comparisons, +EV tools, and premium analytics.
+            Get access to available picks, supported odds comparisons, +EV
+            tools, and premium analytics.
           </p>
           <div className="flex gap-4 justify-center flex-wrap">
             <Link href="/pricing">

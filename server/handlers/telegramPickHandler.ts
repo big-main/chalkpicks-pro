@@ -3,7 +3,7 @@
  * Posts the top daily pick to the configured Telegram channel/chat.
  *
  * Endpoint: POST /api/scheduled/telegram-pick
- * Heartbeat: Daily at 8 AM PT = 15:00 UTC (0 0 15 * * *)
+ * Scheduler: daily at 8 AM PT = 15:00 UTC
  */
 import type { Request, Response } from "express";
 import { getDb } from "../db";
@@ -75,7 +75,7 @@ async function sendTelegramMessage(
 }
 
 export async function telegramPickHandler(req: Request, res: Response) {
-  const taskUid = (req.headers["x-manus-cron-task-uid"] as string) || "manual";
+  const taskUid = (req.headers["x-scheduler-job"] as string) || "manual";
 
   try {
     const db = await getDb();

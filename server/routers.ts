@@ -52,7 +52,6 @@ import { antigravityRouter } from "./routers/antigravity";
 import { strategyRouter } from "./routers/strategy";
 import { pageSpeedRouter } from "./routers/pageSpeed";
 import { directoryTrackerRouter } from "./routers/directoryTracker";
-import { heartbeatRouter } from "./routers/heartbeat";
 import { newsRadarRouter } from "./routers/newsRadar";
 import { liveOddsPresetsRouter } from "./routers/liveOddsPresets";
 import { aiReviewRouter } from "./routers/aiReview";
@@ -307,7 +306,6 @@ export const appRouter = router({
   pageSpeed: pageSpeedRouter,
   directoryTracker: directoryTrackerRouter,
   sharpOpportunities: sharpOpportunitiesRouter,
-  heartbeat: heartbeatRouter,
   newsRadar: newsRadarRouter,
   aiReview: aiReviewRouter,
   liveProps: livePropsRouter,

@@ -1,7 +1,10 @@
 # Single-service deployment: Express serves both the API and the built React app.
 # Start on Free to validate the deployment. Free is NOT production-ready:
 # it sleeps after 15 minutes idle. Upgrade this service to Starter ($7/mo)
-# before pointing chalkpicks.live at it.
+# before serving paid traffic at chalkpicks.live.
+#
+# Migrated stack: Render (web) + Cloudflare R2 (storage) + Firebase Auth
+# (sign-in) + MySQL/TiDB (existing database) + GitHub Actions (scheduled jobs).
 services:
   - type: web
     name: chalkpicks
@@ -41,37 +44,55 @@ services:
         sync: false
       - key: STRIPE_PRICE_ELITE_YEARLY
         sync: false
-      - key: VITE_APP_ID
+      - key: PAYPAL_CLIENT_ID
         sync: false
-      - key: VITE_OAUTH_PORTAL_URL
+      - key: PAYPAL_CLIENT_SECRET
         sync: false
-      - key: OAUTH_SERVER_URL
+      - key: REVENUECAT_WEBHOOK_SECRET
         sync: false
+      # Firebase Web app configuration is public client metadata, read by Vite
+      # at build time and by the server for ID-token verification.
       - key: VITE_FIREBASE_API_KEY
         sync: false
       - key: VITE_FIREBASE_AUTH_DOMAIN
         value: chalkpicks-pro.firebaseapp.com
       - key: VITE_FIREBASE_PROJECT_ID
         value: chalkpicks-pro
+      - key: VITE_FIREBASE_STORAGE_BUCKET
+        value: chalkpicks-pro.firebasestorage.app
+      - key: VITE_FIREBASE_MESSAGING_SENDER_ID
+        value: "195331020939"
       - key: VITE_FIREBASE_APP_ID
         value: 1:195331020939:web:314aeab13df308c886dc8e
+      - key: VITE_FIREBASE_MEASUREMENT_ID
+        value: G-PZGEBWW3BC
       - key: FIREBASE_PROJECT_ID
         value: chalkpicks-pro
       - key: ODDS_API_KEY
         sync: false
       - key: ODDS_API_IO_KEY
         sync: false
-      - key: SHARP_API_KEY
+      - key: SHARPAPI_KEY
         sync: false
-      - key: BUILT_IN_FORGE_API_URL
+      - key: SHARPAPI_KEY_2
         sync: false
-      - key: BUILT_IN_FORGE_API_KEY
+      # Hosted OpenAI-compatible AI gateway (replaces the Manus Forge env names;
+      # legacy BUILT_IN_FORGE_API_URL/KEY are still accepted as aliases).
+      - key: AI_API_URL
+        sync: false
+      - key: AI_API_KEY
         sync: false
       - key: OPENAI_API_KEY
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      - key: XAI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
       - key: SENDGRID_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
         sync: false
       - key: TWILIO_ACCOUNT_SID
         sync: false
@@ -83,10 +104,10 @@ services:
         sync: false
       - key: CRON_SERVICE_TOKEN
         sync: false
-      # Preserve the current storage backend. Do not switch to R2 until
-      # existing objects have been copied and verified.
+      # Cloudflare R2 object storage. Copy existing objects from the legacy
+      # Manus storage to the same keys before removing the old backend.
       - key: STORAGE_BACKEND
-        sync: false
+        value: r2
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_ACCESS_KEY_ID
@@ -94,4 +115,23 @@ services:
       - key: R2_SECRET_ACCESS_KEY
         sync: false
       - key: R2_BUCKET
+        sync: false
+      # Optional integrations (leave unset to keep those features off).
+      - key: WORKER_API_TOKEN
+        sync: false
+      - key: OLLAMA_API_URL
+        sync: false
+      - key: OLLAMA_MODEL
+        sync: false
+      - key: QUANT_SIDECAR_URL
+        sync: false
+      - key: QUANT_SIDECAR_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: DISCORD_WEBHOOK_URL
+        sync: false
+      - key: DISCORD_STEAM_WEBHOOK_URL
         sync: false

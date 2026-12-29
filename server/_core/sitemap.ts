@@ -3,7 +3,7 @@
  *
  * The legacy pipeline (scripts/generate-sitemap.mjs) baked slugs from the static
  * client/src/data/blog-posts.ts into client/public/sitemap.xml at build time, so
- * every article the cloud-computer content worker publishes into the blogPosts
+ * every article the background content worker publishes into the blogPosts
  * table was missing from the sitemap until the next rebuild + deploy.
  *
  * buildSitemapXml() is a pure function (unit-tested, no I/O). getSitemapXml()

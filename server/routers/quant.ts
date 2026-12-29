@@ -9,9 +9,9 @@ import { TRPCError } from "@trpc/server";
 import { ENV } from "../_core/env";
 import { priceCountProp } from "../services/quantMath";
 
-// Optional sidecar runtime. Railway can supply RAILWAY_QUANT_SERVICE_URL when
-// connected, while Manus remains the canonical website host. Never fall back
-// to the retired VM address: an unset URL should produce an honest offline UI.
+// Optional sidecar runtime. Set QUANT_SIDECAR_URL on the app host (Render)
+// when a sidecar is connected. Never fall back to the retired VM address: an
+// unset URL should produce an honest offline UI.
 const QUANT_SIDECAR_URL = ENV.quantSidecarUrl;
 const QUANT_TIMEOUT_MS = 8_000;
 

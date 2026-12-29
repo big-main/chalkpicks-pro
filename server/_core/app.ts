@@ -50,7 +50,7 @@ export async function createApp({ serverless = false } = {}) {
     });
   }
 
-  // Normalize aliases to the selected .pro site without redirecting its apex.
+  // Normalize retired and www aliases to the canonical chalkpicks.live apex.
   app.use(canonicalDomainRedirect);
   registerOAuthRoutes(app);
   // Register webhooks BEFORE body parsers (needs raw body)

@@ -91,10 +91,14 @@ export async function createApp({ serverless = false } = {}) {
       createContext,
     })
   );
-  // Fast health check endpoint for deployment (responds immediately)
-  app.get("/health", (req, res) => {
+  // Fast health check endpoints for Render and other deployment platforms.
+  // Keep both paths available: existing Render service settings use /healthz,
+  // while the checked-in Blueprint currently uses /health.
+  const healthCheck = (_req: express.Request, res: express.Response) => {
     res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
-  });
+  };
+  app.get("/health", healthCheck);
+  app.get("/healthz", healthCheck);
   // Public machine-readable discovery endpoints. They expose capability
   // metadata only; secrets, customer records, and payment mutations remain
   // behind the existing authenticated routes.

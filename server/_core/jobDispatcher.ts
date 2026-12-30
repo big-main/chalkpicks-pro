@@ -16,6 +16,7 @@
  *    the next tick. Daily-picks is excluded until a deterministic model exists;
  *    daily-digest is excluded until per-recipient email idempotency is added.
  */
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
@@ -36,6 +37,7 @@ export type JobDefinition = {
 };
 
 const LOCK_TTL_MS = 30 * 60 * 1000;
+const LOCK_HEARTBEAT_MS = 10 * 60 * 1000;
 const MIN = 60 * 1000;
 
 export const JOBS: JobDefinition[] = [
@@ -63,9 +65,16 @@ async function ensureLockTable(db: Db): Promise<void> {
     CREATE TABLE IF NOT EXISTS job_locks (
       name VARCHAR(64) NOT NULL PRIMARY KEY,
       locked_until BIGINT NOT NULL DEFAULT 0,
-      last_run_at BIGINT NOT NULL DEFAULT 0
+      last_run_at BIGINT NOT NULL DEFAULT 0,
+      lock_token VARCHAR(64) NULL
     )
   `);
+  try {
+    await db.execute(sql`ALTER TABLE job_locks ADD COLUMN lock_token VARCHAR(64) NULL`);
+  } catch (err) {
+    const error = err as { code?: string; errno?: number };
+    if (error.code !== "ER_DUP_FIELDNAME" && error.errno !== 1060) throw err;
+  }
 }
 
 /** mysql2 returns [ResultSetHeader, ...] for writes; drizzle may unwrap it. */
@@ -83,38 +92,24 @@ async function readLastRun(db: Db, name: string): Promise<number> {
   return Number(rows?.[0]?.lastRunAt ?? 0);
 }
 
-async function acquireLock(
-  db: Db,
-  name: string,
-  now: number
-): Promise<boolean> {
-  await db.execute(
-    sql`INSERT IGNORE INTO job_locks (name, locked_until, last_run_at) VALUES (${name}, 0, 0)`
-  );
-  const res = await db.execute(
-    sql`UPDATE job_locks SET locked_until = ${now + LOCK_TTL_MS}
-        WHERE name = ${name} AND locked_until < ${now}`
-  );
+async function acquireLock(db: Db, name: string, now: number, token: string): Promise<boolean> {
+  await db.execute(sql`INSERT IGNORE INTO job_locks (name, locked_until, last_run_at, lock_token) VALUES (${name}, 0, 0, NULL)`);
+  const res = await db.execute(sql`UPDATE job_locks SET locked_until = ${now + LOCK_TTL_MS}, lock_token = ${token} WHERE name = ${name} AND locked_until < ${now}`);
   return affectedRows(res) === 1;
 }
 
-async function releaseLock(
-  db: Db,
-  name: string,
-  succeeded: boolean,
-  now: number
-): Promise<void> {
-  if (succeeded) {
-    await db.execute(
-      sql`UPDATE job_locks SET locked_until = 0, last_run_at = ${now} WHERE name = ${name}`
-    );
-  } else {
-    await db.execute(
-      sql`UPDATE job_locks SET locked_until = 0 WHERE name = ${name}`
-    );
-  }
+async function renewLock(db: Db, name: string, token: string): Promise<boolean> {
+  const res = await db.execute(sql`UPDATE job_locks SET locked_until = ${Date.now() + LOCK_TTL_MS} WHERE name = ${name} AND lock_token = ${token}`);
+  return affectedRows(res) === 1;
 }
 
+async function releaseLock(db: Db, name: string, token: string, succeeded: boolean, now: number): Promise<void> {
+  if (succeeded) {
+    await db.execute(sql`UPDATE job_locks SET locked_until = 0, lock_token = NULL, last_run_at = ${now} WHERE name = ${name} AND lock_token = ${token}`);
+  } else {
+    await db.execute(sql`UPDATE job_locks SET locked_until = 0, lock_token = NULL WHERE name = ${name} AND lock_token = ${token}`);
+  }
+}
 /** A daily job is due once per UTC day, at or after its hour. */
 export function isDue(
   job: JobDefinition,
@@ -144,19 +139,33 @@ export async function runJob(name: string): Promise<RunOutcome> {
   if (!db) return "no_database";
   await ensureLockTable(db);
   const now = Date.now();
-  if (!(await acquireLock(db, name, now))) return "skipped_locked";
+  const token = randomUUID();
+  if (!(await acquireLock(db, name, now, token))) return "skipped_locked";
+  let heartbeatInFlight = false;
+  const heartbeat = setInterval(() => {
+    if (heartbeatInFlight) return;
+    heartbeatInFlight = true;
+    void renewLock(db, name, token)
+      .then(owned => {
+        if (!owned) {
+          console.error("[Dispatcher] job lease ownership lost", { name });
+          clearInterval(heartbeat);
+        }
+      })
+      .catch(err => console.error("[Dispatcher] job lease renewal failed", { name, error: err instanceof Error ? err.message : "unknown error" }))
+      .finally(() => { heartbeatInFlight = false; });
+  }, LOCK_HEARTBEAT_MS);
   try {
     await job.run();
-    await releaseLock(db, name, true, Date.now());
+    await releaseLock(db, name, token, true, Date.now());
     console.warn("[Dispatcher] job completed", { name });
     return "ran";
   } catch (err) {
-    await releaseLock(db, name, false, Date.now());
-    console.error("[Dispatcher] job failed; will retry on next tick", {
-      name,
-      error: err instanceof Error ? err.message : "unknown error",
-    });
+    await releaseLock(db, name, token, false, Date.now());
+    console.error("[Dispatcher] job failed; will retry on next tick", { name, error: err instanceof Error ? err.message : "unknown error" });
     return "failed";
+  } finally {
+    clearInterval(heartbeat);
   }
 }
 

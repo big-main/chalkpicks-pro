@@ -26,7 +26,7 @@ const authLimiter = rateLimit({
   },
 });
 
-// Webhook rate limiter: 50 requests per minute (Stripe/PayPal webhooks)
+// Webhook rate limiter: 50 requests per minute (Stripe webhooks)
 const webhookLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 50,
@@ -110,7 +110,6 @@ export function registerSecurityMiddleware(app: Express) {
 
   // Webhook rate limiter
   app.use("/api/stripe/webhook", webhookLimiter);
-  app.use("/api/paypal/webhook", webhookLimiter);
 
   // Input sanitization (after body parser, before tRPC)
   app.use("/api/trpc", inputSanitizer);

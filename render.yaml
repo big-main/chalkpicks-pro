@@ -7,14 +7,14 @@
 # (sign-in) + MySQL/TiDB (existing database) + GitHub Actions (scheduled jobs).
 services:
   - type: web
-    name: chalkpicks
+    name: chalkpicks-pro
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free
     region: oregon
-    healthCheckPath: /health
-    autoDeploy: false
+    healthCheckPath: /healthz
+    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production

@@ -111,37 +111,56 @@ async function legacyStorageGet(
 }
 
 // ---------------------------------------------------------------------------
-// Cloudflare R2 backend (free tier, S3-compatible). Enabled with STORAGE_BACKEND=r2.
-// Objects stay private; the app serves them via /storage/<key> with short-lived signed URLs.
+// S3-compatible object storage. Supports Cloudflare R2 and Backblaze B2.
+// Select with STORAGE_BACKEND=r2 or STORAGE_BACKEND=s3. Existing legacy
+// Forge-compatible storage remains available when neither is selected.
 // ---------------------------------------------------------------------------
 
-function usingR2(): boolean {
-  return process.env.STORAGE_BACKEND === "r2";
+function usingObjectStorage(): boolean {
+  return process.env.STORAGE_BACKEND === "r2" || process.env.STORAGE_BACKEND === "s3";
 }
 
-let r2Singleton: S3Client | null = null;
-function r2Client(): S3Client {
-  if (!r2Singleton) {
+let objectStorageClient: S3Client | null = null;
+
+function objectStorageClientForBackend(): S3Client {
+  if (!objectStorageClient) {
+    const backend = process.env.STORAGE_BACKEND;
+    const isR2 = backend === "r2";
     const accountId = process.env.R2_ACCOUNT_ID;
-    const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-    const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-    if (!accountId || !accessKeyId || !secretAccessKey) {
+    const endpoint = isR2
+      ? (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : "")
+      : process.env.S3_ENDPOINT;
+    const region = isR2 ? "auto" : (process.env.S3_REGION || "us-east-1");
+    const accessKeyId = isR2 ? process.env.R2_ACCESS_KEY_ID : process.env.S3_ACCESS_KEY_ID;
+    const secretAccessKey = isR2 ? process.env.R2_SECRET_ACCESS_KEY : process.env.S3_SECRET_ACCESS_KEY;
+    if (!endpoint || !accessKeyId || !secretAccessKey) {
       throw new Error(
-        "R2 storage misconfigured: set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY"
+        isR2
+          ? "R2 storage misconfigured: set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY"
+          : "S3 storage misconfigured: set S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY"
       );
     }
-    r2Singleton = new S3Client({
-      region: "auto",
-      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    objectStorageClient = new S3Client({
+      region,
+      endpoint,
+      forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
       credentials: { accessKeyId, secretAccessKey },
     });
   }
-  return r2Singleton;
+  return objectStorageClient;
 }
 
-function r2Bucket(): string {
-  const bucket = process.env.R2_BUCKET;
-  if (!bucket) throw new Error("R2 storage misconfigured: set R2_BUCKET");
+function objectStorageBucket(): string {
+  const bucket = process.env.STORAGE_BACKEND === "r2"
+    ? process.env.R2_BUCKET
+    : process.env.S3_BUCKET;
+  if (!bucket) {
+    throw new Error(
+      process.env.STORAGE_BACKEND === "r2"
+        ? "R2 storage misconfigured: set R2_BUCKET"
+        : "S3 storage misconfigured: set S3_BUCKET"
+    );
+  }
   return bucket;
 }
 
@@ -155,11 +174,11 @@ export async function storagePut(
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream"
 ): Promise<{ key: string; url: string }> {
-  if (!usingR2()) return legacyStoragePut(relKey, data, contentType);
+  if (!usingObjectStorage()) return legacyStoragePut(relKey, data, contentType);
   const key = normalizeKey(relKey);
-  await r2Client().send(
+  await objectStorageClientForBackend().send(
     new PutObjectCommand({
-      Bucket: r2Bucket(),
+      Bucket: objectStorageBucket(),
       Key: key,
       Body: typeof data === "string" ? Buffer.from(data) : data,
       ContentType: contentType,
@@ -171,10 +190,10 @@ export async function storagePut(
 export async function storageGet(
   relKey: string
 ): Promise<{ key: string; url: string }> {
-  if (!usingR2()) return legacyStorageGet(relKey);
+  if (!usingObjectStorage()) return legacyStorageGet(relKey);
   const key = normalizeKey(relKey);
   const url = await getSignedUrl(
-    r2Client(),
+    objectStorageClientForBackend(),
     new GetObjectCommand({ Bucket: r2Bucket(), Key: key }),
     { expiresIn: 300 }
   );

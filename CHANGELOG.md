@@ -29,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Vitest now runs shared and script tests that previously sat outside `server/**`.
 - iOS CI builds the shared `App` scheme so Swift packages such as RevenueCat resolve.
 - Capacitor iOS `Package.swift` now matches the pinned 8.6.0 native packages.
+- Sitemap and public XML routes no longer leave filesystem imports as unawaited promises.
+- Third-party `pnpm/action-setup` workflow steps are pinned to commit SHAs.
+- Elo seed script requires `ELO_BASE_URL` and no longer hardcodes a clear-text localhost URL.
+- ESLint ignores Capacitor-copied web assets so `pnpm lint` stays clean after a native sync.
+- Public pick verification now reports a temporary outage when the ledger database is unavailable, instead of claiming the hash was not found.
 
 ### Changed
 

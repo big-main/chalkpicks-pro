@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import {
   protectedProcedure,
   premiumProcedure,
@@ -29,18 +30,38 @@ export const clvRouter = router({
       z.object({ limit: z.number().min(1).max(50).default(10) }).optional()
     )
     .query(async ({ input }) => {
-      const entries = await getRecentLedger(input?.limit ?? 10);
-      return { entries };
+      try {
+        const entries = await getRecentLedger(input?.limit ?? 10);
+        return { entries };
+      } catch (error) {
+        console.warn("[CLV] recent ledger lookup failed:", error);
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Verification is temporarily unavailable.",
+        });
+      }
     }),
 
   verifyByHash: publicProcedure
     .input(z.object({ hash: z.string().min(16).max(64) }))
     .query(async ({ input }) => {
-      const row = await getLedgerByHash(input.hash);
+      let row: Awaited<ReturnType<typeof getLedgerByHash>>;
+      try {
+        row = await getLedgerByHash(input.hash);
+      } catch (error) {
+        console.warn("[CLV] hash verification failed:", error);
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Verification is temporarily unavailable.",
+        });
+      }
       if (!row) return { found: false as const, entry: null };
       let payload: Record<string, any> = {};
       try {
-        payload = typeof row.payloadJson === "string" ? JSON.parse(row.payloadJson) : (row.payloadJson ?? {});
+        payload =
+          typeof row.payloadJson === "string"
+            ? JSON.parse(row.payloadJson)
+            : (row.payloadJson ?? {});
       } catch {
         payload = {};
       }

@@ -36,7 +36,7 @@ export function initializeWebSocket(server: Server) {
   server.on("upgrade", (req, socket, head) => {
     let pathname: string;
     try {
-      pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+      pathname = new URL(req.url ?? "/", "https://localhost").pathname;
     } catch {
       socket.destroy();
       return;

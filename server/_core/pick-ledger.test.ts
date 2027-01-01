@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildCanonicalPayload, hashLedgerPayload, commitPickToLedger } from "./pick-ledger";
+import {
+  buildCanonicalPayload,
+  hashLedgerPayload,
+  commitPickToLedger,
+  getLedgerByHash,
+  getRecentLedger,
+} from "./pick-ledger";
 
 const baseFields = {
   pickId: 42,
@@ -43,6 +49,18 @@ describe("pre-game Pick Ledger", () => {
   });
 
   it("refuses to lock a pick after the event has started", async () => {
-    await expect(commitPickToLedger({ ...baseFields, gameStartAt: "2000-01-01T00:00:00.000Z" })).resolves.toBeNull();
+    await expect(
+      commitPickToLedger({
+        ...baseFields,
+        gameStartAt: "2000-01-01T00:00:00.000Z",
+      })
+    ).resolves.toBeNull();
+  });
+
+  it("does not treat a missing database as an empty verification result", async () => {
+    await expect(getLedgerByHash("abcdefghijklmnop")).rejects.toThrow(
+      "Database unavailable"
+    );
+    await expect(getRecentLedger(10)).rejects.toThrow("Database unavailable");
   });
 });

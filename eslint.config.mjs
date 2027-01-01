@@ -37,7 +37,11 @@ export default tseslint.config(
       "no-unused-vars": "off",
       "@typescript-eslint/no-unused-vars": [
         "warn",
-        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+        },
       ],
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-require-imports": "off",
@@ -61,6 +65,11 @@ export default tseslint.config(
       "node_modules/",
       ".manus-logs/",
       "coverage/",
+      // Capacitor copies the Vite build into native projects; those files are
+      // gitignored locally but ESLint does not read nested .gitignore files.
+      "ios/App/App/public/",
+      "android/app/src/main/assets/public/",
+      "**/__pycache__/",
       "drizzle/meta/",
       "scripts/",
       "plugins/",

@@ -6,7 +6,7 @@ import NeonCard from "@/components/NeonCard";
 import { Badge } from "@/components/ui/badge";
 import { Shield, CheckCircle2, Clock, Hash, ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { isNil } from "@shared/utils";
+import { isNil, stringifyPrimitive } from "@shared/utils";
 
 export default function Verify() {
   const [, params] = useRoute("/verify/:hash");
@@ -112,7 +112,9 @@ export default function Verify() {
                     {entry.sportKey}
                   </p>
                 </div>
-                <ResultBadge result={String(entry.result)} />
+                <ResultBadge
+                  result={stringifyPrimitive(entry.result, "pending")}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -133,7 +135,7 @@ export default function Verify() {
                       ? "—"
                       : Number(entry.oddsAtLock) > 0
                         ? `+${entry.oddsAtLock}`
-                        : String(entry.oddsAtLock)
+                        : stringifyPrimitive(entry.oddsAtLock, "—")
                   }
                 />
                 <Meta
@@ -164,7 +166,7 @@ export default function Verify() {
                   label="Closing line"
                   value={
                     entry.closingLine !== null
-                      ? String(entry.closingLine)
+                      ? stringifyPrimitive(entry.closingLine, "Pending")
                       : "Pending"
                   }
                 />
@@ -237,10 +239,15 @@ function Meta({
 }
 
 function fmt(v: unknown): string {
-  if (!v) return "—";
-  try {
-    return new Date(v as string).toLocaleString();
-  } catch {
-    return String(v);
+  if (isNil(v) || v === "") return "—";
+  if (v instanceof Date) {
+    return Number.isNaN(v.getTime()) ? "—" : v.toLocaleString();
   }
+  if (typeof v === "string" || typeof v === "number") {
+    const parsed = new Date(v);
+    return Number.isNaN(parsed.getTime())
+      ? stringifyPrimitive(v, "—")
+      : parsed.toLocaleString();
+  }
+  return stringifyPrimitive(v, "—");
 }

@@ -194,7 +194,7 @@ export async function storageGet(
   const key = normalizeKey(relKey);
   const url = await getSignedUrl(
     objectStorageClientForBackend(),
-    new GetObjectCommand({ Bucket: r2Bucket(), Key: key }),
+    new GetObjectCommand({ Bucket: objectStorageBucket(), Key: key }),
     { expiresIn: 300 }
   );
   return { key, url };

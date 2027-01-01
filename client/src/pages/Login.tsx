@@ -14,8 +14,9 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import {
   GoogleAuthProvider,
+  getRedirectResult,
   signInWithEmailAndPassword,
-  signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from "firebase/auth";
@@ -35,6 +36,12 @@ const inputStyle = {
   border: "1px solid rgba(212,160,23,0.2)",
   color: "white",
 };
+
+function googleProvider() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  return provider;
+}
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -92,13 +99,33 @@ export default function Login() {
     }
   };
 
+  // Redirect sign-in works more reliably than popups in iOS Safari and
+  // browsers that block third-party/popup windows. Complete it after return.
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const result = await getRedirectResult(firebaseAuthClient());
+        if (result && active) {
+          setBusy(true);
+          await finishSignIn(result.user);
+        }
+      } catch (err) {
+        if (active) setError(friendlyAuthError(err));
+      } finally {
+        if (active) setBusy(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // finishSignIn is intentionally captured for this one-time redirect result.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleGoogleSignIn = () =>
     void run(async () => {
-      const credential = await signInWithPopup(
-        firebaseAuthClient(),
-        new GoogleAuthProvider()
-      );
-      await finishSignIn(credential.user);
+      await signInWithRedirect(firebaseAuthClient(), googleProvider());
     });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -188,7 +215,9 @@ export default function Login() {
               />
             </div>
             {error && (
-              <p style={{ color: "#ff4d4d", fontSize: "0.875rem" }}>{error}</p>
+              <p role="alert" style={{ color: "#ff4d4d", fontSize: "0.875rem" }}>
+                {error}
+              </p>
             )}
             <Button
               type="submit"

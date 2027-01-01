@@ -116,6 +116,20 @@ services:
         sync: false
       - key: R2_BUCKET
         sync: false
+      # Optional generic S3-compatible backend (e.g. Backblaze B2).
+      # To use it, set STORAGE_BACKEND=s3 and provide these values.
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_FORCE_PATH_STYLE
+        value: "false"
       # Optional integrations (leave unset to keep those features off).
       - key: WORKER_API_TOKEN
         sync: false

@@ -483,10 +483,14 @@ function ArbitrageFinderContent() {
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-sm text-slate-400 mb-2 block">
+                    <label
+                      htmlFor="arb-book-a-odds"
+                      className="text-sm text-slate-400 mb-2 block"
+                    >
                       Book A Odds (American)
                     </label>
                     <Input
+                      id="arb-book-a-odds"
                       type="number"
                       value={customOddsA}
                       onChange={e => setCustomOddsA(e.target.value)}
@@ -495,10 +499,14 @@ function ArbitrageFinderContent() {
                     />
                   </div>
                   <div>
-                    <label className="text-sm text-slate-400 mb-2 block">
+                    <label
+                      htmlFor="arb-book-b-odds"
+                      className="text-sm text-slate-400 mb-2 block"
+                    >
                       Book B Odds (American)
                     </label>
                     <Input
+                      id="arb-book-b-odds"
                       type="number"
                       value={customOddsB}
                       onChange={e => setCustomOddsB(e.target.value)}
@@ -507,10 +515,14 @@ function ArbitrageFinderContent() {
                     />
                   </div>
                   <div>
-                    <label className="text-sm text-slate-400 mb-2 block">
+                    <label
+                      htmlFor="arb-total-stake"
+                      className="text-sm text-slate-400 mb-2 block"
+                    >
                       Total Stake ($)
                     </label>
                     <Input
+                      id="arb-total-stake"
                       type="number"
                       value={customStake}
                       onChange={e => setCustomStake(e.target.value)}

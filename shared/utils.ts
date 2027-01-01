@@ -10,6 +10,20 @@ export function isNil(value: unknown): value is null | undefined {
   return value === null || value === undefined;
 }
 
+/**
+ * Convert a primitive to string without Object's default "[object Object]"
+ * fallback. Non-primitives return `fallback`.
+ */
+export function stringifyPrimitive(value: unknown, fallback = ""): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number")
+    return Number.isFinite(value) ? String(value) : fallback;
+  if (typeof value === "boolean" || typeof value === "bigint") {
+    return String(value);
+  }
+  return fallback;
+}
+
 // ─── Odds & Probability Calculations ─────────────────────────────────────────
 
 /**

@@ -7,10 +7,10 @@ import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { estimateClvFromAmericanOdds } from "../_core/clv-skill";
 import { fetchOdds } from "./dataService";
-import { isNil } from "@shared/utils";
+import { isNil, stringifyPrimitive } from "@shared/utils";
 
 function normalizeTeam(value: unknown): string {
-  return String(value ?? "")
+  return stringifyPrimitive(value)
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 }
@@ -59,12 +59,12 @@ export async function runClosingLineJob(): Promise<{ updated: number }> {
       try {
         const payload = parsePayload(row.payloadJson);
         const oddsAtLock = Number(payload.oddsAtLock);
-        const pickType = String(payload.pickType ?? "");
-        const selection = String(payload.marketSelection ?? "");
+        const pickType = stringifyPrimitive(payload.pickType);
+        const selection = stringifyPrimitive(payload.marketSelection);
         const marketPoint = isNil(payload.marketPoint)
           ? null
           : Number(payload.marketPoint);
-        const marketSource = String(payload.marketSource ?? "");
+        const marketSource = stringifyPrimitive(payload.marketSource);
         const gameStartAt = new Date(row.gameStartAt).getTime();
         if (
           !Number.isFinite(oddsAtLock) ||
@@ -85,7 +85,7 @@ export async function runClosingLineJob(): Promise<{ updated: number }> {
                 : null;
         if (!marketKey) continue;
 
-        const events = await getEvents(String(row.sportKey));
+        const events = await getEvents(stringifyPrimitive(row.sportKey));
         const event = events.find(candidate => {
           const homeMatches =
             normalizeTeam(candidate.homeTeam) === normalizeTeam(row.homeTeam);

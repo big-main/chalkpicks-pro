@@ -41,6 +41,8 @@ function readUpgradeResponse(
 
 describe("initializeWebSocket", () => {
   it("accepts /api/ws and does not abort other upgrade paths", async () => {
+    const previousEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "development";
     const server = createServer();
     initializeWebSocket(server);
     const port = await listen(server);
@@ -58,6 +60,7 @@ describe("initializeWebSocket", () => {
       expect(unmatched).not.toContain("400");
       expect(unmatched).not.toContain("Bad Request");
     } finally {
+      process.env.NODE_ENV = previousEnv;
       server.closeAllConnections();
       server.close();
     }

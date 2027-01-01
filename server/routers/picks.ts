@@ -1,16 +1,14 @@
-import { games as organizerGames } from "../../drizzle/schema";
-import { getTableColumns } from "drizzle-orm";
+import { games as organizerGames, picks } from "../../drizzle/schema";
+import { getTableColumns, eq, desc, and, gte, lte, or, sql } from "drizzle-orm";
 import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
 import { sendEVAlert } from "../pushSender";
 import { z } from "zod/v4";
 import { getDb } from "../db";
-import { picks } from "../../drizzle/schema";
-import { eq, desc, and, gte, lte, or, sql } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { afterPickCreated } from "../_core/after-pick-created";
 import { buildPickDedupeKey } from "../_core/pick-dedupe";
 import { TRPCError } from "@trpc/server";
-import { isNil } from "@shared/utils";
+import { isNil, stringifyPrimitive } from "@shared/utils";
 
 const SPORTS_LIST = [
   { key: "nfl", name: "NFL", icon: "🏈" },
@@ -532,7 +530,7 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         Record<string, any>
       >;
       const settled = rows.filter(row =>
-        ["win", "loss", "push", "void"].includes(String(row.result))
+        ["win", "loss", "push", "void"].includes(stringifyPrimitive(row.result))
       );
       const wins = settled.filter(row => row.result === "win").length;
       const losses = settled.filter(row => row.result === "loss").length;
@@ -543,7 +541,7 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         : 0;
       const validOddsRows = settled.filter(
         row =>
-          ["win", "loss"].includes(String(row.result)) &&
+          ["win", "loss"].includes(stringifyPrimitive(row.result)) &&
           Number.isFinite(Number(row.oddsAtLock)) &&
           Number(row.oddsAtLock) !== 0
       );
@@ -573,7 +571,7 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         const groupPushes = group.filter(row => row.result === "push").length;
         const groupOddsRows = group.filter(
           row =>
-            ["win", "loss"].includes(String(row.result)) &&
+            ["win", "loss"].includes(stringifyPrimitive(row.result)) &&
             Number.isFinite(Number(row.oddsAtLock)) &&
             Number(row.oddsAtLock) !== 0
         );
@@ -619,8 +617,11 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
       const typeGroups = new Map<string, Array<Record<string, any>>>();
       const monthGroups = new Map<string, Array<Record<string, any>>>();
       for (const row of settled) {
-        const sport = String(row.sportKey ?? "Unknown").toUpperCase();
-        const type = String(row.pickType ?? "unknown").replace(/_/g, " ");
+        const sport = stringifyPrimitive(row.sportKey, "Unknown").toUpperCase();
+        const type = stringifyPrimitive(row.pickType, "unknown").replace(
+          /_/g,
+          " "
+        );
         const date = new Date(row.gradedAt ?? row.lockedAt);
         const month = Number.isNaN(date.getTime())
           ? "Unknown"
@@ -731,17 +732,17 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
       const recent = (Array.isArray(resultSet) ? resultSet : []).map(
         (row: any) => ({
           id: Number(row.pickId),
-          sportKey: String(row.sportKey ?? "unknown"),
-          pickType: String(row.pickType ?? "unknown"),
+          sportKey: stringifyPrimitive(row.sportKey, "unknown"),
+          pickType: stringifyPrimitive(row.pickType, "unknown"),
           homeTeam: row.homeTeam ?? null,
           awayTeam: row.awayTeam ?? null,
-          recommendation: String(row.recommendation ?? ""),
+          recommendation: stringifyPrimitive(row.recommendation),
           odds: isNil(row.odds) ? null : Number(row.odds),
           confidenceScore: isNil(row.confidenceScore)
             ? null
             : Number(row.confidenceScore),
           edgeScore: isNil(row.edgeScore) ? null : Number(row.edgeScore),
-          result: String(row.result),
+          result: stringifyPrimitive(row.result),
           tier: "public",
           createdAt: row.lockedAt,
           contentHash: row.contentHash,

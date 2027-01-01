@@ -48,7 +48,7 @@ jobs:
           xcodebuild
           -resolvePackageDependencies
           -project ios/App/App.xcodeproj
-          -target App
+          -scheme App
 
       - name: Show Xcode version
         run: xcodebuild -version
@@ -57,8 +57,9 @@ jobs:
         run: >-
           xcodebuild
           -project ios/App/App.xcodeproj
-          -target App
+          -scheme App
           -configuration Debug
+          -destination "generic/platform=iOS Simulator"
           -sdk iphonesimulator
           CODE_SIGNING_ALLOWED=NO
           build

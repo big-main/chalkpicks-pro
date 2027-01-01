@@ -34,8 +34,19 @@ export function initializeWebSocket(server: Server) {
   const wss = new WebSocketServer({ noServer: true });
 
   server.on("upgrade", (req, socket, head) => {
-    const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+    let pathname: string;
+    try {
+      pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+    } catch {
+      socket.destroy();
+      return;
+    }
     if (pathname !== "/api/ws") {
+      // Vite HMR owns other upgrade paths in development. Elsewhere, unmatched
+      // upgrades have no handler and must be closed.
+      if (process.env.NODE_ENV !== "development") {
+        socket.destroy();
+      }
       return;
     }
     wss.handleUpgrade(req, socket, head, ws => {

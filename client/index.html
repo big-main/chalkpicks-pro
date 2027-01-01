@@ -248,7 +248,7 @@
         const script = document.createElement('script');
         script.defer = true;
         script.src = endpoint.replace(/\/$/, '') + '/umami';
-        script.setAttribute('data-website-id', websiteId);
+        script.dataset.websiteId = websiteId;
         document.body.appendChild(script);
       });
     </script>

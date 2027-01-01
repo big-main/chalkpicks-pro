@@ -13,6 +13,6 @@ Current workflow files live in [`.github/workflows/`](../.github/workflows/). Se
 | `scheduled-jobs.yml`          | daily schedule / manual | POST to `/api/scheduled/*` when secrets are configured |
 | `chalkpicks-ai-agent.yml`     | repository automation   | AI code/QA agent                                       |
 | `chalkpicks-auto-fix-pr.yml`  | repository automation   | Auto-fix pull requests                                 |
-| `cockroach-staging-smoke.yml` | staging smoke           | Optional Cockroach sidecar check                       |
+| `cockroach-staging-smoke.yml` | staging smoke           | Optional Cockroach sidecar check; skips if the staging URL secret is unset |
 
 The old `build.yml` / `tests.yml` npm examples are obsolete. Use `ci.yml` as the source of truth.

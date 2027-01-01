@@ -101,4 +101,4 @@ async function seedCodes() {
   }
 }
 
-seedCodes();
+void seedCodes();

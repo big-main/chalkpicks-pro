@@ -34,6 +34,13 @@ pnpm test
 | Codacy                  | `.github/workflows/codacy.yml`                  | Security scan                                                                 |
 | Weekly dependency audit | `.github/workflows/weekly-dependency-audit.yml` | Dependency review                                                             |
 | Scheduled jobs          | `.github/workflows/scheduled-jobs.yml`          | Calls `/api/scheduled/*` when `APP_URL` and `SCHEDULER_SECRET` are configured |
+| Cockroach staging smoke | `.github/workflows/cockroach-staging-smoke.yml` | Optional sidecar check when `COCKROACHDB_STAGING_URL` is configured           |
+
+## CockroachDB staging smoke
+
+Same-repository pull requests that touch sidecar files run a read-only staging check. The workflow checks out the trusted base revision and never prints the connection string.
+
+If the `staging` environment secret `COCKROACHDB_STAGING_URL` is missing, the job logs a skip and exits successfully. Configure that secret before treating a green run as proof that the sidecar is reachable.
 
 ## Scheduled jobs
 

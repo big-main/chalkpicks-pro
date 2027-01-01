@@ -52,7 +52,14 @@ jobs:
         env:
           CHALKPICKS_COCKROACH_TELEMETRY_ENABLED: "true"
           COCKROACHDB_URL: ${{ secrets.COCKROACHDB_STAGING_URL }}
-        run: pnpm cockroach:check
+        run: |
+          set -euo pipefail
+          if [ -z "${COCKROACHDB_URL}" ]; then
+            echo "Skipping CockroachDB staging smoke check: COCKROACHDB_STAGING_URL is not configured in the staging environment."
+            echo "Set the staging environment secret, then re-run. A skip is not proof that the sidecar is healthy."
+            exit 0
+          fi
+          pnpm cockroach:check
 
   fork-fixture-check:
     # Fork PRs never receive staging credentials. Run only deterministic tests.

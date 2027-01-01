@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dev server WebSocket upgrades no longer abort Vite HMR, which had caused infinite reloads.
 - Nested anchors on tools, login, and signup pages.
 - Umami analytics script no longer requests an unresolved `%VITE_ANALYTICS_ENDPOINT%` URL.
+- Admin seed script no longer ships a hardcoded password; `ADMIN_PASSWORD` is required.
+- Closing-line and pick-ledger string conversion no longer falls back to `[object Object]`.
+- CockroachDB staging smoke check skips when `COCKROACHDB_STAGING_URL` is unset.
+- Vitest now runs shared and script tests that previously sat outside `server/**`.
+- iOS CI builds the shared `App` scheme so Swift packages such as RevenueCat resolve.
+- Capacitor iOS `Package.swift` now matches the pinned 8.6.0 native packages.
 
 ### Changed
 

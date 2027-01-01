@@ -7,14 +7,19 @@ import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { estimateClvFromAmericanOdds } from "../_core/clv-skill";
 import { fetchOdds } from "./dataService";
+import { isNil } from "@shared/utils";
 
 function normalizeTeam(value: unknown): string {
-  return String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
 }
 
 function parsePayload(value: unknown): Record<string, any> {
   try {
-    return typeof value === "string" ? JSON.parse(value) : ((value as Record<string, any>) ?? {});
+    return typeof value === "string"
+      ? JSON.parse(value)
+      : ((value as Record<string, any>) ?? {});
   } catch {
     return {};
   }
@@ -27,7 +32,8 @@ export async function runClosingLineJob(): Promise<{ updated: number }> {
   let updated = 0;
   const eventsBySport = new Map<string, Promise<any[]>>();
   const getEvents = (sportKey: string) => {
-    if (!eventsBySport.has(sportKey)) eventsBySport.set(sportKey, fetchOdds(sportKey));
+    if (!eventsBySport.has(sportKey))
+      eventsBySport.set(sportKey, fetchOdds(sportKey));
     return eventsBySport.get(sportKey)!;
   };
 
@@ -55,21 +61,47 @@ export async function runClosingLineJob(): Promise<{ updated: number }> {
         const oddsAtLock = Number(payload.oddsAtLock);
         const pickType = String(payload.pickType ?? "");
         const selection = String(payload.marketSelection ?? "");
-        const marketPoint = payload.marketPoint == null ? null : Number(payload.marketPoint);
+        const marketPoint = isNil(payload.marketPoint)
+          ? null
+          : Number(payload.marketPoint);
         const marketSource = String(payload.marketSource ?? "");
         const gameStartAt = new Date(row.gameStartAt).getTime();
-        if (!Number.isFinite(oddsAtLock) || oddsAtLock === 0 || !pickType || !selection || !Number.isFinite(gameStartAt)) continue;
+        if (
+          !Number.isFinite(oddsAtLock) ||
+          oddsAtLock === 0 ||
+          !pickType ||
+          !selection ||
+          !Number.isFinite(gameStartAt)
+        )
+          continue;
 
-        const marketKey = pickType === "moneyline" ? "h2h" : pickType === "spread" ? "spreads" : pickType === "over_under" ? "totals" : null;
+        const marketKey =
+          pickType === "moneyline"
+            ? "h2h"
+            : pickType === "spread"
+              ? "spreads"
+              : pickType === "over_under"
+                ? "totals"
+                : null;
         if (!marketKey) continue;
 
         const events = await getEvents(String(row.sportKey));
         const event = events.find(candidate => {
-          const homeMatches = normalizeTeam(candidate.homeTeam) === normalizeTeam(row.homeTeam);
-          const awayMatches = normalizeTeam(candidate.awayTeam) === normalizeTeam(row.awayTeam);
-          const swappedMatches = normalizeTeam(candidate.homeTeam) === normalizeTeam(row.awayTeam) && normalizeTeam(candidate.awayTeam) === normalizeTeam(row.homeTeam);
-          const startMatches = Math.abs(new Date(candidate.commenceTime).getTime() - gameStartAt) <= 10 * 60 * 1000;
-          return (homeMatches && awayMatches || swappedMatches) && startMatches;
+          const homeMatches =
+            normalizeTeam(candidate.homeTeam) === normalizeTeam(row.homeTeam);
+          const awayMatches =
+            normalizeTeam(candidate.awayTeam) === normalizeTeam(row.awayTeam);
+          const swappedMatches =
+            normalizeTeam(candidate.homeTeam) === normalizeTeam(row.awayTeam) &&
+            normalizeTeam(candidate.awayTeam) === normalizeTeam(row.homeTeam);
+          const startMatches =
+            Math.abs(
+              new Date(candidate.commenceTime).getTime() - gameStartAt
+            ) <=
+            10 * 60 * 1000;
+          return (
+            ((homeMatches && awayMatches) || swappedMatches) && startMatches
+          );
         });
         if (!event?.bookmakers?.length) continue;
 
@@ -77,16 +109,24 @@ export async function runClosingLineJob(): Promise<{ updated: number }> {
         const sourceBook = event.bookmakers.find((book: any) => {
           const title = normalizeTeam(book.title ?? book.key);
           const target = normalizeTeam(marketSource);
-          return title === target || title.includes(target) || target.includes(title);
+          return (
+            title === target || title.includes(target) || target.includes(title)
+          );
         });
         if (!sourceBook) continue;
-        const market = sourceBook.markets?.find((candidate: any) => candidate.key === marketKey);
-        const outcome = market?.outcomes?.find((candidate: any) =>
-          normalizeTeam(candidate.name) === normalizeTeam(selection) &&
-          (marketPoint == null ? candidate.point == null : Number(candidate.point) === marketPoint)
+        const market = sourceBook.markets?.find(
+          (candidate: any) => candidate.key === marketKey
+        );
+        const outcome = market?.outcomes?.find(
+          (candidate: any) =>
+            normalizeTeam(candidate.name) === normalizeTeam(selection) &&
+            (isNil(marketPoint)
+              ? isNil(candidate.point)
+              : Number(candidate.point) === marketPoint)
         );
         const closingOdds = Number(outcome?.price);
-        if (!outcome || !Number.isFinite(closingOdds) || closingOdds === 0) continue;
+        if (!outcome || !Number.isFinite(closingOdds) || closingOdds === 0)
+          continue;
 
         const clv = estimateClvFromAmericanOdds(oddsAtLock, closingOdds);
         await db.execute(sql`
@@ -98,7 +138,11 @@ export async function runClosingLineJob(): Promise<{ updated: number }> {
         `);
         updated++;
       } catch (err) {
-        console.warn("[ClosingLine] row failed:", row?.pickId, (err as Error)?.message ?? err);
+        console.warn(
+          "[ClosingLine] row failed:",
+          row?.pickId,
+          (err as Error)?.message ?? err
+        );
       }
     }
   } catch (err) {

@@ -52,7 +52,7 @@ export async function createApp({ serverless = false } = {}) {
     });
   }
 
-  // Normalize aliases to the selected .pro site without redirecting its apex.
+  // Keep public traffic on the canonical chalkpicks.live host.
   app.use(canonicalDomainRedirect);
   registerOAuthRoutes(app);
   // Register webhooks BEFORE body parsers (needs raw body)
@@ -1038,8 +1038,16 @@ export async function createApp({ serverless = false } = {}) {
     const header = req.headers.authorization ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     const ok =
-      verifyServiceSecret(token, process.env.SCHEDULER_SECRET, "SCHEDULER_SECRET") ||
-      verifyServiceSecret(token, process.env.CRON_SERVICE_TOKEN, "CRON_SERVICE_TOKEN");
+      verifyServiceSecret(
+        token,
+        process.env.SCHEDULER_SECRET,
+        "SCHEDULER_SECRET"
+      ) ||
+      verifyServiceSecret(
+        token,
+        process.env.CRON_SERVICE_TOKEN,
+        "CRON_SERVICE_TOKEN"
+      );
     if (!ok) return res.status(401).json({ error: "Unauthorized" });
     next();
   });

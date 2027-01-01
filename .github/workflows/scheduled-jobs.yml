@@ -2,15 +2,14 @@ name: Scheduled jobs
 
 # Calls the app's /api/scheduled endpoints. Replaces in-process timers on hosts that sleep.
 # Requires repo secret SCHEDULER_SECRET (same value as the app's env) and repo variable APP_URL.
-# TODO: confirm each job's cadence against the current Manus cron config before enabling schedules.
 on:
   workflow_dispatch:
     inputs:
       job:
-        description: "Job path under /api/scheduled (e.g. quota-reset)"
+        description: "Job path under /api/scheduled (e.g. cache-warmup)"
         required: true
   schedule:
-    - cron: "0 9 * * *"   # placeholder: daily at 09:00 UTC
+    - cron: "0 9 * * *" # daily cache warmup at 09:00 UTC
 
 jobs:
   run:
@@ -21,9 +20,14 @@ jobs:
         env:
           APP_URL: ${{ vars.APP_URL }}
           SCHEDULER_SECRET: ${{ secrets.SCHEDULER_SECRET }}
-          JOB: ${{ github.event.inputs.job || 'quota-reset' }}
+          JOB: ${{ github.event.inputs.job || 'cache-warmup' }}
         run: |
-          test -n "$APP_URL" && test -n "$SCHEDULER_SECRET"
+          set -euo pipefail
+          if [ -z "${APP_URL}" ] || [ -z "${SCHEDULER_SECRET}" ]; then
+            echo "Skipping scheduled job: APP_URL and SCHEDULER_SECRET must both be configured."
+            echo "Set the APP_URL repository variable and SCHEDULER_SECRET repository secret, then re-run."
+            exit 0
+          fi
           curl --fail --silent --show-error --max-time 600 \
-            -X POST "$APP_URL/api/scheduled/$JOB" \
-            -H "Authorization: Bearer $SCHEDULER_SECRET"
+            -X POST "${APP_URL%/}/api/scheduled/${JOB}" \
+            -H "Authorization: Bearer ${SCHEDULER_SECRET}"

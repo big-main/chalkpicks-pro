@@ -10,6 +10,7 @@ import { invokeLLM } from "../_core/llm";
 import { afterPickCreated } from "../_core/after-pick-created";
 import { buildPickDedupeKey } from "../_core/pick-dedupe";
 import { TRPCError } from "@trpc/server";
+import { isNil } from "@shared/utils";
 
 const SPORTS_LIST = [
   { key: "nfl", name: "NFL", icon: "🏈" },
@@ -151,37 +152,96 @@ export const picksRouter = router({
     )
     .mutation(async ({ input }) => {
       const db = await getDb();
-      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Market data is unavailable." });
-      const teams = input.matchup.split(/\\s+vs\\.?\\s+/i).map(team => team.trim()).filter(Boolean);
-      if (teams.length !== 2) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a matchup as Team A vs Team B." });
+      if (!db)
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Market data is unavailable.",
+        });
+      const teams = input.matchup
+        .split(/\\s+vs\\.?\\s+/i)
+        .map(team => team.trim())
+        .filter(Boolean);
+      if (teams.length !== 2)
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Enter a matchup as Team A vs Team B.",
+        });
       const now = new Date();
-      const matchingGames = await db.select().from(organizerGames).where(and(
-        eq(organizerGames.sportKey, input.sportKey),
-        gte(organizerGames.gameTime, now),
-        or(
-          and(eq(organizerGames.homeTeamName, teams[0]), eq(organizerGames.awayTeamName, teams[1])),
-          and(eq(organizerGames.homeTeamName, teams[1]), eq(organizerGames.awayTeamName, teams[0]))
+      const matchingGames = await db
+        .select()
+        .from(organizerGames)
+        .where(
+          and(
+            eq(organizerGames.sportKey, input.sportKey),
+            gte(organizerGames.gameTime, now),
+            or(
+              and(
+                eq(organizerGames.homeTeamName, teams[0]),
+                eq(organizerGames.awayTeamName, teams[1])
+              ),
+              and(
+                eq(organizerGames.homeTeamName, teams[1]),
+                eq(organizerGames.awayTeamName, teams[0])
+              )
+            )
+          )
         )
-      )).limit(10);
-      const game = matchingGames.sort((left, right) => new Date(left.gameTime).getTime() - new Date(right.gameTime).getTime())
-        .find(candidate => candidate.homeMoneyline != null && candidate.awayMoneyline != null);
-      if (!game) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "No upcoming matchup with a complete moneyline snapshot was found. No pick was published." });
+        .limit(10);
+      const game = matchingGames
+        .sort(
+          (left, right) =>
+            new Date(left.gameTime).getTime() -
+            new Date(right.gameTime).getTime()
+        )
+        .find(
+          candidate =>
+            !isNil(candidate.homeMoneyline) && !isNil(candidate.awayMoneyline)
+        );
+      if (!game)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "No upcoming matchup with a complete moneyline snapshot was found. No pick was published.",
+        });
       const gameStartAt = new Date(game.gameTime);
       const dataUpdatedAt = new Date(game.updatedAt);
-      if (Number.isNaN(gameStartAt.getTime()) || gameStartAt.getTime() <= Date.now()) {
-        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The event has already started or has an invalid start time." });
+      if (
+        Number.isNaN(gameStartAt.getTime()) ||
+        gameStartAt.getTime() <= Date.now()
+      ) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "The event has already started or has an invalid start time.",
+        });
       }
-      if (Number.isNaN(dataUpdatedAt.getTime()) || Date.now() - dataUpdatedAt.getTime() > 30 * 60 * 1000) {
-        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The available market snapshot is older than 30 minutes. Refresh data before generating a pick." });
+      if (
+        Number.isNaN(dataUpdatedAt.getTime()) ||
+        Date.now() - dataUpdatedAt.getTime() > 30 * 60 * 1000
+      ) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "The available market snapshot is older than 30 minutes. Refresh data before generating a pick.",
+        });
       }
       const homeOdds = Number(game.homeMoneyline);
       const awayOdds = Number(game.awayMoneyline);
-      if (!Number.isFinite(homeOdds) || !Number.isFinite(awayOdds) || homeOdds === 0 || awayOdds === 0) {
-        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The current moneyline snapshot is incomplete or invalid." });
+      if (
+        !Number.isFinite(homeOdds) ||
+        !Number.isFinite(awayOdds) ||
+        homeOdds === 0 ||
+        awayOdds === 0
+      ) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "The current moneyline snapshot is incomplete or invalid.",
+        });
       }
-      const impliedProbability = (americanOdds: number) => americanOdds < 0
-        ? Math.abs(americanOdds) / (Math.abs(americanOdds) + 100)
-        : 100 / (americanOdds + 100);
+      const impliedProbability = (americanOdds: number) =>
+        americanOdds < 0
+          ? Math.abs(americanOdds) / (Math.abs(americanOdds) + 100)
+          : 100 / (americanOdds + 100);
       const homeRawImplied = impliedProbability(homeOdds);
       const awayRawImplied = impliedProbability(awayOdds);
       const noVigHome = homeRawImplied / (homeRawImplied + awayRawImplied);
@@ -204,7 +264,11 @@ Choose exactly one side only if you can explain a plausible probability differen
 Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyFactors must not introduce unsupported facts.`;
       const response = await invokeLLM({
         messages: [
-          { role: "system", content: "You are a sports-market analysis assistant. Use only the supplied market data and clearly label uncertainty. Return valid JSON only." },
+          {
+            role: "system",
+            content:
+              "You are a sports-market analysis assistant. Use only the supplied market data and clearly label uncertainty. Return valid JSON only.",
+          },
           { role: "user", content: prompt },
         ],
         response_format: {
@@ -220,7 +284,12 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
                 aiAnalysis: { type: "string" },
                 keyFactors: { type: "array", items: { type: "string" } },
               },
-              required: ["recommendation", "modelProbability", "aiAnalysis", "keyFactors"],
+              required: [
+                "recommendation",
+                "modelProbability",
+                "aiAnalysis",
+                "keyFactors",
+              ],
               additionalProperties: false,
             },
           },
@@ -228,25 +297,65 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
       });
       const rawContent = response.choices[0]?.message?.content;
       const content = typeof rawContent === "string" ? rawContent : null;
-      if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI generation failed." });
-      let parsed: { recommendation: string; modelProbability: number; aiAnalysis: string; keyFactors: string[] };
-      try { parsed = JSON.parse(content); }
-      catch { throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "AI response parsing failed." }); }
+      if (!content)
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "AI generation failed.",
+        });
+      let parsed: {
+        recommendation: string;
+        modelProbability: number;
+        aiAnalysis: string;
+        keyFactors: string[];
+      };
+      try {
+        parsed = JSON.parse(content);
+      } catch {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "AI response parsing failed.",
+        });
+      }
       const selected = parsed.recommendation.trim().toLowerCase();
-      const selectsHome = selected.includes(String(game.homeTeamName).toLowerCase());
-      const selectsAway = selected.includes(String(game.awayTeamName).toLowerCase());
-      if (selectsHome === selectsAway) throw new TRPCError({ code: "BAD_REQUEST", message: "The model did not select exactly one team from the supplied market." });
+      const selectsHome = selected.includes(
+        String(game.homeTeamName).toLowerCase()
+      );
+      const selectsAway = selected.includes(
+        String(game.awayTeamName).toLowerCase()
+      );
+      if (selectsHome === selectsAway)
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "The model did not select exactly one team from the supplied market.",
+        });
       const chosenOdds = selectsHome ? homeOdds : awayOdds;
       const selectedNoVig = selectsHome ? noVigHome : noVigAway;
       const modelProbability = Number(parsed.modelProbability);
-      if (!Number.isFinite(modelProbability) || modelProbability <= 0 || modelProbability >= 1) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "The model returned an invalid probability estimate." });
+      if (
+        !Number.isFinite(modelProbability) ||
+        modelProbability <= 0 ||
+        modelProbability >= 1
+      ) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "The model returned an invalid probability estimate.",
+        });
       }
       const confidenceScore = Math.round(modelProbability * 100);
       const probabilityEdge = modelProbability - selectedNoVig;
-      const profitPerUnit = chosenOdds > 0 ? chosenOdds / 100 : 100 / Math.abs(chosenOdds);
-      const edgeScore = Math.round((modelProbability * profitPerUnit - (1 - modelProbability)) * 10000) / 100;
-      if (probabilityEdge <= 0 || edgeScore <= 0) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The model did not identify positive expected value against the current market price. No pick was published." });
+      const profitPerUnit =
+        chosenOdds > 0 ? chosenOdds / 100 : 100 / Math.abs(chosenOdds);
+      const edgeScore =
+        Math.round(
+          (modelProbability * profitPerUnit - (1 - modelProbability)) * 10000
+        ) / 100;
+      if (probabilityEdge <= 0 || edgeScore <= 0)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "The model did not identify positive expected value against the current market price. No pick was published.",
+        });
       const pickDate = gameStartAt.toISOString().slice(0, 10);
       const homeTeam = String(game.homeTeamName);
       const awayTeam = String(game.awayTeamName);
@@ -261,12 +370,24 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
           homeTeam,
           awayTeam,
           recommendation: parsed.recommendation,
-          dedupeKey: buildPickDedupeKey({ sportKey: input.sportKey, pickDate, homeTeam, awayTeam, pickType: "moneyline", recommendation: parsed.recommendation }),
+          dedupeKey: buildPickDedupeKey({
+            sportKey: input.sportKey,
+            pickDate,
+            homeTeam,
+            awayTeam,
+            pickType: "moneyline",
+            recommendation: parsed.recommendation,
+          }),
           odds: Math.round(chosenOdds),
           confidenceScore,
           edgeScore: String(edgeScore),
           aiAnalysis: parsed.aiAnalysis,
-          keyFactors: [...(parsed.keyFactors ?? []), `Market snapshot updated ${dataUpdatedAt.toISOString()}`, `Event starts ${gameStartAt.toISOString()}`, `No-vig market probability ${(selectedNoVig * 100).toFixed(2)}%`],
+          keyFactors: [
+            ...(parsed.keyFactors ?? []),
+            `Market snapshot updated ${dataUpdatedAt.toISOString()}`,
+            `Event starts ${gameStartAt.toISOString()}`,
+            `No-vig market probability ${(selectedNoVig * 100).toFixed(2)}%`,
+          ],
           result: "pending",
           isActive: false,
           isFeatured: confidenceScore >= 80,
@@ -274,47 +395,124 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
       } catch (error) {
         const dbError = error as { code?: string; errno?: number };
         if (dbError.code === "ER_DUP_ENTRY" || dbError.errno === 1062) {
-          throw new TRPCError({ code: "CONFLICT", message: "This exact pick has already been published." });
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "This exact pick has already been published.",
+          });
         }
         throw error;
       }
       const ledgerPickId = await afterPickCreated(inserted, {
-        sportKey: input.sportKey, homeTeam, awayTeam, recommendation: parsed.recommendation,
-        pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, edgeScore,
-        marketSource: "games-table", marketSnapshotAt: dataUpdatedAt.toISOString(),
-        marketSelection: selectsHome ? homeTeam : awayTeam, marketPoint: null,
-        pickDate, gameStartAt, tier: "premium",
+        sportKey: input.sportKey,
+        homeTeam,
+        awayTeam,
+        recommendation: parsed.recommendation,
+        pickType: "moneyline",
+        odds: Math.round(chosenOdds),
+        confidenceScore,
+        edgeScore,
+        marketSource: "games-table",
+        marketSnapshotAt: dataUpdatedAt.toISOString(),
+        marketSelection: selectsHome ? homeTeam : awayTeam,
+        marketPoint: null,
+        pickDate,
+        gameStartAt,
+        tier: "premium",
       });
       if (ledgerPickId === null) {
-        await db.update(picks).set({ isActive: false }).where(eq(picks.id, Number((inserted as any).insertId)));
-        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The pick could not be locked to the public pre-game ledger, so it was not published." });
+        await db
+          .update(picks)
+          .set({ isActive: false })
+          .where(eq(picks.id, Number((inserted as any).insertId)));
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "The pick could not be locked to the public pre-game ledger, so it was not published.",
+        });
       }
-      await db.update(picks).set({ isActive: true }).where(eq(picks.id, Number((inserted as any).insertId)));
+      await db
+        .update(picks)
+        .set({ isActive: true })
+        .where(eq(picks.id, Number((inserted as any).insertId)));
       const n8nPicksUrl = process.env.N8N_PICKS_WEBHOOK_URL;
       if (n8nPicksUrl) {
         fetch(n8nPicksUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ event_type: "pick.created", pick_id: (inserted as any).insertId, sport_key: input.sportKey, secret: process.env.N8N_WEBHOOK_SECRET }),
+          body: JSON.stringify({
+            event_type: "pick.created",
+            pick_id: (inserted as any).insertId,
+            sport_key: input.sportKey,
+            secret: process.env.N8N_WEBHOOK_SECRET,
+          }),
           signal: AbortSignal.timeout(5000),
         }).catch(error => console.warn("[n8n] picks webhook failed:", error));
       }
       if (confidenceScore >= 80) {
-        sendEVAlert({ sport: input.sportKey, team: parsed.recommendation, betType: "moneyline", ev: edgeScore, odds: Math.round(chosenOdds), confidence: confidenceScore })
-          .catch(error => console.warn("[picks] EV push alert failed:", error));
+        sendEVAlert({
+          sport: input.sportKey,
+          team: parsed.recommendation,
+          betType: "moneyline",
+          ev: edgeScore,
+          odds: Math.round(chosenOdds),
+          confidence: confidenceScore,
+        }).catch(error => console.warn("[picks] EV push alert failed:", error));
       }
       return {
         success: true,
-        pick: { ...parsed, id: (inserted as any).insertId, pickType: "moneyline", odds: Math.round(chosenOdds), confidenceScore, edgeScore, gameStartAt: gameStartAt.toISOString() },
+        pick: {
+          ...parsed,
+          id: (inserted as any).insertId,
+          pickType: "moneyline",
+          odds: Math.round(chosenOdds),
+          confidenceScore,
+          edgeScore,
+          gameStartAt: gameStartAt.toISOString(),
+        },
       };
     }),
   performance: publicProcedure.query(async () => {
     const db = await getDb();
     const empty = {
-      overall: { wins: 0, losses: 0, pushes: 0, winRate: 0, roi: null as number | null, roiSample: 0, clvAverage: null as number | null, clvSample: 0, totalPicks: 0, currentStreak: 0, longestStreak: 0 },
-      bySport: [] as Array<{ sport: string; wins: number; losses: number; pushes: number; winRate: number; roi: number | null; roiSample: number; clvAverage: number | null; clvSample: number }>,
-      monthlyTrend: [] as Array<{ month: string; winRate: number; roi: number | null; roiSample: number; clvAverage: number | null; clvSample: number; picks: number }>,
-      byPickType: [] as Array<{ type: string; wins: number; losses: number; winRate: number }>,
+      overall: {
+        wins: 0,
+        losses: 0,
+        pushes: 0,
+        winRate: 0,
+        roi: null as number | null,
+        roiSample: 0,
+        clvAverage: null as number | null,
+        clvSample: 0,
+        totalPicks: 0,
+        currentStreak: 0,
+        longestStreak: 0,
+      },
+      bySport: [] as Array<{
+        sport: string;
+        wins: number;
+        losses: number;
+        pushes: number;
+        winRate: number;
+        roi: number | null;
+        roiSample: number;
+        clvAverage: number | null;
+        clvSample: number;
+      }>,
+      monthlyTrend: [] as Array<{
+        month: string;
+        winRate: number;
+        roi: number | null;
+        roiSample: number;
+        clvAverage: number | null;
+        clvSample: number;
+        picks: number;
+      }>,
+      byPickType: [] as Array<{
+        type: string;
+        wins: number;
+        losses: number;
+        winRate: number;
+      }>,
     };
     if (!db) return empty;
     try {
@@ -330,40 +528,90 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         ORDER BY COALESCE(gradedAt, lockedAt) DESC
       `);
       const resultSet = (raw as any)[0] ?? raw;
-      const rows = (Array.isArray(resultSet) ? resultSet : []) as Array<Record<string, any>>;
-      const settled = rows.filter(row => ['win', 'loss', 'push', 'void'].includes(String(row.result)));
-      const wins = settled.filter(row => row.result === 'win').length;
-      const losses = settled.filter(row => row.result === 'loss').length;
-      const pushes = settled.filter(row => row.result === 'push').length;
+      const rows = (Array.isArray(resultSet) ? resultSet : []) as Array<
+        Record<string, any>
+      >;
+      const settled = rows.filter(row =>
+        ["win", "loss", "push", "void"].includes(String(row.result))
+      );
+      const wins = settled.filter(row => row.result === "win").length;
+      const losses = settled.filter(row => row.result === "loss").length;
+      const pushes = settled.filter(row => row.result === "push").length;
       const decisionCount = wins + losses;
-      const winRate = decisionCount ? Math.round((wins / decisionCount) * 1000) / 10 : 0;
-      const validOddsRows = settled.filter(row => ['win', 'loss'].includes(String(row.result)) && Number.isFinite(Number(row.oddsAtLock)) && Number(row.oddsAtLock) !== 0);
+      const winRate = decisionCount
+        ? Math.round((wins / decisionCount) * 1000) / 10
+        : 0;
+      const validOddsRows = settled.filter(
+        row =>
+          ["win", "loss"].includes(String(row.result)) &&
+          Number.isFinite(Number(row.oddsAtLock)) &&
+          Number(row.oddsAtLock) !== 0
+      );
       const totalStaked = validOddsRows.length * 100;
       const totalProfit = validOddsRows.reduce((sum, row) => {
         const odds = Number(row.oddsAtLock);
-        if (row.result === 'loss') return sum - 100;
+        if (row.result === "loss") return sum - 100;
         return sum + (odds > 0 ? odds : 10000 / Math.abs(odds));
       }, 0);
-      const roi = totalStaked ? Math.round((totalProfit / totalStaked) * 10000) / 100 : null;
-      const clvValues = settled.filter(row => row.clvValue != null).map(row => Number(row.clvValue)).filter(Number.isFinite);
-      const clvAverage = clvValues.length ? Math.round((clvValues.reduce((sum, value) => sum + value, 0) / clvValues.length) * 100) / 100 : null;
+      const roi = totalStaked
+        ? Math.round((totalProfit / totalStaked) * 10000) / 100
+        : null;
+      const clvValues = settled
+        .filter(row => !isNil(row.clvValue))
+        .map(row => Number(row.clvValue))
+        .filter(Number.isFinite);
+      const clvAverage = clvValues.length
+        ? Math.round(
+            (clvValues.reduce((sum, value) => sum + value, 0) /
+              clvValues.length) *
+              100
+          ) / 100
+        : null;
       const summarize = (group: Array<Record<string, any>>) => {
-        const groupWins = group.filter(row => row.result === 'win').length;
-        const groupLosses = group.filter(row => row.result === 'loss').length;
-        const groupPushes = group.filter(row => row.result === 'push').length;
-        const groupOddsRows = group.filter(row => ['win', 'loss'].includes(String(row.result)) && Number.isFinite(Number(row.oddsAtLock)) && Number(row.oddsAtLock) !== 0);
+        const groupWins = group.filter(row => row.result === "win").length;
+        const groupLosses = group.filter(row => row.result === "loss").length;
+        const groupPushes = group.filter(row => row.result === "push").length;
+        const groupOddsRows = group.filter(
+          row =>
+            ["win", "loss"].includes(String(row.result)) &&
+            Number.isFinite(Number(row.oddsAtLock)) &&
+            Number(row.oddsAtLock) !== 0
+        );
         const groupProfit = groupOddsRows.reduce((sum, row) => {
           const odds = Number(row.oddsAtLock);
-          return sum + (row.result === 'loss' ? -100 : odds > 0 ? odds : 10000 / Math.abs(odds));
+          return (
+            sum +
+            (row.result === "loss"
+              ? -100
+              : odds > 0
+                ? odds
+                : 10000 / Math.abs(odds))
+          );
         }, 0);
-        const groupClv = group.filter(row => row.clvValue != null).map(row => Number(row.clvValue)).filter(Number.isFinite);
+        const groupClv = group
+          .filter(row => !isNil(row.clvValue))
+          .map(row => Number(row.clvValue))
+          .filter(Number.isFinite);
         const decisions = groupWins + groupLosses;
         return {
-          wins: groupWins, losses: groupLosses, pushes: groupPushes,
-          winRate: decisions ? Math.round((groupWins / decisions) * 1000) / 10 : 0,
-          roi: groupOddsRows.length ? Math.round((groupProfit / (groupOddsRows.length * 100)) * 10000) / 100 : null,
+          wins: groupWins,
+          losses: groupLosses,
+          pushes: groupPushes,
+          winRate: decisions
+            ? Math.round((groupWins / decisions) * 1000) / 10
+            : 0,
+          roi: groupOddsRows.length
+            ? Math.round((groupProfit / (groupOddsRows.length * 100)) * 10000) /
+              100
+            : null,
           roiSample: groupOddsRows.length,
-          clvAverage: groupClv.length ? Math.round((groupClv.reduce((sum, value) => sum + value, 0) / groupClv.length) * 100) / 100 : null,
+          clvAverage: groupClv.length
+            ? Math.round(
+                (groupClv.reduce((sum, value) => sum + value, 0) /
+                  groupClv.length) *
+                  100
+              ) / 100
+            : null,
           clvSample: groupClv.length,
         };
       };
@@ -371,38 +619,91 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
       const typeGroups = new Map<string, Array<Record<string, any>>>();
       const monthGroups = new Map<string, Array<Record<string, any>>>();
       for (const row of settled) {
-        const sport = String(row.sportKey ?? 'Unknown').toUpperCase();
-        const type = String(row.pickType ?? 'unknown').replace(/_/g, ' ');
+        const sport = String(row.sportKey ?? "Unknown").toUpperCase();
+        const type = String(row.pickType ?? "unknown").replace(/_/g, " ");
         const date = new Date(row.gradedAt ?? row.lockedAt);
-        const month = Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString('en-US', { month: 'short', year: '2-digit' });
+        const month = Number.isNaN(date.getTime())
+          ? "Unknown"
+          : date.toLocaleString("en-US", { month: "short", year: "2-digit" });
         sportGroups.set(sport, [...(sportGroups.get(sport) ?? []), row]);
         typeGroups.set(type, [...(typeGroups.get(type) ?? []), row]);
         monthGroups.set(month, [...(monthGroups.get(month) ?? []), row]);
       }
-      const bySport = Array.from(sportGroups.entries()).map(([sport, group]) => ({ sport, ...summarize(group) }));
-      const byPickType = Array.from(typeGroups.entries()).map(([type, group]) => {
-        const metrics = summarize(group);
-        return { type: type.replace(/\\b\\w/g, character => character.toUpperCase()), wins: metrics.wins, losses: metrics.losses, winRate: metrics.winRate };
-      });
-      const monthlyTrend = Array.from(monthGroups.entries()).sort((left, right) =>
-        new Date(left[1][0].gradedAt ?? left[1][0].lockedAt).getTime() -
-        new Date(right[1][0].gradedAt ?? right[1][0].lockedAt).getTime()
-      ).slice(-12).map(([month, group]) => {
-        const metrics = summarize(group);
-        return { month: month.split(' ')[0], winRate: metrics.winRate, roi: metrics.roi, roiSample: metrics.roiSample, clvAverage: metrics.clvAverage, clvSample: metrics.clvSample, picks: metrics.wins + metrics.losses };
-      });
-      const streakRows = settled.filter(row => row.result === 'win' || row.result === 'loss').sort((left, right) => new Date(right.gradedAt ?? right.lockedAt).getTime() - new Date(left.gradedAt ?? left.lockedAt).getTime());
+      const bySport = Array.from(sportGroups.entries()).map(
+        ([sport, group]) => ({ sport, ...summarize(group) })
+      );
+      const byPickType = Array.from(typeGroups.entries()).map(
+        ([type, group]) => {
+          const metrics = summarize(group);
+          return {
+            type: type.replace(/\\b\\w/g, character => character.toUpperCase()),
+            wins: metrics.wins,
+            losses: metrics.losses,
+            winRate: metrics.winRate,
+          };
+        }
+      );
+      const monthlyTrend = Array.from(monthGroups.entries())
+        .sort(
+          (left, right) =>
+            new Date(left[1][0].gradedAt ?? left[1][0].lockedAt).getTime() -
+            new Date(right[1][0].gradedAt ?? right[1][0].lockedAt).getTime()
+        )
+        .slice(-12)
+        .map(([month, group]) => {
+          const metrics = summarize(group);
+          return {
+            month: month.split(" ")[0],
+            winRate: metrics.winRate,
+            roi: metrics.roi,
+            roiSample: metrics.roiSample,
+            clvAverage: metrics.clvAverage,
+            clvSample: metrics.clvSample,
+            picks: metrics.wins + metrics.losses,
+          };
+        });
+      const streakRows = settled
+        .filter(row => row.result === "win" || row.result === "loss")
+        .sort(
+          (left, right) =>
+            new Date(right.gradedAt ?? right.lockedAt).getTime() -
+            new Date(left.gradedAt ?? left.lockedAt).getTime()
+        );
       let currentStreak = 0;
-      for (const row of streakRows) { if (row.result === 'win') currentStreak++; else break; }
+      for (const row of streakRows) {
+        if (row.result === "win") currentStreak++;
+        else break;
+      }
       let longestStreak = 0;
       let runningStreak = 0;
-      for (const row of [...streakRows].reverse()) { if (row.result === 'win') { runningStreak++; longestStreak = Math.max(longestStreak, runningStreak); } else { runningStreak = 0; } }
+      for (const row of [...streakRows].reverse()) {
+        if (row.result === "win") {
+          runningStreak++;
+          longestStreak = Math.max(longestStreak, runningStreak);
+        } else {
+          runningStreak = 0;
+        }
+      }
       return {
-        overall: { wins, losses, pushes, winRate, roi, roiSample: validOddsRows.length, clvAverage, clvSample: clvValues.length, totalPicks: rows.length, currentStreak, longestStreak },
-        bySport, monthlyTrend, byPickType,
+        overall: {
+          wins,
+          losses,
+          pushes,
+          winRate,
+          roi,
+          roiSample: validOddsRows.length,
+          clvAverage,
+          clvSample: clvValues.length,
+          totalPicks: rows.length,
+          currentStreak,
+          longestStreak,
+        },
+        bySport,
+        monthlyTrend,
+        byPickType,
       };
     } catch (error) {
-      console.warn('[Picks] public ledger performance query failed:', error);
+      console.warn("[Picks] public ledger performance query failed:", error);
       return empty;
     }
   }),
@@ -427,21 +728,25 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
         LIMIT ${limit}
       `);
       const resultSet = (raw as any)[0] ?? raw;
-      const recent = (Array.isArray(resultSet) ? resultSet : []).map((row: any) => ({
-        id: Number(row.pickId),
-        sportKey: String(row.sportKey ?? "unknown"),
-        pickType: String(row.pickType ?? "unknown"),
-        homeTeam: row.homeTeam ?? null,
-        awayTeam: row.awayTeam ?? null,
-        recommendation: String(row.recommendation ?? ""),
-        odds: row.odds == null ? null : Number(row.odds),
-        confidenceScore: row.confidenceScore == null ? null : Number(row.confidenceScore),
-        edgeScore: row.edgeScore == null ? null : Number(row.edgeScore),
-        result: String(row.result),
-        tier: "public",
-        createdAt: row.lockedAt,
-        contentHash: row.contentHash,
-      }));
+      const recent = (Array.isArray(resultSet) ? resultSet : []).map(
+        (row: any) => ({
+          id: Number(row.pickId),
+          sportKey: String(row.sportKey ?? "unknown"),
+          pickType: String(row.pickType ?? "unknown"),
+          homeTeam: row.homeTeam ?? null,
+          awayTeam: row.awayTeam ?? null,
+          recommendation: String(row.recommendation ?? ""),
+          odds: isNil(row.odds) ? null : Number(row.odds),
+          confidenceScore: isNil(row.confidenceScore)
+            ? null
+            : Number(row.confidenceScore),
+          edgeScore: isNil(row.edgeScore) ? null : Number(row.edgeScore),
+          result: String(row.result),
+          tier: "public",
+          createdAt: row.lockedAt,
+          contentHash: row.contentHash,
+        })
+      );
       return { picks: recent };
     }),
 

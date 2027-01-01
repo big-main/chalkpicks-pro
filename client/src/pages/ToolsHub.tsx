@@ -398,52 +398,53 @@ export default function ToolsHub() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: idx * 0.05 }}
                 >
-                  <Link href={tool.href}>
-                    <a className="group relative h-full block">
+                  <Link
+                    href={tool.href}
+                    className="group relative h-full block"
+                  >
+                    <div
+                      className="relative h-full p-5 rounded-xl border border-white/10 bg-gradient-to-br from-white/5 to-transparent hover:from-white/8 transition-all duration-300 cursor-pointer overflow-hidden"
+                      style={{
+                        borderColor: `${tool.color}20`,
+                        background: `linear-gradient(135deg, ${tool.color}05 0%, transparent 100%)`,
+                      }}
+                    >
+                      {/* Glow on hover */}
                       <div
-                        className="relative h-full p-5 rounded-xl border border-white/10 bg-gradient-to-br from-white/5 to-transparent hover:from-white/8 transition-all duration-300 cursor-pointer overflow-hidden"
+                        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
                         style={{
-                          borderColor: `${tool.color}20`,
-                          background: `linear-gradient(135deg, ${tool.color}05 0%, transparent 100%)`,
+                          background: `radial-gradient(circle at center, ${tool.color}10 0%, transparent 70%)`,
                         }}
-                      >
-                        {/* Glow on hover */}
+                      />
+
+                      {/* Content */}
+                      <div className="relative z-10">
                         <div
-                          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+                          className="w-10 h-10 rounded-lg flex items-center justify-center mb-3"
                           style={{
-                            background: `radial-gradient(circle at center, ${tool.color}10 0%, transparent 70%)`,
+                            background: `${tool.color}15`,
+                            color: tool.color,
                           }}
-                        />
+                        >
+                          <Icon className="w-5 h-5" />
+                        </div>
 
-                        {/* Content */}
-                        <div className="relative z-10">
-                          <div
-                            className="w-10 h-10 rounded-lg flex items-center justify-center mb-3"
-                            style={{
-                              background: `${tool.color}15`,
-                              color: tool.color,
-                            }}
-                          >
-                            <Icon className="w-5 h-5" />
-                          </div>
+                        <h3 className="font-bold text-white mb-2 text-sm">
+                          {tool.label}
+                        </h3>
+                        <p className="text-xs text-white/50 line-clamp-3 mb-4">
+                          {tool.desc}
+                        </p>
 
-                          <h3 className="font-bold text-white mb-2 text-sm">
-                            {tool.label}
-                          </h3>
-                          <p className="text-xs text-white/50 line-clamp-3 mb-4">
-                            {tool.desc}
-                          </p>
-
-                          <div
-                            className="flex items-center gap-1 text-xs font-semibold"
-                            style={{ color: tool.color }}
-                          >
-                            Open Tool
-                            <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-                          </div>
+                        <div
+                          className="flex items-center gap-1 text-xs font-semibold"
+                          style={{ color: tool.color }}
+                        >
+                          Open Tool
+                          <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                         </div>
                       </div>
-                    </a>
+                    </div>
                   </Link>
                 </motion.div>
               );

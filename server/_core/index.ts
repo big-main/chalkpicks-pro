@@ -53,7 +53,7 @@ async function startServer() {
   }
 
   server.listen(port, "0.0.0.0", () => {
-    console.warn(`Server running on http://localhost:${port}/`);
+    console.warn(`Server listening on port ${port}`);
     // Initialize WebSocket for real-time updates
     initializeWebSocket(server);
     if (shouldRunBackgroundJobs()) {

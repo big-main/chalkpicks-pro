@@ -69,6 +69,9 @@ export default tseslint.config(
       // gitignored locally but ESLint does not read nested .gitignore files.
       "ios/App/App/public/",
       "android/app/src/main/assets/public/",
+      // SwiftPM writes resolved Capacitor artifacts under .build after package resolve.
+      "**/.build/",
+      "**/DerivedData/",
       "**/__pycache__/",
       "drizzle/meta/",
       "scripts/",

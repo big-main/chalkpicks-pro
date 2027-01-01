@@ -32,8 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sitemap and public XML routes no longer leave filesystem imports as unawaited promises.
 - Third-party `pnpm/action-setup` workflow steps are pinned to commit SHAs.
 - Elo seed script requires `ELO_BASE_URL` and no longer hardcodes a clear-text localhost URL.
-- ESLint ignores Capacitor-copied web assets so `pnpm lint` stays clean after a native sync.
+- ESLint ignores Capacitor-copied web assets and SwiftPM `.build` output so `pnpm lint` stays clean after a native sync or package resolve.
 - Public pick verification now reports a temporary outage when the ledger database is unavailable, instead of claiming the hash was not found.
+- iOS Swift packages are locked in `Package.resolved` so native dependency versions stay pinned.
+- Dev server startup log no longer prints a clear-text `http://` URL.
 
 ### Changed
 

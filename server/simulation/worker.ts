@@ -75,6 +75,7 @@ function validate(req: SimulationRequest): void {
   if (req.players.length < 1 || req.players.length > 60) throw new Error("players must contain 1..60 entries");
   if (req.props.length < 1 || req.props.length > 60) throw new Error("props must contain 1..60 entries");
   if ((req.slips?.length ?? 0) > 30) throw new Error("slips cannot exceed 30");
+  if (req.gamePaceVolatility !== undefined && (!Number.isFinite(req.gamePaceVolatility) || req.gamePaceVolatility < 0 || req.gamePaceVolatility > 0.5)) throw new Error("gamePaceVolatility must be between 0 and 0.5");
   const playerIds = new Set<string>();
   for (const p of req.players) {
     if (!p.playerId || playerIds.has(p.playerId)) throw new Error("playerId values must be unique and non-empty");
@@ -98,6 +99,8 @@ function validate(req: SimulationRequest): void {
     if (new Set(slip.propIds).size !== slip.propIds.length) throw new Error(`duplicate prop IDs in slip ${slip.slipId}`);
     for (const id of slip.propIds) if (!propIds.has(id)) throw new Error(`unknown prop ${id} in slip ${slip.slipId}`);
     if (!Number.isFinite(slip.offeredMultiplier) || slip.offeredMultiplier < 0) throw new Error(`invalid offered multiplier in ${slip.slipId}`);
+    if (slip.pushMode === "tier_drop" && !slip.payoutTableByActiveAndHits) throw new Error(`tier_drop requires an exact payout table: ${slip.slipId}`);
+    if (slip.pushMode === "refund_single" && slip.propIds.length !== 1) throw new Error(`refund_single is valid only for one-leg slips: ${slip.slipId}`);
     if (slip.payoutTableByActiveAndHits) {
       for (let active = 0; active <= slip.propIds.length; active++) {
         for (let hits = 0; hits <= active; hits++) {
@@ -216,7 +219,7 @@ function run(req: SimulationRequest): SimulationResponse {
     for (let t = 0; t < trials; t++) variance += (samples[t] - mean) ** 2;
     const pOver = over / trials, pUnder = under / trials, pPush = push / trials;
     const pSide = prop.side === "over" ? pOver : pUnder;
-    const pBreakeven = prop.decimalOdds == null ? null : (1 - pPush / 1) / prop.decimalOdds;
+    const pBreakeven = prop.decimalOdds == null ? null : (1 - pPush) / prop.decimalOdds;
     const straightEvPct = prop.decimalOdds == null ? null : (pSide * prop.decimalOdds + pPush - 1) * 100;
     return { propId: prop.propId, playerId: prop.playerId, market: prop.market, line: prop.line, side: prop.side,
       mean, median: quantile(sorted, 0.5), std: Math.sqrt(variance / trials), p25: quantile(sorted, 0.25), p75: quantile(sorted, 0.75),

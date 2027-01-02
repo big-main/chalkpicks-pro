@@ -23,7 +23,8 @@
     "mobile:add": "npx cap add ios && npx cap add android",
     "dev:check": "node scripts/dev-server-check.mjs",
     "cockroach:check": "node scripts/check-cockroach-sidecar.mjs",
-    "props:ingest": "node scripts/ingest-prop-snapshots.mjs"
+    "props:ingest": "node scripts/ingest-prop-snapshots.mjs",
+    "sim:calibrate": "tsx scripts/calibrate-simulation.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.94.0",

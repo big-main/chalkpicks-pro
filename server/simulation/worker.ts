@@ -1,0 +1,257 @@
+import { parentPort } from "node:worker_threads";
+import { performance } from "node:perf_hooks";
+import type {
+  Cs2MapInput, Cs2MapSummary, PropSimulationResult, SimulationRequest,
+  SimulationResponse, SimulationSlip, SlipSimulationResult
+} from "./types.js";
+
+const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+const logit = (p: number) => { const v = clamp(p, 0.005, 0.995); return Math.log(v / (1 - v)); };
+const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+
+class Rng {
+  private state: number;
+  private spare: number | null = null;
+  constructor(seed: number) { this.state = seed >>> 0 || 0x9e3779b9; }
+  next(): number {
+    let t = (this.state += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    const v = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return clamp(v, 1e-12, 1 - 1e-12);
+  }
+  normal(): number {
+    if (this.spare !== null) { const v = this.spare; this.spare = null; return v; }
+    const r = Math.sqrt(-2 * Math.log(this.next()));
+    const a = 2 * Math.PI * this.next();
+    this.spare = r * Math.sin(a);
+    return r * Math.cos(a);
+  }
+  gamma(shape: number, scale: number): number {
+    if (shape <= 0 || scale <= 0) return 0;
+    if (shape < 1) return this.gamma(shape + 1, scale) * Math.pow(this.next(), 1 / shape);
+    const d = shape - 1 / 3, c = 1 / Math.sqrt(9 * d);
+    for (;;) {
+      const x = this.normal(); let v = 1 + c * x;
+      if (v <= 0) continue;
+      v = v * v * v;
+      const u = this.next();
+      if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v * scale;
+    }
+  }
+  poisson(lambda: number): number {
+    if (lambda <= 0) return 0;
+    if (lambda < 30) {
+      const limit = Math.exp(-lambda); let product = 1, count = 0;
+      do { count++; product *= this.next(); } while (product > limit);
+      return count - 1;
+    }
+    // Hörmann PTRS transformed rejection; exact Poisson sampling for large lambda.
+    const root = Math.sqrt(lambda), b = 0.931 + 2.53 * root, a = -0.059 + 0.02483 * b;
+    const invAlpha = 1.1239 + 1.1328 / (b - 3.4), vr = 0.9277 - 3.6224 / (b - 2);
+    const logLambda = Math.log(lambda);
+    const logFact = (k: number) => {
+      if (k < 2) return 0;
+      if (k < 128) { let s = 0; for (let i = 2; i <= k; i++) s += Math.log(i); return s; }
+      return (k + 0.5) * Math.log(k) - k + 0.9189385332046727 + 1 / (12 * k);
+    };
+    for (;;) {
+      const u = this.next() - 0.5, v = this.next(), us = 0.5 - Math.abs(u);
+      const k = Math.floor(((2 * a) / us + b) * u + lambda + 0.43);
+      if (us >= 0.07 && v <= vr && k >= 0) return k;
+      if (k < 0 || (us < 0.013 && v > us)) continue;
+      if (Math.log(v * invAlpha / (a / (us * us) + b)) <= -lambda + k * logLambda - logFact(k)) return k;
+    }
+  }
+  negBin(mu: number, k: number | null): number {
+    if (mu <= 0) return 0;
+    return k === null ? this.poisson(mu) : this.poisson(this.gamma(k, mu / k));
+  }
+}
+
+function validate(req: SimulationRequest): void {
+  if (!req || typeof req.requestId !== "string" || !req.requestId.trim()) throw new Error("requestId is required");
+  if (!Number.isInteger(req.trials) || req.trials < 100 || req.trials > 100_000) throw new Error("trials must be an integer from 100 to 100000");
+  if (req.players.length < 1 || req.players.length > 60) throw new Error("players must contain 1..60 entries");
+  if (req.props.length < 1 || req.props.length > 60) throw new Error("props must contain 1..60 entries");
+  if ((req.slips?.length ?? 0) > 30) throw new Error("slips cannot exceed 30");
+  const playerIds = new Set<string>();
+  for (const p of req.players) {
+    if (!p.playerId || playerIds.has(p.playerId)) throw new Error("playerId values must be unique and non-empty");
+    playerIds.add(p.playerId);
+    if (!p.teamId || !Number.isFinite(p.mean) || p.mean < 0 || p.mean > 1000) throw new Error(`invalid player projection: ${p.playerId}`);
+    if (p.dispersionK !== null && (!Number.isFinite(p.dispersionK) || p.dispersionK <= 0)) throw new Error(`invalid dispersionK: ${p.playerId}`);
+    if (p.paceLoading !== undefined && (!Number.isFinite(p.paceLoading) || p.paceLoading < 0 || p.paceLoading > 2)) throw new Error(`invalid paceLoading: ${p.playerId}`);
+  }
+  const propIds = new Set<string>();
+  for (const p of req.props) {
+    if (!p.propId || propIds.has(p.propId)) throw new Error("propId values must be unique and non-empty");
+    propIds.add(p.propId);
+    if (!playerIds.has(p.playerId)) throw new Error(`unknown playerId for prop ${p.propId}`);
+    if (!Number.isFinite(p.line) || p.line < 0) throw new Error(`invalid line for prop ${p.propId}`);
+    if (p.decimalOdds != null && (!Number.isFinite(p.decimalOdds) || p.decimalOdds <= 1)) throw new Error(`invalid decimal odds for prop ${p.propId}`);
+  }
+  for (const slip of req.slips ?? []) {
+    if (!slip.slipId || !slip.propIds.length || slip.propIds.length > 12) throw new Error("slips require an ID and 1..12 legs");
+    if (new Set(slip.propIds).size !== slip.propIds.length) throw new Error(`duplicate prop IDs in slip ${slip.slipId}`);
+    for (const id of slip.propIds) if (!propIds.has(id)) throw new Error(`unknown prop ${id} in slip ${slip.slipId}`);
+    if (!Number.isFinite(slip.offeredMultiplier) || slip.offeredMultiplier < 0) throw new Error(`invalid offered multiplier in ${slip.slipId}`);
+    if (slip.payoutTableByActiveAndHits) {
+      for (let active = 0; active <= slip.propIds.length; active++) {
+        for (let hits = 0; hits <= active; hits++) {
+          const key = `${active}:${hits}`;
+          const value = slip.payoutTableByActiveAndHits[key];
+          if (!Number.isFinite(value) || value < 0) throw new Error(`incomplete or invalid payout table for ${slip.slipId}: missing ${key}`);
+        }
+      }
+    }
+  }
+  if (req.sport === "cs2") {
+    if (!req.cs2Maps?.length || req.cs2Maps.length > 5) throw new Error("CS2 requests require 1..5 map inputs");
+    for (const m of req.cs2Maps) {
+      for (const [label, p] of [["CT", m.team0CtRoundWinProb], ["T", m.team0TRoundWinProb]] as const) {
+        if (!Number.isFinite(p) || p <= 0 || p >= 1) throw new Error(`invalid Team 0 ${label} round probability on map ${m.mapNumber}`);
+      }
+    }
+  }
+}
+
+interface MapOutcome { rounds: number; team0Win: boolean; }
+function simulateCs2Map(rng: Rng, map: Cs2MapInput): MapOutcome {
+  const startCt0 = map.startingCtTeam === null ? rng.next() < 0.5 : map.startingCtTeam === 0;
+  const shock = rng.normal() * (map.mapSkillVolatility ?? 0.22);
+  const ct = logit(map.team0CtRoundWinProb) + shock;
+  const t = logit(map.team0TRoundWinProb) + shock;
+  const pistolCt = logit(map.team0CtPistolWinProb ?? map.team0CtRoundWinProb) + shock;
+  const pistolT = logit(map.team0TPistolWinProb ?? map.team0TRoundWinProb) + shock;
+  const boost = map.pistolConversionLogitBoost ?? 0.5;
+  let s0 = 0, s1 = 0, pistolEdge = 0;
+  for (let r = 0; r < 24; r++) {
+    const team0Ct = r < 12 ? startCt0 : !startCt0;
+    const pistol = r === 0 || r === 12, conversion = r === 1 || r === 13;
+    let z = pistol ? (team0Ct ? pistolCt : pistolT) : (team0Ct ? ct : t);
+    if (conversion) z += pistolEdge;
+    if (rng.next() < sigmoid(z)) { s0++; if (pistol) pistolEdge = boost; }
+    else { s1++; if (pistol) pistolEdge = -boost; }
+    if (conversion) pistolEdge = 0;
+    if (s0 === 13 || s1 === 13) return { rounds: s0 + s1, team0Win: s0 > s1 };
+  }
+  // MR3 overtime: first to 16, then 19, 22...; tied 3-3 blocks roll into another six-round block.
+  let team0Ct = !startCt0, target = 16;
+  for (let block = 0; block < 1000; block++) {
+    for (let r = 0; r < 6; r++) {
+      if (r === 3) team0Ct = !team0Ct;
+      if (rng.next() < sigmoid(team0Ct ? ct : t)) s0++; else s1++;
+      if (s0 >= target && s0 - s1 >= 2) return { rounds: s0 + s1, team0Win: true };
+      if (s1 >= target && s1 - s0 >= 2) return { rounds: s0 + s1, team0Win: false };
+    }
+    target += 3;
+  }
+  throw new Error(`CS2 overtime safety limit exceeded on ${map.mapName}`);
+}
+
+function quantile(sorted: Float64Array, q: number): number {
+  const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+function run(req: SimulationRequest): SimulationResponse {
+  validate(req);
+  const started = performance.now();
+  const trials = req.trials, rng = new Rng(req.seed ?? (Date.now() ^ 0x51ed270b));
+  const playerIndex = new Map(req.players.map((p, i) => [p.playerId, i]));
+  const values = req.props.map(() => new Float64Array(trials));
+  const hits = req.props.map(() => new Uint8Array(trials)); // 0 loss, 1 win, 2 push
+  const propIndex = new Map(req.props.map((p, i) => [p.propId, i]));
+  const mapSamples = (req.cs2Maps ?? []).map(() => new Int16Array(trials));
+  const mapWins = new Int32Array(mapSamples.length), mapBlowouts = new Int32Array(mapSamples.length);
+  const mapClose = new Int32Array(mapSamples.length), mapOt = new Int32Array(mapSamples.length);
+
+  for (let trial = 0; trial < trials; trial++) {
+    // Mean-one lognormal common shock induces same-game correlation without changing expected means.
+    const sigma = req.gamePaceVolatility ?? 0.06;
+    const shared = Math.exp(sigma * rng.normal() - 0.5 * sigma * sigma);
+    const playerCounts = new Float64Array(req.players.length);
+    for (let i = 0; i < req.players.length; i++) {
+      const p = req.players[i], factor = Math.exp(Math.log(shared) * (p.paceLoading ?? 1));
+      playerCounts[i] = rng.negBin(p.mean * factor, p.dispersionK);
+    }
+    for (let m = 0; m < mapSamples.length; m++) {
+      const outcome = simulateCs2Map(rng, req.cs2Maps![m]);
+      mapSamples[m][trial] = outcome.rounds;
+      if (outcome.team0Win) mapWins[m]++;
+      if (outcome.rounds <= 18) mapBlowouts[m]++;
+      if (outcome.rounds >= 22) mapClose[m]++;
+      if (outcome.rounds >= 28) mapOt[m]++;
+    }
+    for (let i = 0; i < req.props.length; i++) {
+      const prop = req.props[i], value = playerCounts[playerIndex.get(prop.playerId)!];
+      values[i][trial] = value;
+      hits[i][trial] = value === prop.line ? 2 : (prop.side === "over" ? value > prop.line : value < prop.line) ? 1 : 0;
+    }
+  }
+
+  const propResults: PropSimulationResult[] = req.props.map((prop, i) => {
+    const samples = values[i], sorted = Float64Array.from(samples).sort();
+    let sum = 0, over = 0, under = 0, push = 0;
+    for (let t = 0; t < trials; t++) {
+      sum += samples[t];
+      if (samples[t] > prop.line) over++; else if (samples[t] < prop.line) under++; else push++;
+    }
+    const mean = sum / trials;
+    let variance = 0;
+    for (let t = 0; t < trials; t++) variance += (samples[t] - mean) ** 2;
+    const pOver = over / trials, pUnder = under / trials, pPush = push / trials;
+    const pSide = prop.side === "over" ? pOver : pUnder;
+    const pBreakeven = prop.decimalOdds == null ? null : (1 - pPush / 1) / prop.decimalOdds;
+    const straightEvPct = prop.decimalOdds == null ? null : (pSide * prop.decimalOdds + pPush - 1) * 100;
+    return { propId: prop.propId, playerId: prop.playerId, market: prop.market, line: prop.line, side: prop.side,
+      mean, median: quantile(sorted, 0.5), std: Math.sqrt(variance / trials), p25: quantile(sorted, 0.25), p75: quantile(sorted, 0.75),
+      pOver, pUnder, pPush, pSide, pBreakeven, straightEvPct };
+  });
+
+  const slipResults: SlipSimulationResult[] = (req.slips ?? []).map((slip: SimulationSlip) => {
+    const indices = slip.propIds.map(id => propIndex.get(id)!);
+    const independent = indices.reduce((p, i) => p * propResults[i].pSide, 1);
+    let joint = 0, returns = 0;
+    const hitHist = new Int32Array(indices.length + 1);
+    for (let t = 0; t < trials; t++) {
+      let wins = 0, pushes = 0;
+      for (const i of indices) { const h = hits[i][t]; if (h === 1) wins++; else if (h === 2) pushes++; }
+      hitHist[wins]++;
+      if (wins === indices.length && pushes === 0) joint++;
+      const active = indices.length - pushes;
+      let payout = 0;
+      if (slip.payoutTableByActiveAndHits) payout = slip.payoutTableByActiveAndHits[`${active}:${wins}`];
+      else if (slip.pushMode === "refund_single" && indices.length === 1 && pushes === 1) payout = 1;
+      else if (slip.pushMode === "tier_drop" && active === 0) payout = 1;
+      else if (pushes === 0 && wins === indices.length) payout = slip.offeredMultiplier;
+      returns += payout;
+    }
+    const jointProbAllHit = joint / trials, expectedReturn = returns / trials;
+    const hitCountProbs: Record<string, number> = {};
+    for (let i = 0; i < hitHist.length; i++) hitCountProbs[String(i)] = hitHist[i] / trials;
+    return { slipId: slip.slipId, platform: slip.platform, propIds: slip.propIds, jointProbAllHit,
+      independentProbAllHit: independent, correlationFactor: independent > 0 ? jointProbAllHit / independent : 0,
+      offeredMultiplier: slip.offeredMultiplier, expectedReturn, slipEvPct: (expectedReturn - 1) * 100, hitCountProbs };
+  });
+
+  const cs2Maps: Cs2MapSummary[] = (req.cs2Maps ?? []).map((map, i) => {
+    const samples = mapSamples[i], sorted = Float64Array.from(samples).sort();
+    const meanRounds = samples.reduce((s, v) => s + v, 0) / trials;
+    return { mapNumber: map.mapNumber, mapName: map.mapName, meanRounds, medianRounds: quantile(sorted, 0.5),
+      pBlowoutLe18: mapBlowouts[i] / trials, pCloseGe22: mapClose[i] / trials,
+      pOvertime: mapOt[i] / trials, pTeam0Win: mapWins[i] / trials };
+  });
+  return { requestId: req.requestId, sport: req.sport, trialsRun: trials,
+    durationMs: Math.round((performance.now() - started) * 10) / 10, props: propResults, slips: slipResults, cs2Maps };
+}
+
+if (parentPort) {
+  parentPort.on("message", (request: SimulationRequest) => {
+    try { parentPort!.postMessage({ ok: true, requestId: request.requestId, result: run(request) }); }
+    catch (error) { parentPort!.postMessage({ ok: false, requestId: request?.requestId ?? "unknown", error: error instanceof Error ? error.message : String(error) }); }
+  });
+}
+
+export { run as runSimulation, simulateCs2Map };

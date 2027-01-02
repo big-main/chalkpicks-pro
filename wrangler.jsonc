@@ -7,5 +7,7 @@
   "main": "workers/render-origin.js",
   "compatibility_date": "2027-01-02",
   "workers_dev": true,
-  "preview_urls": true
+  "preview_urls": true,
+  // wrangler preview refuses to run unless this block is present. It can be empty.
+  "previews": {}
 }

@@ -1,5 +1,7 @@
 export type SimulationSport = "cs2" | "nba" | "nfl" | "nhl" | "mlb" | "ncaab" | "ncaaf";
 export type PropSide = "over" | "under";
+export type Cs2Format = "BO1" | "BO3" | "BO5";
+export type Cs2PropScope = "map_1" | "map_2" | "map_3" | "maps_1_2" | "maps_1_3" | "series";
 export type PropMarket = "count" | "kills" | "headshots" | "assists" | "deaths" | "points" | "rebounds" | "threes" | "shots" | "saves" | "strikeouts" | "fantasy_pts";
 
 export interface SimulationPlayer {
@@ -25,6 +27,8 @@ export interface SimulationProp {
   dispersionK?: number | null;
   /** Same player/market/scope shares one sampled outcome, supporting alternate lines. */
   scopeKey?: string;
+  /** CS2 map scope. Required for map-specific CS2 props; defaults to series. */
+  cs2Scope?: Cs2PropScope;
 }
 
 export interface SimulationSlip {
@@ -52,6 +56,21 @@ export interface Cs2MapInput {
   mapSkillVolatility?: number;
 }
 
+export interface Cs2PlayerRateInput {
+  playerId: string;
+  teamIndex: 0 | 1;
+  /** Bayesian-shrunk kills per round, split by CT/T side. */
+  ctKpr: number;
+  tKpr: number;
+  /** Gamma-Poisson dispersion shape; null selects Poisson. */
+  killDispersionK: number | null;
+  hsRate: number;
+  ctApr?: number;
+  tApr?: number;
+  dpr?: number;
+  ecoKillMultiplier?: number;
+}
+
 export interface SimulationRequest {
   requestId: string;
   sport: SimulationSport;
@@ -62,6 +81,9 @@ export interface SimulationRequest {
   slips?: SimulationSlip[];
   /** Optional CS2 map-level model. Other sports use their sport-specific exposure/projection inputs in player.mean. */
   cs2Maps?: Cs2MapInput[];
+  /** Full confirmed ten-player starting roster with side-specific Bayesian-shrunk rates. */
+  cs2Format?: Cs2Format;
+  cs2PlayerRates?: Cs2PlayerRateInput[];
   /** Shared match-level pace volatility; models positive same-game count correlation. */
   gamePaceVolatility?: number;
 }
@@ -107,6 +129,7 @@ export interface Cs2MapSummary {
   pCloseGe22: number;
   pOvertime: number;
   pTeam0Win: number;
+  pPlayed: number;
 }
 
 export interface SimulationResponse {
@@ -117,4 +140,6 @@ export interface SimulationResponse {
   props: PropSimulationResult[];
   slips: SlipSimulationResult[];
   cs2Maps: Cs2MapSummary[];
+  pSeriesReachesMap3: number | null;
+  pTeam0SeriesWin: number | null;
 }

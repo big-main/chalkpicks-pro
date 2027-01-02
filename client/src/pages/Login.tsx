@@ -21,8 +21,8 @@ import {
   type User,
 } from "firebase/auth";
 import {
-  firebaseAuthClient,
   friendlyAuthError,
+  requireFirebaseAuth,
   postFirebaseSession,
   sendChalkPicksVerificationEmail,
   type SignInError,
@@ -69,7 +69,7 @@ export default function Login() {
   const finishSignIn = async (user: User, existingPassword?: string) => {
     if (!user.emailVerified) {
       await sendChalkPicksVerificationEmail(user);
-      await signOut(firebaseAuthClient());
+      await signOut(await requireFirebaseAuth());
       throw new Error(
         "Verify your email first. We sent you another verification link."
       );
@@ -105,7 +105,9 @@ export default function Login() {
     let active = true;
     void (async () => {
       try {
-        const result = await getRedirectResult(firebaseAuthClient());
+        const auth = await requireFirebaseAuth().catch(() => null);
+        if (!auth) return;
+        const result = await getRedirectResult(auth);
         if (result && active) {
           setBusy(true);
           await finishSignIn(result.user);
@@ -125,7 +127,7 @@ export default function Login() {
 
   const handleGoogleSignIn = () =>
     void run(async () => {
-      await signInWithRedirect(firebaseAuthClient(), googleProvider());
+      await signInWithRedirect(await requireFirebaseAuth(), googleProvider());
     });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -136,13 +138,13 @@ export default function Login() {
     }
     void run(async () => {
       if (linkPrompt) {
-        const current = firebaseAuthClient().currentUser;
+        const current = (await requireFirebaseAuth()).currentUser;
         if (!current) throw new Error("Please sign in with Google again.");
         await finishSignIn(current, password);
         return;
       }
       const cred = await signInWithEmailAndPassword(
-        firebaseAuthClient(),
+        await requireFirebaseAuth(),
         email,
         password
       );
@@ -215,7 +217,10 @@ export default function Login() {
               />
             </div>
             {error && (
-              <p role="alert" style={{ color: "#ff4d4d", fontSize: "0.875rem" }}>
+              <p
+                role="alert"
+                style={{ color: "#ff4d4d", fontSize: "0.875rem" }}
+              >
                 {error}
               </p>
             )}

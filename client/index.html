@@ -234,13 +234,18 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- Umami Analytics — deferred -->
+    <!-- Umami Analytics — deferred; skipped when env placeholders are unset -->
     <script>
       window.addEventListener('load', function() {
+        const endpoint = '%VITE_ANALYTICS_ENDPOINT%';
+        const websiteId = '%VITE_ANALYTICS_WEBSITE_ID%';
+        if (!endpoint || !websiteId || endpoint.includes('%') || websiteId.includes('%')) {
+          return;
+        }
         const script = document.createElement('script');
         script.defer = true;
-        script.src = '%VITE_ANALYTICS_ENDPOINT%/umami';
-        script.setAttribute('data-website-id', '%VITE_ANALYTICS_WEBSITE_ID%');
+        script.src = endpoint.replace(/\/$/, '') + '/umami';
+        script.dataset.websiteId = websiteId;
         document.body.appendChild(script);
       });
     </script>

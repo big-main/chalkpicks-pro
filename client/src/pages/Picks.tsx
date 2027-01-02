@@ -1164,6 +1164,7 @@ export default function Picks() {
   const {
     data: picksData,
     isLoading,
+    isError: picksError,
     isFetching,
     dataUpdatedAt,
     refetch,
@@ -1694,8 +1695,10 @@ export default function Picks() {
             <p className="text-muted-foreground text-sm mb-3">
               {!dateRange
                 ? "Choose a valid custom date range to show picks."
-                : picksData?.message ||
-                  "No active picks match your current filters."}
+                : picksError
+                  ? "Picks could not be loaded. Please try again shortly."
+                  : picksData?.message ||
+                    "No active picks match your current filters."}
             </p>
             <Button
               variant="outline"

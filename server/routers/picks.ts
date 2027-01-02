@@ -1,6 +1,10 @@
 import { games as organizerGames } from "../../drizzle/schema";
-import { getTableColumns } from "drizzle-orm";
 import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
+import {
+  selectLatestActivePickDate,
+  selectPickById,
+  selectPickList,
+} from "../services/picksSelect";
 import { sendEVAlert } from "../pushSender";
 import { z } from "zod/v4";
 import { getDb } from "../db";
@@ -65,33 +69,39 @@ export const picksRouter = router({
       }
       if (input.dateTo) conditions.push(lte(picks.pickDate, input.dateTo));
 
-      const [pickList, countResult] = await Promise.all([
-        db
-          .select({
-            ...getTableColumns(picks),
-            gameTime: organizerGames.gameTime,
-          })
-          .from(picks)
-          .leftJoin(organizerGames, eq(picks.gameId, organizerGames.id))
-          .where(and(...conditions))
-          .orderBy(
-            desc(picks.isFeatured),
-            desc(picks.edgeScore),
-            desc(picks.confidenceScore)
-          )
-          .limit(input.limit)
-          .offset(offset),
-        db
-          .select({ count: sql<number>`count(*)` })
-          .from(picks)
-          .where(and(...conditions)),
-      ]);
+      try {
+        const [pickList, countResult] = await Promise.all([
+          selectPickList(db, conditions, input.limit, offset),
+          db
+            .select({ count: sql<number>`count(*)` })
+            .from(picks)
+            .where(and(...conditions)),
+        ]);
 
-      return {
-        picks: pickList,
-        total: countResult[0]?.count ?? 0,
-        sports: SPORTS_LIST,
-      };
+        let message: string | undefined;
+        if (pickList.length === 0) {
+          const latestPickDate = await selectLatestActivePickDate(db);
+          if (latestPickDate) {
+            message = `No picks are published for this date range. The latest published slate is ${latestPickDate}.`;
+          }
+        }
+
+        return {
+          picks: pickList,
+          total: countResult[0]?.count ?? 0,
+          sports: SPORTS_LIST,
+          ...(message ? { message } : {}),
+        };
+      } catch (error) {
+        console.error("[picks] list query failed:", error);
+        return {
+          picks: [],
+          total: 0,
+          sports: SPORTS_LIST,
+          message:
+            "Live picks are temporarily unavailable. Please try again shortly.",
+        };
+      }
     }),
 
   preview: publicProcedure.query(async () => {
@@ -132,11 +142,7 @@ export const picksRouter = router({
             "Pick records are temporarily unavailable because the database is disconnected.",
         });
       }
-      const result = await db
-        .select()
-        .from(picks)
-        .where(eq(picks.id, input.id))
-        .limit(1);
+      const result = await selectPickById(db, input.id);
       if (!result[0]) throw new TRPCError({ code: "NOT_FOUND" });
       return result[0];
     }),
@@ -821,36 +827,37 @@ Return JSON with: recommendation, modelProbability, aiAnalysis, keyFactors. keyF
     const db = await getDb();
     const today = new Date().toISOString().split("T")[0];
     if (!db) return { pick: null, date: today };
-    const [freePick] = await db
-      .select()
-      .from(picks)
-      .where(
-        and(
+    try {
+      const [freePick] = await selectPickList(
+        db,
+        [
           eq(picks.tier, "free"),
           eq(picks.isActive, true),
-          eq(picks.pickDate, today)
-        )
-      )
-      .orderBy(desc(picks.confidenceScore))
-      .limit(1);
-    if (!freePick) {
-      const sevenDaysAgo = new Date();
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-      const [recentFree] = await db
-        .select()
-        .from(picks)
-        .where(
-          and(
+          eq(picks.pickDate, today),
+        ],
+        1,
+        0
+      );
+      if (!freePick) {
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+        const [recentFree] = await selectPickList(
+          db,
+          [
             eq(picks.tier, "free"),
             eq(picks.isActive, true),
-            gte(picks.pickDate, sevenDaysAgo.toISOString().split("T")[0])
-          )
-        )
-        .orderBy(desc(picks.confidenceScore))
-        .limit(1);
-      return { pick: recentFree ?? null, date: today };
+            gte(picks.pickDate, sevenDaysAgo.toISOString().split("T")[0]),
+          ],
+          1,
+          0
+        );
+        return { pick: recentFree ?? null, date: today };
+      }
+      return { pick: freePick, date: today };
+    } catch (error) {
+      console.error("[picks] freeDailyPick query failed:", error);
+      return { pick: null, date: today };
     }
-    return { pick: freePick, date: today };
   }),
 
   sportCounts: publicProcedure.query(async () => {

@@ -12,115 +12,6 @@ interface WinNotification {
   timeAgo: string;
 }
 
-// Fallback static data shown before DB data loads
-const FALLBACK_WINS: WinNotification[] = [
-  {
-    id: 1,
-    user: "Mike R.",
-    type: "win",
-    message: "hit Lakers ML +140",
-    amount: "+$280",
-    timeAgo: "2m ago",
-  },
-  {
-    id: 2,
-    user: "Sarah K.",
-    type: "streak",
-    message: "7-game win streak",
-    timeAgo: "5m ago",
-  },
-  {
-    id: 3,
-    user: "Jason T.",
-    type: "parlay",
-    message: "3-leg parlay at +340",
-    amount: "+$680",
-    timeAgo: "8m ago",
-  },
-  {
-    id: 4,
-    user: "Alex M.",
-    type: "win",
-    message: "hit Chiefs -3.5",
-    amount: "+$450",
-    timeAgo: "12m ago",
-  },
-  {
-    id: 5,
-    user: "Chris D.",
-    type: "streak",
-    message: "12-game win streak",
-    timeAgo: "15m ago",
-  },
-  {
-    id: 6,
-    user: "Emma L.",
-    type: "parlay",
-    message: "4-leg parlay at +850",
-    amount: "+$1,700",
-    timeAgo: "18m ago",
-  },
-  {
-    id: 7,
-    user: "David W.",
-    type: "win",
-    message: "hit Yankees Over 8.5",
-    amount: "+$200",
-    timeAgo: "22m ago",
-  },
-  {
-    id: 8,
-    user: "Nicole P.",
-    type: "win",
-    message: "hit Celtics -5.5",
-    amount: "+$550",
-    timeAgo: "25m ago",
-  },
-];
-
-const FIRST_NAMES = [
-  "Mike",
-  "Sarah",
-  "Jason",
-  "Alex",
-  "Chris",
-  "Emma",
-  "David",
-  "Nicole",
-  "Ryan",
-  "Lisa",
-  "Jake",
-  "Mia",
-  "Tyler",
-  "Zoe",
-  "Marcus",
-  "Olivia",
-];
-const LAST_INITIALS = [
-  "R.",
-  "K.",
-  "T.",
-  "M.",
-  "D.",
-  "L.",
-  "W.",
-  "P.",
-  "B.",
-  "H.",
-  "S.",
-  "C.",
-  "J.",
-  "A.",
-  "G.",
-  "F.",
-];
-
-function randomUser() {
-  const first = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
-  const last = LAST_INITIALS[Math.floor(Math.random() * LAST_INITIALS.length)];
-  return `${first} ${last}`;
-}
-
 function timeAgoLabel(createdAt: string | Date) {
   const diff = Date.now() - new Date(createdAt).getTime();
   const mins = Math.floor(diff / 60000);
@@ -155,34 +46,29 @@ export function SocialProofTicker() {
 
   const notifications = useMemo<WinNotification[]>(() => {
     const picks = recentSettled?.picks;
-    if (!picks || picks.length === 0) return FALLBACK_WINS;
-    const wins = picks.filter((p: { result: string }) => p.result === "win");
-    if (wins.length < 3) return FALLBACK_WINS;
-    return wins
+    if (!picks || picks.length === 0) return [];
+    return picks
+      .filter((p: { result: string }) => p.result === "win")
       .slice(0, 8)
       .map(
         (
           p: {
             recommendation: string | null;
-            odds: number | null;
             createdAt: Date;
           },
           i: number
         ) => ({
           id: i + 1,
-          user: randomUser(),
+          user: "Verified win",
           type: "win" as const,
-          message: `hit ${p.recommendation ?? "AI pick"}`,
-          amount:
-            p.odds && p.odds > 0
-              ? `+$${Math.round(100 * (p.odds / 100))}`
-              : undefined,
+          message: p.recommendation ?? "Settled AI pick",
           timeAgo: timeAgoLabel(p.createdAt),
         })
       );
   }, [recentSettled]);
 
   useEffect(() => {
+    if (notifications.length === 0) return;
     const interval = setInterval(() => {
       setIsVisible(false);
       setTimeout(() => {
@@ -194,6 +80,7 @@ export function SocialProofTicker() {
     return () => clearInterval(interval);
   }, [notifications.length]);
 
+  if (notifications.length === 0) return null;
   const notification = notifications[currentIndex % notifications.length];
   if (!notification) return null;
   const Icon = iconMap[notification.type];

@@ -28,7 +28,7 @@ const FAQS = [
   {
     question: "How accurate are the free picks?",
     answer:
-      "Our AI model has a verified 62%+ win rate across all sports since launch. Free picks use the same AI engine as Pro picks — the difference is in the depth of analysis provided, not the quality of the recommendation.",
+      "Free picks use the same AI engine as Pro picks. The verified win rate is published on the Performance page from the public pick ledger. The difference between free and Pro is the depth of analysis, not a separate model.",
   },
   {
     question: "What sports do free picks cover?",
@@ -70,16 +70,27 @@ export default function FreePicks() {
       setEmailError(err.message || "Something went wrong. Please try again."),
   });
 
-  const { data: picksData } = trpc.picks.list.useQuery(
+  const {
+    data: picksData,
+    isLoading: picksLoading,
+    isError: picksError,
+  } = trpc.picks.list.useQuery(
     {
-      sport: "all",
       tier: "free",
       limit: 6,
-    } as any,
+    },
     { staleTime: 5 * 60 * 1000 }
   );
 
-  const picks = (picksData as any)?.picks || [];
+  const picks = picksData?.picks ?? [];
+  const { data: performance } = trpc.picks.performance.useQuery(undefined, {
+    staleTime: 5 * 60 * 1000,
+  });
+  const verifiedWinRate =
+    performance?.overall?.winRate !== null &&
+    performance?.overall?.winRate !== undefined
+      ? `${performance.overall.winRate.toFixed(1)}%`
+      : "—";
 
   const handleEmailSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,7 +145,7 @@ export default function FreePicks() {
 
           <div className="flex items-center justify-center gap-8 mt-8 flex-wrap">
             {[
-              { label: "Win Rate", value: "62%+" },
+              { label: "Verified Win Rate", value: verifiedWinRate },
               { label: "Sports Covered", value: "8+" },
               { label: "Free Picks/Day", value: "1-3" },
             ].map(({ label, value }) => (
@@ -196,7 +207,15 @@ export default function FreePicks() {
             <Target className="w-6 h-6 text-[#39ff14]" /> Today's Free Picks
           </h2>
 
-          {picks.length > 0 ? (
+          {picksLoading ? (
+            <p className="text-sm text-muted-foreground">Loading free picks…</p>
+          ) : picksError ? (
+            <NeonCard className="p-6">
+              <p className="text-sm text-muted-foreground">
+                Free picks could not be loaded. Please try again shortly.
+              </p>
+            </NeonCard>
+          ) : picks.length > 0 ? (
             <div className="space-y-4">
               {picks.slice(0, 3).map((pick: any) => (
                 <NeonCard key={pick.id} className="p-5">
@@ -260,81 +279,21 @@ export default function FreePicks() {
               ))}
             </div>
           ) : (
-            <div className="space-y-4">
-              {[
-                {
-                  sport: "NFL",
-                  away: "Buffalo Bills",
-                  home: "Kansas City Chiefs",
-                  rec: "Kansas City Chiefs -3.5",
-                  conf: 78,
-                },
-                {
-                  sport: "NBA",
-                  away: "Golden State Warriors",
-                  home: "Los Angeles Lakers",
-                  rec: "Over 228.5",
-                  conf: 71,
-                },
-                {
-                  sport: "MLB",
-                  away: "Boston Red Sox",
-                  home: "New York Yankees",
-                  rec: "New York Yankees ML",
-                  conf: 65,
-                },
-              ].map((pick, i) => (
-                <NeonCard key={i} className="p-5">
-                  <div className="flex items-start justify-between mb-3 flex-wrap gap-2">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <Badge className="text-xs bg-slate-700/50 text-slate-300 border-slate-600">
-                          {pick.sport}
-                        </Badge>
-                        <Badge className="text-xs bg-[#39ff14]/10 text-[#39ff14] border-[#39ff14]/20">
-                          FREE
-                        </Badge>
-                      </div>
-                      <p className="text-base font-bold text-foreground">
-                        {pick.away} @ {pick.home}
-                      </p>
-                      <p className="text-sm text-muted-foreground mt-0.5">
-                        Pick:{" "}
-                        <span className="text-foreground font-medium">
-                          {pick.rec}
-                        </span>
-                      </p>
-                    </div>
-                    <Link href="/picks">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/10"
-                      >
-                        View Pick
-                      </Button>
-                    </Link>
-                  </div>
-                  <ConfidenceBar score={pick.conf} />
-                  <div className="mt-3 relative">
-                    <div className="blur-sm select-none text-xs text-muted-foreground">
-                      Edge: +3.8% | Odds: -115 | Sharp money: 71% | AI Analysis:
-                      Strong value on this line based on recent form...
-                    </div>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <Link href="/pricing">
-                        <Button
-                          size="sm"
-                          className="bg-[#39ff14] hover:bg-[#32e012] text-black font-bold text-xs"
-                        >
-                          <Lock className="w-3 h-3 mr-1" /> Unlock Full Analysis
-                        </Button>
-                      </Link>
-                    </div>
-                  </div>
-                </NeonCard>
-              ))}
-            </div>
+            <NeonCard className="p-6">
+              <p className="text-sm text-muted-foreground">
+                {picksData?.message ||
+                  "No free picks are published for the current slate."}
+              </p>
+              <Link href="/performance">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-4 border-[#39ff14]/30 text-[#39ff14] hover:bg-[#39ff14]/10"
+                >
+                  View verified results
+                </Button>
+              </Link>
+            </NeonCard>
           )}
         </div>
 

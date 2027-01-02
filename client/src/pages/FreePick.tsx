@@ -47,7 +47,7 @@ export default function FreePick() {
   const hasFullAccess =
     user?.role === "admin" ||
     (subscription?.isActive && subscription?.tier !== "free");
-  const { data, isLoading } = trpc.picks.freeDailyPick.useQuery();
+  const { data, isLoading, isError } = trpc.picks.freeDailyPick.useQuery();
   const { data: perfData } = trpc.picks.performance.useQuery(undefined, {
     refetchInterval: 30_000,
     staleTime: 0,
@@ -290,11 +290,14 @@ export default function FreePick() {
             <NeonCard className="max-w-2xl mx-auto p-8 text-center">
               <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-bold text-foreground mb-2">
-                Today's Pick Coming Soon
+                {isError
+                  ? "Free pick unavailable"
+                  : "No free pick published today"}
               </h3>
               <p className="text-sm text-muted-foreground">
-                Our AI generates fresh picks every morning. Subscribe below to
-                get notified.
+                {isError
+                  ? "Today's free pick could not be loaded. Please try again shortly."
+                  : "No free pick is published for today's slate. Subscribe below to get notified when the next one is posted."}
               </p>
             </NeonCard>
           )}

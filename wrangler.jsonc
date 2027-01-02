@@ -1,0 +1,11 @@
+{
+  // Workers Builds deploys the Worker named chalkpicks-pro.
+  // chalkpicks.live stays on the Render origin. This config declares no
+  // routes or custom domains, so a preview or production Worker deploy
+  // cannot take over the live hostname.
+  "name": "chalkpicks-pro",
+  "main": "workers/render-origin.js",
+  "compatibility_date": "2027-01-02",
+  "workers_dev": true,
+  "preview_urls": true
+}

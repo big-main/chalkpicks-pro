@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Free picks now show the verified ledger win rate instead of a hardcoded 62%+ claim.
 - Dev WebSocket upgrades no longer abort Vite HMR, which was forcing the local client to reload forever.
 - Docker builds no longer pass the Firebase web API key through `ARG`/`ENV`; the browser loads that public config at runtime.
+- Cloudflare Workers Builds can deploy the `chalkpicks-pro` preview Worker. The repo now includes the missing Wrangler entry point, and that Worker forwards to the Render origin without claiming `chalkpicks.live`.
 
 ### Changed
 

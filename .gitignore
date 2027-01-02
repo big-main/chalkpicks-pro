@@ -110,6 +110,11 @@ temp/
 # Firebase CLI local cache
 .firebase/
 
+# Wrangler local state. The committed wrangler.jsonc is the Workers Builds config.
+.wrangler/
+.dev.vars
+.dev.vars.*
+
 # Legacy Manus artifacts (not part of source)
 client/public/__manus__/version.json
 .project-config.json

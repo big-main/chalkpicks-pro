@@ -20,7 +20,7 @@ describe("sport-specific exposure projections", () => {
     expect(result.map(x => x.market)).toEqual(["points", "rebounds", "threes"]);
   });
 
-  it("uses distinct football exposure denominators for routes, targets and attempts", () => {
+  it("uses distinct football exposure denominators for routes and targets", () => {
     const result = projectSportMarkets({
       sport: "nfl",
       playerId: "wr-1",
@@ -33,7 +33,7 @@ describe("sport-specific exposure projections", () => {
       rates: {
         count: { ratePerExposure: 0.18, exposureUnit: "routes", effectiveSampleSize: 210, sourceAsOf },
         receptions: { ratePerExposure: 0.72, exposureUnit: "targets", effectiveSampleSize: 160, sourceAsOf },
-      } as never,
+      },
     });
     expect(result[0].mean).toBeCloseTo(6.84);
     expect(result[1].mean).toBeCloseTo(6.48);
@@ -75,7 +75,7 @@ describe("sport-specific exposure projections", () => {
     })).toThrow(/only valid for basketball/i);
   });
 
-  it("rejects stale-shaped invalid inputs, future timestamps and unsafe adjustments", () => {
+  it("rejects invalid inputs, future timestamps and unsafe adjustments", () => {
     expect(() => projectSportMarkets({
       sport: "ncaab", playerId: "p", teamId: "T", minutes: 30,
       rates: { points: { ratePerExposure: 1, exposureUnit: "minutes", effectiveSampleSize: 100, sourceAsOf: "not-a-date" } },

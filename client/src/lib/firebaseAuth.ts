@@ -89,5 +89,14 @@ export function friendlyAuthError(err: unknown): string {
     return "Password must be at least 8 characters";
   }
   if (code === "auth/popup-closed-by-user") return "";
+  if (code === "auth/unauthorized-domain") {
+    return "Google sign-in is blocked because this website domain is not authorized in Firebase Authentication.";
+  }
+  if (code === "auth/operation-not-allowed") {
+    return "Google sign-in is not enabled for this Firebase project.";
+  }
+  if (code === "auth/invalid-api-key") {
+    return "Firebase sign-in configuration is missing or invalid. Please contact support.";
+  }
   return (err as Error)?.message || "Something went wrong. Please try again.";
 }

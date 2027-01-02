@@ -113,10 +113,21 @@ function validate(req: SimulationRequest): void {
   }
   if (req.sport === "cs2") {
     if (!req.cs2Maps?.length || req.cs2Maps.length > 5) throw new Error("CS2 requests require 1..5 map inputs");
+    const mapNumbers = new Set<number>();
     for (const m of req.cs2Maps) {
+      if (!Number.isInteger(m.mapNumber) || m.mapNumber < 1 || m.mapNumber > 5 || mapNumbers.has(m.mapNumber) || !m.mapName.trim()) {
+        throw new Error("CS2 map numbers must be unique integers 1..5 and map names are required");
+      }
+      mapNumbers.add(m.mapNumber);
+      if (m.startingCtTeam !== null && m.startingCtTeam !== 0 && m.startingCtTeam !== 1) throw new Error(`invalid starting side on map ${m.mapNumber}`);
       for (const [label, p] of [["CT", m.team0CtRoundWinProb], ["T", m.team0TRoundWinProb]] as const) {
         if (!Number.isFinite(p) || p <= 0 || p >= 1) throw new Error(`invalid Team 0 ${label} round probability on map ${m.mapNumber}`);
       }
+      for (const [label, p] of [["CT pistol", m.team0CtPistolWinProb], ["T pistol", m.team0TPistolWinProb]] as const) {
+        if (p !== undefined && (!Number.isFinite(p) || p <= 0 || p >= 1)) throw new Error(`invalid ${label} probability on map ${m.mapNumber}`);
+      }
+      if (m.mapSkillVolatility !== undefined && (!Number.isFinite(m.mapSkillVolatility) || m.mapSkillVolatility < 0 || m.mapSkillVolatility > 1)) throw new Error(`invalid mapSkillVolatility on map ${m.mapNumber}`);
+      if (m.pistolConversionLogitBoost !== undefined && (!Number.isFinite(m.pistolConversionLogitBoost) || Math.abs(m.pistolConversionLogitBoost) > 2)) throw new Error(`invalid pistol conversion boost on map ${m.mapNumber}`);
     }
   }
 }

@@ -20,6 +20,11 @@ export interface SimulationProp {
   line: number;
   side: PropSide;
   decimalOdds?: number | null;
+  /** Optional market/scope-specific projection; defaults to the player's mean. */
+  mean?: number;
+  dispersionK?: number | null;
+  /** Same player/market/scope shares one sampled outcome, supporting alternate lines. */
+  scopeKey?: string;
 }
 
 export interface SimulationSlip {

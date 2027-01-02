@@ -31,7 +31,9 @@ function ArbitrageFinderContent() {
   const [customStake, setCustomStake] = useState<string>("100");
   const [activeTab, setActiveTab] = useState("sharp");
   const [customInputError, setCustomInputError] = useState<string | null>(null);
-  const [lastCalculatedKey, setLastCalculatedKey] = useState<string | null>(null);
+  const [lastCalculatedKey, setLastCalculatedKey] = useState<string | null>(
+    null
+  );
 
   // Filter state
   const [filters, setFilters] = useState<ArbitrageFilterOptions>({
@@ -68,9 +70,12 @@ function ArbitrageFinderContent() {
   });
 
   // Calculate custom stakes
-  const customOddsANumber = customOddsA.trim() === "" ? Number.NaN : Number(customOddsA);
-  const customOddsBNumber = customOddsB.trim() === "" ? Number.NaN : Number(customOddsB);
-  const customStakeNumber = customStake.trim() === "" ? Number.NaN : Number(customStake);
+  const customOddsANumber =
+    customOddsA.trim() === "" ? Number.NaN : Number(customOddsA);
+  const customOddsBNumber =
+    customOddsB.trim() === "" ? Number.NaN : Number(customOddsB);
+  const customStakeNumber =
+    customStake.trim() === "" ? Number.NaN : Number(customStake);
   const customInputsValid =
     Number.isFinite(customOddsANumber) &&
     customOddsANumber !== 0 &&
@@ -111,7 +116,7 @@ function ArbitrageFinderContent() {
     setLastCalculatedKey(calculationKey);
   };
 
-  const useOpportunityInCalculator = (oddsA: number, oddsB: number) => {
+  const applyOpportunityToCalculator = (oddsA: number, oddsB: number) => {
     setCustomOddsA(String(oddsA));
     setCustomOddsB(String(oddsB));
     setCustomInputError(null);
@@ -132,7 +137,8 @@ function ArbitrageFinderContent() {
                 </span>
               </h1>
               <p className="text-slate-400">
-                Compare potential cross-book price discrepancies and modeled outcomes
+                Compare potential cross-book price discrepancies and modeled
+                outcomes
               </p>
             </div>
             <div className="text-right hidden md:block">
@@ -273,7 +279,9 @@ function ArbitrageFinderContent() {
                             <div className="text-2xl font-bold text-amber-400">
                               +{arb.estimatedNetProfitPercent.toFixed(1)}%
                             </div>
-                            <p className="text-xs text-slate-400">modeled margin</p>
+                            <p className="text-xs text-slate-400">
+                              modeled margin
+                            </p>
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -440,7 +448,7 @@ function ArbitrageFinderContent() {
                           type="button"
                           onClick={event => {
                             event.stopPropagation();
-                            useOpportunityInCalculator(arb.oddsA, arb.oddsB);
+                            applyOpportunityToCalculator(arb.oddsA, arb.oddsB);
                           }}
                           className="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700"
                         >
@@ -475,10 +483,14 @@ function ArbitrageFinderContent() {
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-sm text-slate-400 mb-2 block">
+                    <label
+                      htmlFor="arb-book-a-odds"
+                      className="text-sm text-slate-400 mb-2 block"
+                    >
                       Book A Odds (American)
                     </label>
                     <Input
+                      id="arb-book-a-odds"
                       type="number"
                       value={customOddsA}
                       onChange={e => setCustomOddsA(e.target.value)}
@@ -487,10 +499,14 @@ function ArbitrageFinderContent() {
                     />
                   </div>
                   <div>
-                    <label className="text-sm text-slate-400 mb-2 block">
+                    <label
+                      htmlFor="arb-book-b-odds"
+                      className="text-sm text-slate-400 mb-2 block"
+                    >
                       Book B Odds (American)
                     </label>
                     <Input
+                      id="arb-book-b-odds"
                       type="number"
                       value={customOddsB}
                       onChange={e => setCustomOddsB(e.target.value)}
@@ -499,10 +515,14 @@ function ArbitrageFinderContent() {
                     />
                   </div>
                   <div>
-                    <label className="text-sm text-slate-400 mb-2 block">
+                    <label
+                      htmlFor="arb-total-stake"
+                      className="text-sm text-slate-400 mb-2 block"
+                    >
                       Total Stake ($)
                     </label>
                     <Input
+                      id="arb-total-stake"
                       type="number"
                       value={customStake}
                       onChange={e => setCustomStake(e.target.value)}
@@ -520,41 +540,42 @@ function ArbitrageFinderContent() {
                   Calculate Arbitrage
                 </Button>
 
-                {calculateCustom.data && lastCalculatedKey === calculationKey && (
-                  <div className="bg-slate-700/50 rounded-lg p-6 space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-sm text-slate-400 mb-1">Stake A</p>
-                        <p className="text-2xl font-bold text-white">
-                          ${calculateCustom.data.stakeA.toFixed(2)}
-                        </p>
+                {calculateCustom.data &&
+                  lastCalculatedKey === calculationKey && (
+                    <div className="bg-slate-700/50 rounded-lg p-6 space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-slate-400 mb-1">Stake A</p>
+                          <p className="text-2xl font-bold text-white">
+                            ${calculateCustom.data.stakeA.toFixed(2)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-slate-400 mb-1">Stake B</p>
+                          <p className="text-2xl font-bold text-white">
+                            ${calculateCustom.data.stakeB.toFixed(2)}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm text-slate-400 mb-1">Stake B</p>
-                        <p className="text-2xl font-bold text-white">
-                          ${calculateCustom.data.stakeB.toFixed(2)}
+                      <div className="border-t border-slate-600 pt-4">
+                        <p className="text-sm text-slate-400 mb-2">
+                          Modeled Net Profit
                         </p>
+                        <div className="flex items-baseline gap-2">
+                          <p className="text-3xl font-bold text-brand-green">
+                            ${calculateCustom.data.guaranteedProfit.toFixed(2)}
+                          </p>
+                          <p className="text-lg font-semibold text-brand-green">
+                            (
+                            {(
+                              calculateCustom.data.profitPercentage * 100
+                            ).toFixed(2)}
+                            %)
+                          </p>
+                        </div>
                       </div>
                     </div>
-                    <div className="border-t border-slate-600 pt-4">
-                      <p className="text-sm text-slate-400 mb-2">
-                        Modeled Net Profit
-                      </p>
-                      <div className="flex items-baseline gap-2">
-                        <p className="text-3xl font-bold text-brand-green">
-                          ${calculateCustom.data.guaranteedProfit.toFixed(2)}
-                        </p>
-                        <p className="text-lg font-semibold text-brand-green">
-                          (
-                          {(
-                            calculateCustom.data.profitPercentage * 100
-                          ).toFixed(2)}
-                          %)
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                  )}
 
                 {(customInputError || calculateCustom.error) && (
                   <div className="bg-brand-red/10 border border-brand-red/30 rounded-lg p-4 flex items-start gap-3">

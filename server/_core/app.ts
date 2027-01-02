@@ -2,7 +2,8 @@ import { verifyServiceSecret } from "./serviceAuth";
 import { registerR2StorageRoute } from "./r2StorageRoute";
 import "dotenv/config";
 import express from "express";
-import { createServer, Server } from "http";
+import { createServer } from "node:http";
+import { join, resolve } from "node:path";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -52,7 +53,7 @@ export async function createApp({ serverless = false } = {}) {
     });
   }
 
-  // Normalize aliases to the selected .pro site without redirecting its apex.
+  // Keep public traffic on the canonical chalkpicks.live host.
   app.use(canonicalDomainRedirect);
   registerOAuthRoutes(app);
   // Register webhooks BEFORE body parsers (needs raw body)
@@ -1038,8 +1039,16 @@ export async function createApp({ serverless = false } = {}) {
     const header = req.headers.authorization ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     const ok =
-      verifyServiceSecret(token, process.env.SCHEDULER_SECRET, "SCHEDULER_SECRET") ||
-      verifyServiceSecret(token, process.env.CRON_SERVICE_TOKEN, "CRON_SERVICE_TOKEN");
+      verifyServiceSecret(
+        token,
+        process.env.SCHEDULER_SECRET,
+        "SCHEDULER_SECRET"
+      ) ||
+      verifyServiceSecret(
+        token,
+        process.env.CRON_SERVICE_TOKEN,
+        "CRON_SERVICE_TOKEN"
+      );
     if (!ok) return res.status(401).json({ error: "Unauthorized" });
     next();
   });
@@ -1085,16 +1094,14 @@ export async function createApp({ serverless = false } = {}) {
       return;
     }
     // Fail open to the static, build-time-generated sitemap.
-    import("path").then(({ resolve, join }) => {
-      const publicDir =
-        process.env.NODE_ENV === "development"
-          ? resolve(process.cwd(), "client", "public")
-          : resolve(import.meta.dirname, "public");
-      res.set("Content-Type", "application/xml");
-      res.set("Cache-Control", "public, max-age=3600");
-      res.sendFile(join(publicDir, "sitemap.xml"), err => {
-        if (err) res.status(404).send("Not found");
-      });
+    const publicDir =
+      process.env.NODE_ENV === "development"
+        ? resolve(process.cwd(), "client", "public")
+        : resolve(import.meta.dirname, "public");
+    res.set("Content-Type", "application/xml");
+    res.set("Cache-Control", "public, max-age=3600");
+    res.sendFile(join(publicDir, "sitemap.xml"), err => {
+      if (err) res.status(404).send("Not found");
     });
   });
 
@@ -1141,23 +1148,21 @@ export async function createApp({ serverless = false } = {}) {
     "robots.txt",
   ];
   xmlFiles.forEach(filename => {
-    app.get(`/${filename}`, (req, res) => {
-      import("path").then(({ resolve, join }) => {
-        const publicDir =
-          process.env.NODE_ENV === "development"
-            ? resolve(process.cwd(), "client", "public")
-            : resolve(import.meta.dirname, "public");
-        const filePath = join(publicDir, filename);
-        const contentType = filename.endsWith(".xml")
-          ? "application/xml"
-          : filename.endsWith(".xsl")
-            ? "application/xslt+xml"
-            : "text/plain";
-        res.set("Content-Type", contentType);
-        res.set("Cache-Control", "public, max-age=86400");
-        res.sendFile(filePath, err => {
-          if (err) res.status(404).send("Not found");
-        });
+    app.get(`/${filename}`, (_req, res) => {
+      const publicDir =
+        process.env.NODE_ENV === "development"
+          ? resolve(process.cwd(), "client", "public")
+          : resolve(import.meta.dirname, "public");
+      const filePath = join(publicDir, filename);
+      const contentType = filename.endsWith(".xml")
+        ? "application/xml"
+        : filename.endsWith(".xsl")
+          ? "application/xslt+xml"
+          : "text/plain";
+      res.set("Content-Type", contentType);
+      res.set("Cache-Control", "public, max-age=86400");
+      res.sendFile(filePath, err => {
+        if (err) res.status(404).send("Not found");
       });
     });
   });

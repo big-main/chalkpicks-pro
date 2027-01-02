@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { drizzle } from "drizzle-orm/mysql2";
-import { users } from "./drizzle/schema";
+import { users } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
@@ -12,9 +12,17 @@ async function main() {
 
   const db = drizzle(process.env.DATABASE_URL);
 
-  const adminEmail = "admin@chalkpicks.live";
-  const adminPassword = "AdminPassword123!"; // You should change this after first login
-  const adminName = "ChalkPicks Admin";
+  const adminEmail =
+    process.env.ADMIN_EMAIL?.trim() || "admin@chalkpicks.live";
+  const adminPassword = process.env.ADMIN_PASSWORD?.trim() ?? "";
+  const adminName = process.env.ADMIN_NAME?.trim() || "ChalkPicks Admin";
+
+  if (adminPassword.length < 12) {
+    console.error(
+      "ADMIN_PASSWORD must be set to a password of at least 12 characters"
+    );
+    process.exit(1);
+  }
 
   console.log(`Setting up admin account for ${adminEmail}...`);
 
@@ -59,7 +67,6 @@ async function main() {
 
   console.log("Admin account setup complete!");
   console.log(`Email: ${adminEmail}`);
-  console.log(`Password: ${adminPassword}`);
   process.exit(0);
 }
 

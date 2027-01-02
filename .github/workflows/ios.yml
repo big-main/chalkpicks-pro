@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.34.5
 
@@ -48,7 +48,7 @@ jobs:
           xcodebuild
           -resolvePackageDependencies
           -project ios/App/App.xcodeproj
-          -target App
+          -scheme App
 
       - name: Show Xcode version
         run: xcodebuild -version
@@ -57,8 +57,9 @@ jobs:
         run: >-
           xcodebuild
           -project ios/App/App.xcodeproj
-          -target App
+          -scheme App
           -configuration Debug
+          -destination "generic/platform=iOS Simulator"
           -sdk iphonesimulator
           CODE_SIGNING_ALLOWED=NO
           build

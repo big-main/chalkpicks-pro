@@ -26,7 +26,7 @@ const authLimiter = rateLimit({
   },
 });
 
-// Webhook rate limiter: 50 requests per minute (Stripe/PayPal webhooks)
+// Webhook rate limiter: 50 requests per minute (Stripe/PayPal/RevenueCat webhooks)
 const webhookLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 50,

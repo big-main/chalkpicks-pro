@@ -86,12 +86,16 @@ export async function commitPickToLedger(
 ): Promise<{ contentHash: string; lockedAt: Date } | null> {
   try {
     if (!fields.gameStartAt) {
-      console.warn(`[PickLedger] refuse lock for pick ${fields.pickId}: exact game start is required`);
+      console.warn(
+        `[PickLedger] refuse lock for pick ${fields.pickId}: exact game start is required`
+      );
       return null;
     }
     const start = new Date(fields.gameStartAt).getTime();
     if (Number.isNaN(start) || Date.now() >= start) {
-      console.warn(`[PickLedger] refuse lock for pick ${fields.pickId}: game start is invalid or has passed`);
+      console.warn(
+        `[PickLedger] refuse lock for pick ${fields.pickId}: game start is invalid or has passed`
+      );
       return null;
     }
 
@@ -171,11 +175,12 @@ export async function commitPickRowToLedger(pick: {
 }
 
 export async function getLedgerByHash(contentHash: string) {
-  try {
-    const db = await getDb();
-    if (!db) return null;
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database unavailable");
+  }
 
-    const rows = await db.execute(sql`
+  const rows = await db.execute(sql`
       SELECT pickId, contentHash, lockedAt, gameStartAt, payloadJson,
              recommendation, sportKey, homeTeam, awayTeam, lineAtLock,
              closingLine, clvValue, result, gradedAt
@@ -184,24 +189,18 @@ export async function getLedgerByHash(contentHash: string) {
       LIMIT 1
     `);
 
-    const list = (rows as any)[0] ?? rows;
-    const row = Array.isArray(list) ? list[0] : list;
-    return row ?? null;
-  } catch (err) {
-    console.warn(
-      "[PickLedger] getByHash failed:",
-      (err as Error)?.message ?? err
-    );
-    return null;
-  }
+  const list = (rows as any)[0] ?? rows;
+  const row = Array.isArray(list) ? list[0] : list;
+  return row ?? null;
 }
 
 /** Get the N most recent public ledger entries for the /verify index page */
 export async function getRecentLedger(limit = 10) {
-  try {
-    const db = await getDb();
-    if (!db) return [];
-    const rows = await db.execute(sql`
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database unavailable");
+  }
+  const rows = await db.execute(sql`
       SELECT pickId, contentHash, lockedAt, gameStartAt,
              recommendation, sportKey, homeTeam, awayTeam, lineAtLock,
              closingLine, clvValue, result, gradedAt
@@ -210,15 +209,8 @@ export async function getRecentLedger(limit = 10) {
       ORDER BY lockedAt DESC
       LIMIT ${limit}
     `);
-    const list = (rows as any)[0] ?? rows;
-    return Array.isArray(list) ? list : [];
-  } catch (err) {
-    console.warn(
-      "[PickLedger] getRecent failed:",
-      (err as Error)?.message ?? err
-    );
-    return [];
-  }
+  const list = (rows as any)[0] ?? rows;
+  return Array.isArray(list) ? list : [];
 }
 
 export async function gradeLedgerEntry(

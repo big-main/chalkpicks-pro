@@ -183,7 +183,7 @@ export const appRouter = router({
     // Admin-only: promote another user to admin. This was previously a
     // publicProcedure, which let ANY unauthenticated visitor grant themselves
     // (or anyone) admin + a 100-year subscription — a privilege-escalation and
-    // revenue hole. The first admin is bootstrapped out-of-band via seed-admin.ts.
+    // revenue hole. The first admin is bootstrapped out-of-band via scripts/seed-admin.ts.
     elevateToAdmin: adminProcedure
       .input(z.object({ email: z.string().email() }))
       .mutation(async ({ input }) => {

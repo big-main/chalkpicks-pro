@@ -89,19 +89,19 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 
 ### Professional Tools
 
-| Tool                    | Description                                               |
-| ----------------------- | --------------------------------------------------------- |
-| **+EV Finder**          | Identifies positive expected value across available books |
-| **Steam Move Detector** | Real-time sharp money flow alerts                         |
-| **Arbitrage Finder**    | Potential profit opportunities from line discrepancies    |
+| Tool                    | Description                                                       |
+| ----------------------- | ----------------------------------------------------------------- |
+| **+EV Finder**          | Identifies positive expected value across available books         |
+| **Steam Move Detector** | Real-time sharp money flow alerts                                 |
+| **Arbitrage Finder**    | Potential profit opportunities from line discrepancies            |
 | **Strategy Builder**    | Phase 2 planned: natural-language rules and validated backtesting |
-| **Kalshi Markets**      | Prediction market tracking + implied odds                 |
-| **CLV Tracker**         | Compare entry and closing prices when matching data is available |
-| **Parlay Builder**      | Correlation-aware AI optimizer                            |
-| **Kelly Calculator**    | Optimal bet sizing                                        |
-| **Bankroll Tracker**    | P&L, ROI, CSV export                                      |
-| **Free Bet Converter**  | Phase 2 planned calculator expansion                             |
-| **Middles Finder**      | Phase 2 planned calculator expansion                             |
+| **Kalshi Markets**      | Prediction market tracking + implied odds                         |
+| **CLV Tracker**         | Compare entry and closing prices when matching data is available  |
+| **Parlay Builder**      | Correlation-aware AI optimizer                                    |
+| **Kelly Calculator**    | Optimal bet sizing                                                |
+| **Bankroll Tracker**    | P&L, ROI, CSV export                                              |
+| **Free Bet Converter**  | Phase 2 planned calculator expansion                              |
+| **Middles Finder**      | Phase 2 planned calculator expansion                              |
 
 ### Platform
 
@@ -117,18 +117,18 @@ ChalkPicks is a sports analytics and research platform with AI-assisted analysis
 
 ## Tech Stack
 
-| Layer    | Technology                                                |
-| -------- | --------------------------------------------------------- |
-| Frontend | React 19, TypeScript 5, Vite 7, Tailwind CSS 4, shadcn/ui |
-| Backend  | Node.js 22, tRPC 11, Express 4, Drizzle ORM               |
-| Database | TiDB Cloud (MySQL-compatible serverless)                  |
-| Payments | Stripe (subscriptions, webhooks, promo codes)             |
-| AI       | Existing `invokeLLM` provider abstraction + Ollama worker      |
-| Auth     | Manus OAuth + bcrypt session cookies                      |
-| Storage  | S3-compatible object storage                              |
-| CI/CD    | GitHub Actions + ESLint 10 + Husky                        |
-| Infra    | Manus always-on server + GCE Cloud Computer (PM2, nginx)  |
-| Data     | The Odds API, ESPN, Kalshi, Open-Meteo, and permitted sources |
+| Layer    | Technology                                                      |
+| -------- | --------------------------------------------------------------- |
+| Frontend | React 19, TypeScript 5, Vite 8, Tailwind CSS 4, shadcn/ui       |
+| Backend  | Node.js 22, tRPC 11, Express 4, Drizzle ORM                     |
+| Database | TiDB Cloud (MySQL-compatible serverless)                        |
+| Payments | Stripe (subscriptions, webhooks, promo codes)                   |
+| AI       | Existing `invokeLLM` provider abstraction + Ollama worker       |
+| Auth     | Firebase email/password and Google, plus bcrypt session cookies |
+| Storage  | S3-compatible object storage, with optional Cloudflare R2       |
+| CI/CD    | GitHub Actions + ESLint 10 + Husky                              |
+| Infra    | Manus always-on server + GCE Cloud Computer (PM2, nginx)        |
+| Data     | The Odds API, ESPN, Kalshi, Open-Meteo, and permitted sources   |
 
 ---
 
@@ -155,7 +155,7 @@ pnpm dev
 # Type check (0 errors)
 pnpm check
 
-# Lint (ESLint 9 flat config, 0 errors)
+# Lint (ESLint 10 flat config, 0 errors)
 pnpm lint
 
 # Run tests
@@ -190,6 +190,7 @@ shared/
   seo-routes.ts    ← Shared route SEO metadata
 
 scripts/           ← Sitemap gen, snapshots, IndexNow, seed
+docs/              ← Engineering docs; historical notes live in docs/archive/
 ```
 
 ---

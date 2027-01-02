@@ -206,17 +206,16 @@ export default function Login() {
       <div className="text-center">
         <p style={{ color: "#a8a8b0" }}>
           Don't have an account?{" "}
-          <Link href="/signup">
-            <a
-              style={{
-                color: "#f0b800",
-                fontWeight: 600,
-                textDecoration: "none",
-              }}
-              className="hover:underline"
-            >
-              Sign up here
-            </a>
+          <Link
+            href="/signup"
+            style={{
+              color: "#f0b800",
+              fontWeight: 600,
+              textDecoration: "none",
+            }}
+            className="hover:underline"
+          >
+            Sign up here
           </Link>
         </p>
       </div>

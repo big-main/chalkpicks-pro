@@ -1,9 +1,28 @@
 /**
  * Shared Utilities
- * 
+ *
  * Consolidated helper functions used across the codebase.
  * Eliminates duplicate logic between routers, services, and frontend.
  */
+
+/** True when a value is null or undefined. */
+export function isNil(value: unknown): value is null | undefined {
+  return value === null || value === undefined;
+}
+
+/**
+ * Convert a primitive to string without Object's default "[object Object]"
+ * fallback. Non-primitives return `fallback`.
+ */
+export function stringifyPrimitive(value: unknown, fallback = ""): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number")
+    return Number.isFinite(value) ? String(value) : fallback;
+  if (typeof value === "boolean" || typeof value === "bigint") {
+    return String(value);
+  }
+  return fallback;
+}
 
 // ─── Odds & Probability Calculations ─────────────────────────────────────────
 
@@ -22,9 +41,9 @@ export function americanToImpliedProb(odds: number): number {
  */
 export function americanToDecimal(odds: number): number {
   if (odds > 0) {
-    return (odds / 100) + 1;
+    return odds / 100 + 1;
   }
-  return (100 / Math.abs(odds)) + 1;
+  return 100 / Math.abs(odds) + 1;
 }
 
 /**
@@ -42,7 +61,7 @@ export function decimalToAmerican(decimal: number): number {
  */
 export function calculateEV(probability: number, odds: number): number {
   const decimalOdds = americanToDecimal(odds);
-  return (probability * (decimalOdds - 1)) - ((1 - probability) * 1);
+  return probability * (decimalOdds - 1) - (1 - probability) * 1;
 }
 
 /**
@@ -65,7 +84,12 @@ export function calculateProfit(stake: number, odds: number): number {
 /**
  * Calculate Kelly Criterion bet size
  */
-export function kellyCriterion(probability: number, odds: number, bankroll: number, fraction: number = 0.25): number {
+export function kellyCriterion(
+  probability: number,
+  odds: number,
+  bankroll: number,
+  fraction: number = 0.25
+): number {
   const decimalOdds = americanToDecimal(odds);
   const b = decimalOdds - 1;
   const q = 1 - probability;
@@ -99,20 +123,20 @@ export function relativeTime(timestamp: Date | string | number): string {
   const now = Date.now();
   const then = new Date(timestamp).getTime();
   const diff = now - then;
-  
+
   const minutes = Math.floor(diff / 60000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes}m ago`;
-  
+
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
-  
+
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  
+
   const weeks = Math.floor(days / 7);
   if (weeks < 4) return `${weeks}w ago`;
-  
+
   return new Date(timestamp).toLocaleDateString();
 }
 
@@ -128,7 +152,10 @@ export function formatOdds(odds: number): string {
 /**
  * Format currency value
  */
-export function formatCurrency(amount: number, currency: string = "USD"): string {
+export function formatCurrency(
+  amount: number,
+  currency: string = "USD"
+): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
@@ -159,7 +186,12 @@ export function formatCompact(value: number): string {
  * Validate American odds range
  */
 export function isValidOdds(odds: number): boolean {
-  return odds !== 0 && odds >= -10000 && odds <= 10000 && (odds <= -100 || odds >= 100);
+  return (
+    odds !== 0 &&
+    odds >= -10000 &&
+    odds <= 10000 &&
+    (odds <= -100 || odds >= 100)
+  );
 }
 
 /**
@@ -233,7 +265,10 @@ export function uniqueBy<T>(array: T[], key: keyof T): T[] {
  * anything else (external URLs, protocol-relative "//evil.com", missing) falls
  * back to the given default. Prevents open-redirect abuse via the auth pages.
  */
-export function safeRedirectPath(raw: string | null | undefined, fallback = "/"): string {
+export function safeRedirectPath(
+  raw: string | null | undefined,
+  fallback = "/"
+): string {
   if (!raw) return fallback;
   // Must be a root-relative path and NOT protocol-relative ("//host").
   if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;

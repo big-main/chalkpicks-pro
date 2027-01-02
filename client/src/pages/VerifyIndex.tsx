@@ -70,7 +70,9 @@ function resultBadge(result: string | null) {
 }
 
 export default function VerifyIndex() {
-  const { data, isLoading } = trpc.clv.getRecentLedger.useQuery({ limit: 10 });
+  const { data, isLoading, error } = trpc.clv.getRecentLedger.useQuery({
+    limit: 10,
+  });
   const entries = data?.entries ?? [];
 
   return (
@@ -141,6 +143,21 @@ export default function VerifyIndex() {
                 style={{ background: "rgba(255,255,255,0.04)" }}
               />
             ))}
+          </div>
+        ) : error ? (
+          <div
+            className="p-12 text-center rounded-xl"
+            style={{
+              background: "rgba(57,255,20,0.04)",
+              border: "1px solid rgba(57,255,20,0.12)",
+            }}
+          >
+            <p className="font-bold mb-2">
+              Verification is temporarily unavailable
+            </p>
+            <p className="text-sm text-muted-foreground">
+              The public ledger could not be loaded. Try again shortly.
+            </p>
           </div>
         ) : entries.length === 0 ? (
           <div

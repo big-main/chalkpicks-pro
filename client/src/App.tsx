@@ -173,6 +173,7 @@ function Router() {
             <Switch>
               <Route path="/" component={Home} />
               <Route path="/picks" component={Picks} />
+              <Route path="/picks/:id/share" component={PickShare} />
               <Route path="/picks/:id" component={PickDetail} />
               <Route path="/verify" component={VerifyIndex} />
               <Route path="/verify/:hash" component={Verify} />
@@ -212,7 +213,6 @@ function Router() {
               <Route path="/bankroll-tracker" component={BankrollTracker} />
               <Route path="/refer" component={ReferralPage} />
               <Route path="/referral" component={Referral} />
-              <Route path="/picks/:id/share" component={PickShare} />
               <Route path="/affiliate" component={AffiliateHub} />
               <Route path="/live-leaderboard" component={LiveLeaderboard} />
               <Route path="/community" component={CommunityChat} />

@@ -12,6 +12,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `/learn/expected-value-betting` evergreen guide, rounding out the `/learn` fundamentals set (CLV, no-vig odds, Kelly Criterion, line movement) with an explainer on +EV betting, wired into sitemap/FAQ schema/route meta via the shared `learnPagesMeta.ts` pattern.
+- PayPal webhook retirement coverage that rejects unsigned deliveries with HTTP 410.
+
+### Fixed
+
+- ESLint errors that blocked `pnpm lint`, including a Rules of Hooks violation on the arbitrage calculator action.
+- `/picks/:id/share` route ordering so shared pick pages resolve before the pick detail route.
+- Scheduled GitHub Actions job no longer fails daily when `APP_URL` / `SCHEDULER_SECRET` are unset.
+- Production boot now runs shared secret guards from the server entrypoint.
+- Dev server WebSocket upgrades no longer abort Vite HMR, which had caused infinite reloads.
+- Nested anchors on tools, login, and signup pages.
+- Umami analytics script no longer requests an unresolved `%VITE_ANALYTICS_ENDPOINT%` URL.
+- Admin seed script no longer ships a hardcoded password; `ADMIN_PASSWORD` is required.
+- Closing-line and pick-ledger string conversion no longer falls back to `[object Object]`.
+- CockroachDB staging smoke check skips when `COCKROACHDB_STAGING_URL` is unset.
+- Vitest now runs shared and script tests that previously sat outside `server/**`.
+- iOS CI builds the shared `App` scheme so Swift packages such as RevenueCat resolve.
+- Capacitor iOS `Package.swift` now matches the pinned 8.6.0 native packages.
+- Sitemap and public XML routes no longer leave filesystem imports as unawaited promises.
+- Third-party `pnpm/action-setup` workflow steps are pinned to commit SHAs.
+- Elo seed script requires `ELO_BASE_URL` and no longer hardcodes a clear-text localhost URL.
+- ESLint ignores Capacitor-copied web assets and SwiftPM `.build` output so `pnpm lint` stays clean after a native sync or package resolve.
+- Public pick verification now reports a temporary outage when the ledger database is unavailable, instead of claiming the hash was not found.
+- iOS Swift packages are locked in `Package.resolved` so native dependency versions stay pinned.
+- Dev server startup log no longer prints a clear-text `http://` URL.
+
+### Changed
+
+- Organized stray root notes into `docs/archive/`, moved seed scripts into `scripts/`, and removed committed Manus query dumps.
+- Retired unsigned PayPal webhook handling; Stripe remains the web billing provider.
+- Removed unused `canvas` / `add` packages and the unused legacy Tools page.
 
 ### Planned
 

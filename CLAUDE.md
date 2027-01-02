@@ -22,7 +22,7 @@ pnpm db:push          # drizzle-kit generate && drizzle-kit migrate
 Run a single test file: `pnpm vitest run server/kalshi.test.ts`
 Run tests matching a name: `pnpm vitest run -t "arbitrage"`
 
-There is no separate lint script; `pnpm check` (TypeScript, `strict: true`) and `pnpm format` (Prettier) are the two static gates. Vitest config only picks up `server/**/*.test.ts` — client code has no test runner configured.
+Static gates are `pnpm check` (TypeScript, `strict: true`), `pnpm lint` (ESLint), and `pnpm format` (Prettier). Vitest config only picks up `server/**/*.test.ts` — client code has no test runner configured.
 
 ## Architecture
 
@@ -42,7 +42,7 @@ There is no separate lint script; `pnpm check` (TypeScript, `strict: true`) and 
 
 **AI picks**: `server/_core/llm.ts` wraps LLM calls (Claude for deep analysis, OpenAI for summaries — see `.env.example` for `ANTHROPIC_API_KEY`/`OPENAI_API_KEY`/`BUILT_IN_FORGE_API_*`). `server/scheduler.ts` has a `DEV_FALLBACK_MATCHUPS` list explicitly gated to dev-only use — production must never publish picks for fabricated games; real slates come from `server/services/dataService.ts` (Odds API) filtered against a `MOCK_EVENT_ID` regex to keep mock data out of paid content.
 
-**External integrations**: Stripe (`server/webhook.ts`, `server/routers/subscription.ts`), PayPal (`server/paypal-webhook.ts`), Kalshi prediction markets (`server/_core/kalshi.ts`), SendGrid email (`server/email.ts`), Twilio SMS (`server/routers/sms.ts`), web push (`server/services/pushNotifications.ts`), Open-Meteo weather (no key required).
+**External integrations**: Stripe (`server/webhook.ts`, `server/routers/subscription.ts`) is the web billing provider. The retired PayPal route (`server/paypal-webhook.ts`) returns HTTP 410. Other integrations: Kalshi prediction markets (`server/_core/kalshi.ts`), SendGrid email (`server/email.ts`), Twilio SMS (`server/routers/sms.ts`), web push (`server/services/pushNotifications.ts`), Open-Meteo weather (no key required).
 
 **Shared code** (`shared/`): `shared/const.ts` (cookie name, TTLs, shared error message strings), `shared/types.ts`, `shared/utils.ts`, `shared/_core/errors.ts` (custom error classes like `ForbiddenError`) — importable from both server and client via the `@shared` alias.
 

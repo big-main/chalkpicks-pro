@@ -6,6 +6,7 @@ import NeonCard from "@/components/NeonCard";
 import { Badge } from "@/components/ui/badge";
 import { Shield, CheckCircle2, Clock, Hash, ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import { isNil, stringifyPrimitive } from "@shared/utils";
 
 export default function Verify() {
   const [, params] = useRoute("/verify/:hash");
@@ -111,7 +112,9 @@ export default function Verify() {
                     {entry.sportKey}
                   </p>
                 </div>
-                <ResultBadge result={String(entry.result)} />
+                <ResultBadge
+                  result={stringifyPrimitive(entry.result, "pending")}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -121,26 +124,49 @@ export default function Verify() {
                   icon={<Clock className="w-3.5 h-3.5" />}
                 />
                 <Meta label="Game start" value={fmt(entry.gameStartAt)} />
-                <Meta label="Market selection" value={`${entry.marketSelection ?? "—"}${entry.marketPoint == null ? "" : ` ${entry.pickType === "spread" && Number(entry.marketPoint) > 0 ? "+" : ""}${entry.marketPoint}`}`} />
+                <Meta
+                  label="Market selection"
+                  value={`${entry.marketSelection ?? "—"}${isNil(entry.marketPoint) ? "" : ` ${entry.pickType === "spread" && Number(entry.marketPoint) > 0 ? "+" : ""}${entry.marketPoint}`}`}
+                />
                 <Meta
                   label="Odds at lock"
-                  value={entry.oddsAtLock == null ? "—" : Number(entry.oddsAtLock) > 0 ? `+${entry.oddsAtLock}` : String(entry.oddsAtLock)}
+                  value={
+                    isNil(entry.oddsAtLock)
+                      ? "—"
+                      : Number(entry.oddsAtLock) > 0
+                        ? `+${entry.oddsAtLock}`
+                        : stringifyPrimitive(entry.oddsAtLock, "—")
+                  }
                 />
                 <Meta
                   label="Model estimate"
-                  value={entry.confidenceScore == null ? "—" : `${entry.confidenceScore}%`}
+                  value={
+                    isNil(entry.confidenceScore)
+                      ? "—"
+                      : `${entry.confidenceScore}%`
+                  }
                 />
                 <Meta
                   label="Estimated EV"
-                  value={entry.edgeScore == null ? "—" : `${Number(entry.edgeScore).toFixed(2)}%`}
+                  value={
+                    isNil(entry.edgeScore)
+                      ? "—"
+                      : `${Number(entry.edgeScore).toFixed(2)}%`
+                  }
                 />
-                <Meta label="Market source" value={entry.marketSource ?? "Unavailable"} />
-                <Meta label="Snapshot recorded" value={fmt(entry.marketSnapshotAt)} />
+                <Meta
+                  label="Market source"
+                  value={entry.marketSource ?? "Unavailable"}
+                />
+                <Meta
+                  label="Snapshot recorded"
+                  value={fmt(entry.marketSnapshotAt)}
+                />
                 <Meta
                   label="Closing line"
                   value={
                     entry.closingLine !== null
-                      ? String(entry.closingLine)
+                      ? stringifyPrimitive(entry.closingLine, "Pending")
                       : "Pending"
                   }
                 />
@@ -157,7 +183,9 @@ export default function Verify() {
 
               <div className="flex items-center gap-2 pt-2 border-t border-white/5 text-xs text-[#39ff14]">
                 <CheckCircle2 className="w-4 h-4" />
-                Pre-game snapshot hashed with event start, market source, locked odds, model estimate, and EV. Model outputs are estimates, not guarantees.
+                Pre-game snapshot hashed with event start, market source, locked
+                odds, model estimate, and EV. Model outputs are estimates, not
+                guarantees.
               </div>
 
               {entry.pickId !== null && (
@@ -211,10 +239,15 @@ function Meta({
 }
 
 function fmt(v: unknown): string {
-  if (!v) return "—";
-  try {
-    return new Date(v as string).toLocaleString();
-  } catch {
-    return String(v);
+  if (isNil(v) || v === "") return "—";
+  if (v instanceof Date) {
+    return Number.isNaN(v.getTime()) ? "—" : v.toLocaleString();
   }
+  if (typeof v === "string" || typeof v === "number") {
+    const parsed = new Date(v);
+    return Number.isNaN(parsed.getTime())
+      ? stringifyPrimitive(v, "—")
+      : parsed.toLocaleString();
+  }
+  return stringifyPrimitive(v, "—");
 }

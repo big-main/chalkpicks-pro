@@ -7,6 +7,7 @@ import { startScheduler } from "../scheduler";
 import { initializeWebSocket } from "../websocket";
 import { startLiveDataStreaming } from "./liveDataStreamer";
 import { shouldRunBackgroundJobs } from "./backgroundJobPolicy";
+import { runBootGuards } from "./boot-env";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -28,6 +29,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  runBootGuards();
   const { app, server } = await createApp();
   // Prerender middleware — must be before Vite/static so bots get HTML+JSON-LD
   registerPrerenderMiddleware(app);
@@ -51,7 +53,7 @@ async function startServer() {
   }
 
   server.listen(port, "0.0.0.0", () => {
-    console.warn(`Server running on http://localhost:${port}/`);
+    console.warn(`Server listening on port ${port}`);
     // Initialize WebSocket for real-time updates
     initializeWebSocket(server);
     if (shouldRunBackgroundJobs()) {

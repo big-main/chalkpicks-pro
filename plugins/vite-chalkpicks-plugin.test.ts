@@ -6,7 +6,7 @@ import chalkpicksPlugin, {
   VIRTUAL_PICKS_MODULE,
   VIRTUAL_CONFIG_MODULE,
   setupChalkpicksHMR,
-} from '../vite-chalkpicks-plugin'
+} from './vite-chalkpicks-plugin'
 
 describe('Vite Chalkpicks Plugin', () => {
   const testStatsDir = './test-data/stats'

@@ -102,8 +102,33 @@ export const systemRouter = router({
       const wins = Number(settledResult[0]?.wins ?? 0);
       const losses = Number(settledResult[0]?.losses ?? 0);
       const total = wins + losses;
-      const winRate =
+      let winRate =
         total > 0 ? Math.round((wins / total) * 1000) / 10 : FALLBACK.winRate;
+
+      // Prefer the public verified ledger so Home and Pricing match /performance.
+      try {
+        const raw = await db.execute(sql`
+          SELECT
+            SUM(CASE WHEN result = 'win' THEN 1 ELSE 0 END) AS wins,
+            SUM(CASE WHEN result = 'loss' THEN 1 ELSE 0 END) AS losses
+          FROM pick_ledger
+          WHERE isPublic = 1 AND result IN ('win', 'loss')
+        `);
+        const resultSet = (raw as any)[0] ?? raw;
+        const ledger = (Array.isArray(resultSet) ? resultSet[0] : resultSet) as
+          { wins?: number; losses?: number } | undefined;
+        const ledgerWins = Number(ledger?.wins ?? 0);
+        const ledgerLosses = Number(ledger?.losses ?? 0);
+        const ledgerTotal = ledgerWins + ledgerLosses;
+        if (ledgerTotal > 0) {
+          winRate = Math.round((ledgerWins / ledgerTotal) * 1000) / 10;
+        }
+      } catch (error) {
+        console.warn(
+          "[siteStats] verified ledger win rate unavailable:",
+          error
+        );
+      }
 
       const value: SiteStats = {
         totalMembers,

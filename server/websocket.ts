@@ -28,7 +28,31 @@ const clients = new Map<WebSocket, ClientSubscription>();
 const channelSubscribers = new Map<string, Set<WebSocket>>();
 
 export function initializeWebSocket(server: Server) {
-  const wss = new WebSocketServer({ server, path: "/api/ws" });
+  // Use noServer so Vite HMR upgrades on other paths are left untouched.
+  // Binding `{ server, path }` makes `ws` abort unmatched upgrades with HTTP 400,
+  // which breaks the Vite websocket and causes the dev client to reload forever.
+  const wss = new WebSocketServer({ noServer: true });
+
+  server.on("upgrade", (req, socket, head) => {
+    let pathname: string;
+    try {
+      pathname = new URL(req.url ?? "/", "https://localhost").pathname;
+    } catch {
+      socket.destroy();
+      return;
+    }
+    if (pathname !== "/api/ws") {
+      // Vite HMR owns other upgrade paths in development. Elsewhere, unmatched
+      // upgrades have no handler and must be closed.
+      if (process.env.NODE_ENV !== "development") {
+        socket.destroy();
+      }
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, ws => {
+      wss.emit("connection", ws, req);
+    });
+  });
 
   wss.on("connection", (ws: WebSocket) => {
     console.warn("[WebSocket] Client connected");

@@ -116,6 +116,36 @@ export async function createApp({ serverless = false } = {}) {
     res.set("Cache-Control", "public, max-age=60");
     res.json(getStripePublicStatus());
   });
+  // Firebase Web config is public client metadata. Serve it at runtime so the
+  // browser can sign in even when the Docker build did not bake VITE_FIREBASE_*.
+  app.get("/api/public-config", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    const apiKey = process.env.VITE_FIREBASE_API_KEY?.trim() || "";
+    res.json({
+      firebase: apiKey
+        ? {
+            apiKey,
+            authDomain:
+              process.env.VITE_FIREBASE_AUTH_DOMAIN?.trim() ||
+              "chalkpicks-pro.firebaseapp.com",
+            projectId:
+              process.env.VITE_FIREBASE_PROJECT_ID?.trim() || "chalkpicks-pro",
+            storageBucket:
+              process.env.VITE_FIREBASE_STORAGE_BUCKET?.trim() ||
+              "chalkpicks-pro.firebasestorage.app",
+            messagingSenderId:
+              process.env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim() ||
+              "195331020939",
+            appId:
+              process.env.VITE_FIREBASE_APP_ID?.trim() ||
+              "1:195331020939:web:314aeab13df308c886dc8e",
+            measurementId:
+              process.env.VITE_FIREBASE_MEASUREMENT_ID?.trim() ||
+              "G-PZGEBWW3BC",
+          }
+        : null,
+    });
+  });
   // Background worker API (token-guarded; see cloud-computer/README.md)
   registerWorkerRoutes(app);
 

@@ -482,8 +482,8 @@ export default function Pricing() {
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card-static text-xs font-semibold">
               <span className="text-[#39ff14]">✓</span>
               <span className="text-white/60">
-                {siteStats ? `${siteStats.winRate.toFixed(1)}%` : "—"} AI win
-                rate
+                {siteStats ? `${siteStats.winRate.toFixed(1)}%` : "—"} verified
+                win rate
               </span>
             </div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card-static text-xs font-semibold">

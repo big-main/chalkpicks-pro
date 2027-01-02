@@ -1,18 +1,25 @@
-import {
-  getAuth,
-  sendEmailVerification,
-  type User,
-} from "firebase/auth";
-import { firebaseApp } from "./firebase";
+import { getAuth, sendEmailVerification, type User } from "firebase/auth";
+import { ensureFirebaseApp, getFirebaseApp } from "./firebase";
 
 /** Firebase Auth instance; throws when the public Firebase config is missing. */
 export function firebaseAuthClient() {
-  if (!firebaseApp) throw new Error("Sign-in is not configured");
-  return getAuth(firebaseApp);
+  const app = getFirebaseApp();
+  if (!app) throw new Error("Sign-in is temporarily unavailable");
+  return getAuth(app);
+}
+
+/** Resolve Firebase Auth after loading runtime public config if needed. */
+export async function requireFirebaseAuth() {
+  const app = getFirebaseApp() ?? (await ensureFirebaseApp());
+  if (!app) throw new Error("Sign-in is temporarily unavailable");
+  return getAuth(app);
 }
 
 export class SignInError extends Error {
-  constructor(message: string, public code?: string) {
+  constructor(
+    message: string,
+    public code?: string
+  ) {
     super(message);
   }
 }
@@ -43,7 +50,10 @@ export async function postFirebaseSession(
       );
     }
     if (code === "wrong_password") {
-      throw new SignInError("That password doesn't match your existing account.", code);
+      throw new SignInError(
+        "That password doesn't match your existing account.",
+        code
+      );
     }
     throw new SignInError(
       code === "Email must be verified before signing in"
@@ -58,7 +68,9 @@ export async function postFirebaseSession(
  * Send verification links back to the ChalkPicks site rather than leaving
  * customers on a Firebase-hosted action page after confirming their address.
  */
-export async function sendChalkPicksVerificationEmail(user: User): Promise<void> {
+export async function sendChalkPicksVerificationEmail(
+  user: User
+): Promise<void> {
   // Use a stable, Firebase-authorized destination for preview deployments.
   // Set VITE_PUBLIC_APP_URL to https://chalkpicks.live once that custom domain
   // is connected and added to Firebase Authentication's authorized domains.

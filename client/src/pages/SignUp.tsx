@@ -20,7 +20,7 @@ import {
   updateProfile,
 } from "firebase/auth";
 import {
-  firebaseAuthClient,
+  requireFirebaseAuth,
   friendlyAuthError,
   postFirebaseSession,
   sendChalkPicksVerificationEmail,
@@ -80,7 +80,7 @@ export default function SignUp() {
   const handleGoogleSignUp = () =>
     void run(async () => {
       const credential = await signInWithPopup(
-        firebaseAuthClient(),
+        await requireFirebaseAuth(),
         new GoogleAuthProvider()
       );
       await postFirebaseSession(credential.user);
@@ -104,7 +104,7 @@ export default function SignUp() {
       return;
     }
     void run(async () => {
-      const auth = firebaseAuthClient();
+      const auth = await requireFirebaseAuth();
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(cred.user, { displayName: name.trim() });
       await sendChalkPicksVerificationEmail(cred.user);
@@ -174,109 +174,111 @@ export default function SignUp() {
           {sentTo ? (
             <div className="space-y-4">
               <p style={{ color: "#e8e8f0" }}>
-                We sent a verification link to <strong>{sentTo}</strong>. Open it,
-                then log in.
+                We sent a verification link to <strong>{sentTo}</strong>. Open
+                it, then log in.
               </p>
               <Button asChild className="btn-premium w-full h-11">
                 <Link href="/login">Go to log in</Link>
               </Button>
             </div>
           ) : (
-          <>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full h-11 mb-4"
-            disabled={busy}
-            onClick={handleGoogleSignUp}
-          >
-            Continue with Google
-          </Button>
-          <div className="flex items-center gap-3 mb-4 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            OR SIGN UP WITH EMAIL
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name" style={{ color: "#a8a8b0" }}>
-                Name
-              </Label>
-              <Input
-                id="name"
-                type="text"
-                placeholder="Your name"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                autoComplete="name"
-                style={inputStyle}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email" style={{ color: "#a8a8b0" }}>
-                Email
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                autoComplete="email"
-                style={inputStyle}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password" style={{ color: "#a8a8b0" }}>
-                Password
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Min. 8 characters"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                autoComplete="new-password"
-                style={inputStyle}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword" style={{ color: "#a8a8b0" }}>
-                Confirm Password
-              </Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="Repeat your password"
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-                style={inputStyle}
-              />
-            </div>
-            {error && (
-              <p style={{ color: "#ff4d4d", fontSize: "0.875rem" }}>{error}</p>
-            )}
-            <Button
-              type="submit"
-              className="btn-premium w-full h-11 text-base"
-              size="lg"
-              disabled={busy}
-            >
-              {busy ? "Creating account..." : "Create Account"}
-            </Button>
-            <p
-              style={{
-                color: "#666",
-                fontSize: "0.75rem",
-                textAlign: "center",
-              }}
-            >
-              By signing up, you agree to our Terms of Service and Privacy
-              Policy
-            </p>
-          </form>
-          </>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-11 mb-4"
+                disabled={busy}
+                onClick={handleGoogleSignUp}
+              >
+                Continue with Google
+              </Button>
+              <div className="flex items-center gap-3 mb-4 text-xs text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                OR SIGN UP WITH EMAIL
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name" style={{ color: "#a8a8b0" }}>
+                    Name
+                  </Label>
+                  <Input
+                    id="name"
+                    type="text"
+                    placeholder="Your name"
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    autoComplete="name"
+                    style={inputStyle}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email" style={{ color: "#a8a8b0" }}>
+                    Email
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    autoComplete="email"
+                    style={inputStyle}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password" style={{ color: "#a8a8b0" }}>
+                    Password
+                  </Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Min. 8 characters"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                    style={inputStyle}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword" style={{ color: "#a8a8b0" }}>
+                    Confirm Password
+                  </Label>
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="Repeat your password"
+                    value={confirmPassword}
+                    onChange={e => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                    style={inputStyle}
+                  />
+                </div>
+                {error && (
+                  <p style={{ color: "#ff4d4d", fontSize: "0.875rem" }}>
+                    {error}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  className="btn-premium w-full h-11 text-base"
+                  size="lg"
+                  disabled={busy}
+                >
+                  {busy ? "Creating account..." : "Create Account"}
+                </Button>
+                <p
+                  style={{
+                    color: "#666",
+                    fontSize: "0.75rem",
+                    textAlign: "center",
+                  }}
+                >
+                  By signing up, you agree to our Terms of Service and Privacy
+                  Policy
+                </p>
+              </form>
+            </>
           )}
         </CardContent>
       </Card>

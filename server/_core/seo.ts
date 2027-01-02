@@ -264,14 +264,10 @@ async function resolveRouteSeo(pathname: string): Promise<RouteSeo> {
   if (pickMatch) {
     try {
       const { getDb } = await import("../db");
-      const { picks } = await import("../../drizzle/schema");
       const db = await getDb();
       if (db) {
-        const rows = await db
-          .select()
-          .from(picks)
-          .where(eq(picks.id, parseInt(pickMatch[1], 10)))
-          .limit(1);
+        const { selectPickById } = await import("../services/picksSelect");
+        const rows = await selectPickById(db, parseInt(pickMatch[1], 10));
         const pick = rows[0];
         if (!pick) {
           return {

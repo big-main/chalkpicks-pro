@@ -18,6 +18,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `render.yaml` now lists the full Render environment set (`STORAGE_BACKEND=r2`, R2, Firebase, Stripe, PayPal, AI gateway, scheduler and optional worker variables).
 - Legacy `/manus-storage/<key>` URLs now sign the object from R2 when `STORAGE_BACKEND=r2`.
 
+### Fixed
+
+- Live picks board, pick detail, and free-pick queries now fall back when the production `picks` table is missing later columns, instead of returning HTTP 500.
+- Free picks no longer render sample games when the live query is empty or fails.
+- Login and signup no longer show a configuration error on page load, and can initialize Firebase from runtime public config when the client build did not bake `VITE_FIREBASE_*`.
+- Public win rate now uses the verified pick ledger so Home and Pricing match `/performance`.
+- Social proof ticker shows verified settled wins only, with no fabricated bettors or payouts.
+- Removed the stale chalkpicks.pro migration banner and skipped Umami when analytics placeholders are unset.
+- Free picks now show the verified ledger win rate instead of a hardcoded 62%+ claim.
+- Dev WebSocket upgrades no longer abort Vite HMR, which was forcing the local client to reload forever.
+- Docker builds no longer pass the Firebase web API key through `ARG`/`ENV`; the browser loads that public config at runtime.
+- Cloudflare Workers Builds can deploy the `chalkpicks-pro` preview Worker. The repo now includes the missing Wrangler entry point and the required `previews` block, and that Worker forwards to the Render origin without claiming `chalkpicks.live`.
+
 ### Changed
 
 - Retired Manus runtime pieces: removed Manus OAuth (`server/_core/oauth.ts`, `/api/oauth/*`), Manus Heartbeat (`server/_core/heartbeat.ts`, `heartbeatRouter`), and cloud-computer sync (`cloudSyncHandler`, `/api/scheduled/cloud-sync`, admin procedures and Admin Panel card).

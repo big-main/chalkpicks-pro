@@ -14,6 +14,9 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 
+# Do not bake VITE_FIREBASE_API_KEY into the image via ARG/ENV.
+# The browser loads public Firebase config from /api/public-config at runtime
+# when the client bundle was built without those values.
 RUN pnpm build
 
 ENV NODE_ENV=production

@@ -19,6 +19,7 @@ const propSchema = z.object({
   mean: z.number().min(0).max(1000).optional(),
   dispersionK: z.number().positive().nullable().optional(),
   scopeKey: z.string().max(80).optional(),
+  cs2Scope: z.enum(["map_1", "map_2", "map_3", "maps_1_2", "maps_1_3", "series"]).optional(),
 });
 const mapSchema = z.object({
   mapNumber: z.number().int().min(1).max(5),
@@ -30,6 +31,18 @@ const mapSchema = z.object({
   team0TPistolWinProb: z.number().gt(0).lt(1).optional(),
   pistolConversionLogitBoost: z.number().min(-2).max(2).optional(),
   mapSkillVolatility: z.number().min(0).max(1).optional(),
+});
+const cs2PlayerRateSchema = z.object({
+  playerId: z.string().min(1).max(100),
+  teamIndex: z.union([z.literal(0), z.literal(1)]),
+  ctKpr: z.number().min(0).max(2),
+  tKpr: z.number().min(0).max(2),
+  killDispersionK: z.number().positive().nullable(),
+  hsRate: z.number().min(0).max(1),
+  ctApr: z.number().min(0).max(1).optional(),
+  tApr: z.number().min(0).max(1).optional(),
+  dpr: z.number().min(0).max(1.5).optional(),
+  ecoKillMultiplier: z.number().min(0.5).max(2).optional(),
 });
 const slipSchema = z.object({
   slipId: z.string().min(1).max(120),
@@ -51,6 +64,8 @@ export const simulationRouter = router({
       props: z.array(propSchema).min(1).max(60),
       slips: z.array(slipSchema).max(30).default([]),
       cs2Maps: z.array(mapSchema).min(1).max(5).optional(),
+      cs2Format: z.enum(["BO1", "BO3", "BO5"]).optional(),
+      cs2PlayerRates: z.array(cs2PlayerRateSchema).length(10).optional(),
       gamePaceVolatility: z.number().min(0).max(0.5).optional(),
     }))
     .mutation(async ({ input }) => {

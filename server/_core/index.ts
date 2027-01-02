@@ -7,6 +7,7 @@ import { startScheduler } from "../scheduler";
 import { initializeWebSocket } from "../websocket";
 import { startLiveDataStreaming } from "./liveDataStreamer";
 import { shouldRunBackgroundJobs } from "./backgroundJobPolicy";
+import { simulationWorkerRunner } from "../simulation/runner";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -49,6 +50,15 @@ async function startServer() {
   if (port !== preferredPort) {
     console.warn(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
+
+  const shutdown = (signal: string) => {
+    console.warn(`[Shutdown] ${signal}: stopping simulation worker and HTTP server`);
+    void simulationWorkerRunner.shutdown().finally(() => {
+      server.close(() => process.exit(0));
+    });
+  };
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  process.once("SIGINT", () => shutdown("SIGINT"));
 
   server.listen(port, "0.0.0.0", () => {
     console.warn(`Server running on http://localhost:${port}/`);

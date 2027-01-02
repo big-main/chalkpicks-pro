@@ -1,7 +1,7 @@
 import { parentPort } from "node:worker_threads";
 import { performance } from "node:perf_hooks";
 import type {
-  Cs2MapInput, Cs2MapSummary, PropSimulationResult, SimulationRequest,
+  Cs2MapInput, Cs2MapSummary, Cs2PlayerRateInput, Cs2PropScope, PropSimulationResult, SimulationRequest,
   SimulationResponse, SimulationSlip, SlipSimulationResult
 } from "./types.js";
 
@@ -132,7 +132,14 @@ function validate(req: SimulationRequest): void {
   }
 }
 
-interface MapOutcome { rounds: number; team0Win: boolean; }
+interface MapOutcome {
+  rounds: number;
+  team0Win: boolean;
+  team0Rounds: number;
+  team1Rounds: number;
+  team0CtRounds: number;
+  team0TRounds: number;
+}
 function simulateCs2Map(rng: Rng, map: Cs2MapInput): MapOutcome {
   const startCt0 = map.startingCtTeam === null ? rng.next() < 0.5 : map.startingCtTeam === 0;
   const shock = rng.normal() * (map.mapSkillVolatility ?? 0.22);
@@ -141,31 +148,81 @@ function simulateCs2Map(rng: Rng, map: Cs2MapInput): MapOutcome {
   const pistolCt = logit(map.team0CtPistolWinProb ?? map.team0CtRoundWinProb) + shock;
   const pistolT = logit(map.team0TPistolWinProb ?? map.team0TRoundWinProb) + shock;
   const boost = map.pistolConversionLogitBoost ?? 0.5;
-  let s0 = 0, s1 = 0, pistolEdge = 0;
+  let s0 = 0, s1 = 0, pistolEdge = 0, team0CtRounds = 0, team0TRounds = 0;
+  const result = (): MapOutcome => ({
+    rounds: s0 + s1, team0Win: s0 > s1, team0Rounds: s0, team1Rounds: s1,
+    team0CtRounds, team0TRounds,
+  });
   for (let r = 0; r < 24; r++) {
     const team0Ct = r < 12 ? startCt0 : !startCt0;
     const pistol = r === 0 || r === 12, conversion = r === 1 || r === 13;
     let z = pistol ? (team0Ct ? pistolCt : pistolT) : (team0Ct ? ct : t);
     if (conversion) z += pistolEdge;
+    if (team0Ct) team0CtRounds++; else team0TRounds++;
     if (rng.next() < sigmoid(z)) { s0++; if (pistol) pistolEdge = boost; }
     else { s1++; if (pistol) pistolEdge = -boost; }
     if (conversion) pistolEdge = 0;
-    if (s0 === 13 || s1 === 13) return { rounds: s0 + s1, team0Win: s0 > s1 };
+    if (s0 === 13 || s1 === 13) return result();
   }
-  // MR3 overtime: first to 16, then 19, 22...; tied 3-3 blocks roll into another six-round block.
-  let team0Ct = !startCt0, target = 16;
+  // MR3: each six-round OT block starts on the same side order; sides swap after round 3.
+  const otStartTeam0Ct = !startCt0;
+  let target = 16;
   for (let block = 0; block < 1000; block++) {
     for (let r = 0; r < 6; r++) {
-      if (r === 3) team0Ct = !team0Ct;
+      const team0Ct = r < 3 ? otStartTeam0Ct : !otStartTeam0Ct;
+      if (team0Ct) team0CtRounds++; else team0TRounds++;
       if (rng.next() < sigmoid(team0Ct ? ct : t)) s0++; else s1++;
-      if (s0 >= target && s0 - s1 >= 2) return { rounds: s0 + s1, team0Win: true };
-      if (s1 >= target && s1 - s0 >= 2) return { rounds: s0 + s1, team0Win: false };
+      if (s0 >= target && s0 - s1 >= 2) return result();
+      if (s1 >= target && s1 - s0 >= 2) return result();
     }
     target += 3;
   }
-  throw new Error(`CS2 overtime safety limit exceeded on ${map.mapName}`);
+  throw new Error("CS2 overtime safety limit exceeded");
 }
-
+function binomial(rng: Rng, n: number, p: number): number {
+  if (n <= 0 || p <= 0) return 0;
+  if (p >= 1) return n;
+  let hits = 0;
+  for (let i = 0; i < n; i++) if (rng.next() < p) hits++;
+  return hits;
+}
+interface Cs2PlayerMapStats { kills: number; headshots: number; assists: number; deaths: number; }
+function scopeRange(scope: Cs2PropScope | undefined, mapCount: number): [number, number] {
+  switch (scope ?? "series") {
+    case "map_1": return [0, 0];
+    case "map_2": return [1, 1];
+    case "map_3": return [2, 2];
+    case "maps_1_2": return [0, 1];
+    case "maps_1_3": return [0, 2];
+    default: return [0, mapCount - 1];
+  }
+}
+function validateCs2Roster(req: SimulationRequest): void {
+  if (req.sport !== "cs2") return;
+  const expectedMaps = req.cs2Format === "BO1" ? 1 : req.cs2Format === "BO3" ? 3 : req.cs2Format === "BO5" ? 5 : 0;
+  if (!expectedMaps || req.cs2Maps?.length !== expectedMaps) throw new Error("CS2 requires a format and exactly 1/3/5 ordered map inputs");
+  if (!req.cs2PlayerRates || req.cs2PlayerRates.length !== 10) throw new Error("CS2 requires all 10 confirmed starting players");
+  const ids = new Set(req.cs2PlayerRates.map(p => p.playerId));
+  if (ids.size !== 10) throw new Error("CS2 player rates must contain 10 unique players");
+  const teams = [0, 0];
+  for (const rate of req.cs2PlayerRates) {
+    if (!req.players.some(p => p.playerId === rate.playerId)) throw new Error("Every CS2 rate must match a simulation player");
+    if (![rate.ctKpr, rate.tKpr, rate.hsRate].every(Number.isFinite) || rate.ctKpr < 0 || rate.tKpr < 0 || rate.hsRate < 0 || rate.hsRate > 1) throw new Error("Invalid CS2 side rate or headshot share");
+    if (rate.killDispersionK !== null && (!Number.isFinite(rate.killDispersionK) || rate.killDispersionK <= 0)) throw new Error("Invalid CS2 kill dispersion");
+    for (const v of [rate.ctApr ?? 0, rate.tApr ?? 0, rate.dpr ?? 0, rate.ecoKillMultiplier ?? 1]) if (!Number.isFinite(v) || v < 0) throw new Error("Invalid CS2 assist/death/economy rate");
+    teams[rate.teamIndex]++;
+  }
+  if (teams[0] !== 5 || teams[1] !== 5) throw new Error("CS2 roster must contain exactly five players per team");
+  for (let i = 0; i < req.cs2Maps!.length; i++) {
+    if (req.cs2Maps![i].mapNumber !== i + 1) throw new Error("CS2 map inputs must be ordered and numbered consecutively from 1");
+  }
+  for (const prop of req.props) {
+    if (!ids.has(prop.playerId)) throw new Error("Every CS2 prop must reference a confirmed starting player");
+    if (!["kills", "headshots", "assists", "deaths", "fantasy_pts"].includes(prop.market)) throw new Error("Unsupported CS2 prop market");
+    const [start, end] = scopeRange(prop.cs2Scope, expectedMaps);
+    if (start >= expectedMaps || end >= expectedMaps) throw new Error("CS2 prop scope references a map outside the match format");
+  }
+}
 function quantile(sorted: Float64Array, q: number): number {
   const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);

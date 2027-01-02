@@ -9,7 +9,7 @@ const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x
 const logit = (p: number) => { const v = clamp(p, 0.005, 0.995); return Math.log(v / (1 - v)); };
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
-class Rng {
+export class Rng {
   private state: number;
   private spare: number | null = null;
   constructor(seed: number) { this.state = seed >>> 0 || 0x9e3779b9; }

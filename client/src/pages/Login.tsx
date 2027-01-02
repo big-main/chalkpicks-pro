@@ -13,9 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import {
-  GoogleAuthProvider,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   type User,
 } from "firebase/auth";
@@ -26,6 +24,7 @@ import {
   sendChalkPicksVerificationEmail,
   type SignInError,
 } from "@/lib/firebaseAuth";
+import { beginGoogleSignIn, completeGoogleRedirect } from "@/lib/googleSignIn";
 import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
 import { Lock } from "lucide-react";
@@ -80,6 +79,20 @@ export default function Login() {
     setLocation(redirectTo);
   };
 
+  useEffect(() => {
+    let active = true;
+    void completeGoogleRedirect(firebaseAuthClient())
+      .then(result => {
+        if (active && result) return finishSignIn(result.user);
+      })
+      .catch(err => {
+        if (active) setError(friendlyAuthError(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const run = async (fn: () => Promise<void>) => {
     setError("");
     setBusy(true);
@@ -94,11 +107,8 @@ export default function Login() {
 
   const handleGoogleSignIn = () =>
     void run(async () => {
-      const credential = await signInWithPopup(
-        firebaseAuthClient(),
-        new GoogleAuthProvider()
-      );
-      await finishSignIn(credential.user);
+      const credential = await beginGoogleSignIn(firebaseAuthClient());
+      if (credential) await finishSignIn(credential.user);
     });
 
   const handleSubmit = (e: React.FormEvent) => {

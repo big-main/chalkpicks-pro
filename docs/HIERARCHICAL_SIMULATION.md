@@ -19,7 +19,7 @@ CS2 requests must provide:
 
 The worker simulates MR12 regulation, MR3 overtime, map wins and BO1/BO3/BO5 map appearance. Each player's kills are sampled conditionally on their realized CT/T rounds; headshots are conditional on kills, assists are sampled from side-specific assist rates, and deaths respond to team round wins/losses. A soft kill-volume ceiling is applied only to complete five-player rosters. Multi-leg slip outcomes are evaluated from the same trial paths.
 
-The worker does not discover rosters, infer the tournament map pool, perform veto prediction, or obtain live market lines. Those must be supplied by upstream verified feeds. A missing/uncertain lineup, map pool, line, price or payout rule must remain WATCHLIST_ONLY / no official +EV recommendation.
+The overlap-aware `computeShrunkPlayerRates` helper consumes L5/L10/L20/90d/6m aggregates and role priors. It uses one recent window rather than summing overlapping windows, subtracts the selected recent sample from the six-month aggregate before constructing the historical prior, returns posterior variance, and retains L5/L10 as diagnostics. The worker does not discover rosters, infer the tournament map pool, perform veto prediction, or obtain live market lines. Those must be supplied by upstream verified feeds. A missing/uncertain lineup, map pool, line, price or payout rule must remain WATCHLIST_ONLY / no official +EV recommendation.
 
 ## Other sports
 
@@ -38,4 +38,4 @@ NBA, NFL, NHL, MLB, NCAAB and NCAAF currently use the shared Gamma-Poisson layer
 
 Tests cover deterministic seeds, shared alternate-line outcomes, MR12/MR3 round totals, CS2 player props conditioned on simulated rounds, BO3 map-3 appearance, complete-roster requirements, unknown slip legs and incomplete payout tables.
 
-Before automated recommendations: build and calibrate the Bayesian player-rate shrinkage pipeline; add source timestamps and effective sample sizes; persist both recommended and rejected predictions; add sport-specific projection adapters and reliability/CLV reporting; validate model calibration and market settlement definitions by platform. A successful simulation is not itself evidence of +EV.
+Before automated recommendations: connect the Bayesian helper to timestamped source aggregates and calibrate its role priors; add source timestamps and effective sample sizes; persist both recommended and rejected predictions; add sport-specific projection adapters and reliability/CLV reporting; validate model calibration and market settlement definitions by platform. A successful simulation is not itself evidence of +EV.

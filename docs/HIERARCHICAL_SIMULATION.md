@@ -1,37 +1,41 @@
 # Hierarchical Monte Carlo Simulation
 
-## Current implementation
+## Runtime and API
 
-The simulation endpoint is `simulation.run` and is premium-authenticated. It runs in one lazy Node worker with a 96 MB old-generation heap cap, a 16 MB young-generation cap, a 20-second timeout, and a bounded queue of 20 pending requests. The worker is built as a separate artifact at `dist/simulation/worker.js`; it is not expected to be emitted inside the main server bundle.
+The premium-authenticated tRPC endpoint is \`simulation.run\`. The singleton Node worker uses a 96 MB old-generation heap cap, 16 MB young-generation cap, a 20-second job timeout, and a queue capped at 20 pending requests. The worker is emitted as a standalone \`dist/simulation/worker.js\` artifact; it is not embedded in the main server bundle.
 
 Supported sports: CS2, NBA, NFL, NHL, MLB, NCAAB and NCAAF.
 
-For NBA/NFL/NHL/MLB/college sports, the sport-specific projection layer supplies a player mean and dispersion for the requested market/scope. The simulation adds a mean-preserving shared game-environment shock and samples Gamma-Poisson (negative-binomial) outcomes. Alternate lines sharing player + market + scopeKey reuse the same sampled outcome. Different markets require their own `mean` / `dispersionK` overrides. This is a common count-distribution layer, not a replacement for sport-specific minutes, snaps, usage, plate appearances, goalie workload, or lineup models.
+For NBA/NFL/NHL/MLB/college sports, the sport-specific projection layer supplies a player mean and dispersion for each market/scope. The common simulation layer applies a mean-one shared game-environment shock and samples Gamma-Poisson (negative-binomial) outcomes. Alternate lines with the same player, market and scope key share one simulated outcome. This is a count-distribution layer, not a substitute for minutes, snaps, usage, plate appearances, goalie workload, lineups or sport-specific event models.
 
-For CS2, `cs2Maps` runs MR12 regulation and MR3 overtime map-level simulations and returns round-volume / map-win summaries. The player prop count sampler still consumes projection means supplied by the upstream CS2 player model; the current first pass does not yet derive player kills, assists, headshots and deaths from the realized CT/T round counts or simulate BO3/BO5 map appearance. Do not use this version as the final CS2 map-conditioned prop model until that extension is implemented and validated.
+## CS2 round-conditioned simulation
 
-## API
+CS2 requests must provide:
+- \`cs2Format\`: BO1, BO3 or BO5.
+- Exactly 1, 3 or 5 ordered map inputs, with event-specific map pool/veto and side win probabilities already verified upstream.
+- All 10 confirmed starting players in \`players\` and \`cs2PlayerRates\`, exactly five per team.
+- Bayesian-shrunk CT/T kills per round, kill dispersion, weapon-mix headshot share, optional CT/T assist rates, deaths per round and economy multiplier.
+- A CS2 market and optional scope: map_1, map_2, map_3, maps_1_2, maps_1_3 or series.
 
-Call `trpc.simulation.run.mutate({ ... })` with:
-- `sport`: cs2, nba, nfl, nhl, mlb, ncaab or ncaaf.
-- `trials`: 100–20,000 at the API boundary (worker supports up to 100,000 for controlled offline use).
-- `players`: one baseline projection per player; `teamId` groups game context.
-- `props`: market-specific mean/dispersion overrides; set the same `scopeKey` for alternate lines that must share one simulated outcome.
-- `slips`: exact quoted total-return multiplier or a complete active-leg/hit payout table.
-- `cs2Maps`: optional map inputs for CS2 map-round summaries.
+The worker simulates MR12 regulation, MR3 overtime, map wins and BO1/BO3/BO5 map appearance. Each player's kills are sampled conditionally on their realized CT/T rounds; headshots are conditional on kills, assists are sampled from side-specific assist rates, and deaths respond to team round wins/losses. A soft kill-volume ceiling is applied only to complete five-player rosters. Multi-leg slip outcomes are evaluated from the same trial paths.
 
-All inputs must come from timestamped, verified upstream data. Missing/stale odds or missing payout rules must remain WATCHLIST_ONLY / no official +EV recommendation. The simulation itself does not fetch odds, verify rosters, determine event map pools, or authorize a pick.
+The worker does not discover rosters, infer the tournament map pool, perform veto prediction, or obtain live market lines. Those must be supplied by upstream verified feeds. A missing/uncertain lineup, map pool, line, price or payout rule must remain WATCHLIST_ONLY / no official +EV recommendation.
+
+## Other sports
+
+NBA, NFL, NHL, MLB, NCAAB and NCAAF currently use the shared Gamma-Poisson layer with game-level correlation. Their sport-specific projection adapters must supply market/scope means and dispersion based on minutes/rotation and usage (basketball), snaps/routes/touches (football), shifts/goalie workload (hockey), plate appearances/lineup slot and pitcher context (baseball), and their college equivalents. A projection for one market must not be reused as another market's mean. Same-game correlation remains an approximation until sport-specific joint event models are added and calibrated.
 
 ## Settlement conventions
 
 - Decimal odds and offered multipliers are total-return multipliers including returned stake.
-- Straight EV is `(P(win) × decimalOdds + P(push) - 1) × 100`.
-- Push-adjusted break-even win probability is `(1 - P(push)) / decimalOdds`.
-- Slip payout tables must contain every `activeLegs:hits` cell. Missing cells are rejected rather than treated as zero.
-- `jointProbAllHit` means every originally selected leg wins with no pushes. The hit-count histogram counts wins; pushes are separately applied to settlement.
+- Straight EV is \`(P(win) × decimalOdds + P(push) - 1) × 100\`.
+- Push-adjusted break-even win probability is \`(1 - P(push)) / decimalOdds\`.
+- Slip payout tables must contain every \`activeLegs:hits\` cell. Missing cells are rejected.
+- \`jointProbAllHit\` means every originally selected leg wins with no pushes. The hit-count histogram counts wins; pushes are separately applied to settlement.
+- Platform-specific payout tables must come from the exact current quote/rules and be versioned with the prediction. Do not reuse a generic table across Chalkboard, PrizePicks, Underdog or sportsbook products.
 
-Platform-specific rules must be captured from the exact current platform quote and stored with the prediction. Do not reuse a generic payout table across Chalkboard, PrizePicks, Underdog or sportsbook products.
+## Validation status and remaining work
 
-## Validation and next hardening
+Tests cover deterministic seeds, shared alternate-line outcomes, MR12/MR3 round totals, CS2 player props conditioned on simulated rounds, BO3 map-3 appearance, complete-roster requirements, unknown slip legs and incomplete payout tables.
 
-The included tests cover deterministic seeds, shared alternate-line outcomes, MR12/MR3 round totals, unknown slip legs and incomplete payout tables. Before enabling automated recommendations, add sport-specific calibration and reconciliation tests, full CS2 player/round coupling, BO3/BO5 conditional map appearance, map-specific scopes, and persistence of both recommended and rejected predictions. A successful simulation is not itself evidence of +EV.
+Before automated recommendations: build and calibrate the Bayesian player-rate shrinkage pipeline; add source timestamps and effective sample sizes; persist both recommended and rejected predictions; add sport-specific projection adapters and reliability/CLV reporting; validate model calibration and market settlement definitions by platform. A successful simulation is not itself evidence of +EV.

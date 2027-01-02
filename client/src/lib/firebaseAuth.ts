@@ -1,15 +1,16 @@
 import { getAuth, sendEmailVerification, type User } from "firebase/auth";
-import { ensureFirebaseApp, firebaseApp } from "./firebase";
+import { ensureFirebaseApp, getFirebaseApp } from "./firebase";
 
 /** Firebase Auth instance; throws when the public Firebase config is missing. */
 export function firebaseAuthClient() {
-  if (!firebaseApp) throw new Error("Sign-in is temporarily unavailable");
-  return getAuth(firebaseApp);
+  const app = getFirebaseApp();
+  if (!app) throw new Error("Sign-in is temporarily unavailable");
+  return getAuth(app);
 }
 
 /** Resolve Firebase Auth after loading runtime public config if needed. */
 export async function requireFirebaseAuth() {
-  const app = firebaseApp ?? (await ensureFirebaseApp());
+  const app = getFirebaseApp() ?? (await ensureFirebaseApp());
   if (!app) throw new Error("Sign-in is temporarily unavailable");
   return getAuth(app);
 }

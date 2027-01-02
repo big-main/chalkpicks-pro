@@ -66,17 +66,25 @@ function initFirebaseApp(config: FirebaseWebConfig): FirebaseApp {
  */
 const bootConfig = configFromEnv();
 
-export let isFirebaseConfigured = isCompleteConfig(bootConfig);
+let firebaseConfigured = isCompleteConfig(bootConfig);
 
-export let firebaseApp: FirebaseApp | null = isCompleteConfig(bootConfig)
+let firebaseAppInstance: FirebaseApp | null = isCompleteConfig(bootConfig)
   ? initFirebaseApp(bootConfig)
   : null;
 
 let runtimeConfigPromise: Promise<FirebaseApp | null> | null = null;
 
+export function isFirebaseConfigured(): boolean {
+  return firebaseConfigured;
+}
+
+export function getFirebaseApp(): FirebaseApp | null {
+  return firebaseAppInstance;
+}
+
 /** Load public Firebase config from the server when the build did not bake it in. */
 export async function ensureFirebaseApp(): Promise<FirebaseApp | null> {
-  if (firebaseApp) return firebaseApp;
+  if (firebaseAppInstance) return firebaseAppInstance;
   if (!runtimeConfigPromise) {
     runtimeConfigPromise = (async () => {
       try {
@@ -89,9 +97,9 @@ export async function ensureFirebaseApp(): Promise<FirebaseApp | null> {
         };
         const merged = { ...configFromEnv(), ...(body.firebase ?? {}) };
         if (!isCompleteConfig(merged)) return null;
-        firebaseApp = initFirebaseApp(merged);
-        isFirebaseConfigured = true;
-        return firebaseApp;
+        firebaseAppInstance = initFirebaseApp(merged);
+        firebaseConfigured = true;
+        return firebaseAppInstance;
       } catch {
         return null;
       }

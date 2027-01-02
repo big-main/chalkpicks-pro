@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the stale chalkpicks.pro migration banner and skipped Umami when analytics placeholders are unset.
 - Free picks now show the verified ledger win rate instead of a hardcoded 62%+ claim.
 - Dev WebSocket upgrades no longer abort Vite HMR, which was forcing the local client to reload forever.
+- Docker builds no longer pass the Firebase web API key through `ARG`/`ENV`; the browser loads that public config at runtime.
 
 ### Changed
 

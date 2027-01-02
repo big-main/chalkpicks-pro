@@ -14,8 +14,6 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import {
   createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithPopup,
   signOut,
   updateProfile,
 } from "firebase/auth";
@@ -25,6 +23,7 @@ import {
   postFirebaseSession,
   sendChalkPicksVerificationEmail,
 } from "@/lib/firebaseAuth";
+import { beginGoogleSignIn, completeGoogleRedirect } from "@/lib/googleSignIn";
 import AuthPageShell from "@/components/AuthPageShell";
 import { safeRedirectPath } from "@shared/utils";
 import { Zap, Shield, TrendingUp } from "lucide-react";
@@ -77,12 +76,27 @@ export default function SignUp() {
     }
   };
 
+  useEffect(() => {
+    let active = true;
+    void completeGoogleRedirect(firebaseAuthClient())
+      .then(async result => {
+        if (!active || !result) return;
+        await postFirebaseSession(result.user);
+        await utils.auth.me.invalidate();
+        setLocation(redirectTo);
+      })
+      .catch(err => {
+        if (active) setError(friendlyAuthError(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleGoogleSignUp = () =>
     void run(async () => {
-      const credential = await signInWithPopup(
-        firebaseAuthClient(),
-        new GoogleAuthProvider()
-      );
+      const credential = await beginGoogleSignIn(firebaseAuthClient());
+      if (!credential) return;
       await postFirebaseSession(credential.user);
       await utils.auth.me.invalidate();
       setLocation(redirectTo);

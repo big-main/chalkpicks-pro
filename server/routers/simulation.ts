@@ -12,7 +12,7 @@ const playerSchema = z.object({
 const propSchema = z.object({
   propId: z.string().min(1).max(120),
   playerId: z.string().min(1).max(100),
-  market: z.enum(["count", "kills", "headshots", "assists", "deaths", "points", "rebounds", "threes", "shots", "saves", "strikeouts", "fantasy_pts"]),
+  market: z.enum(["count", "kills", "headshots", "assists", "deaths", "points", "rebounds", "threes", "shots", "saves", "strikeouts", "receptions", "fantasy_pts"]),
   line: z.number().min(0),
   side: z.enum(["over", "under"]),
   decimalOdds: z.number().gt(1).nullable().optional(),

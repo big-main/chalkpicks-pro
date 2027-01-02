@@ -2,7 +2,7 @@ export type SimulationSport = "cs2" | "nba" | "nfl" | "nhl" | "mlb" | "ncaab" | 
 export type PropSide = "over" | "under";
 export type Cs2Format = "BO1" | "BO3" | "BO5";
 export type Cs2PropScope = "map_1" | "map_2" | "map_3" | "maps_1_2" | "maps_1_3" | "series";
-export type PropMarket = "count" | "kills" | "headshots" | "assists" | "deaths" | "points" | "rebounds" | "threes" | "shots" | "saves" | "strikeouts" | "fantasy_pts";
+export type PropMarket = "count" | "kills" | "headshots" | "assists" | "deaths" | "points" | "rebounds" | "threes" | "shots" | "saves" | "strikeouts" | "receptions" | "fantasy_pts";
 
 export interface SimulationPlayer {
   playerId: string;

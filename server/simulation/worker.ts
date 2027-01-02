@@ -130,6 +130,7 @@ function validate(req: SimulationRequest): void {
       if (m.pistolConversionLogitBoost !== undefined && (!Number.isFinite(m.pistolConversionLogitBoost) || Math.abs(m.pistolConversionLogitBoost) > 2)) throw new Error(`invalid pistol conversion boost on map ${m.mapNumber}`);
     }
   }
+  validateCs2Roster(req);
 }
 
 interface MapOutcome {
@@ -230,47 +231,123 @@ function quantile(sorted: Float64Array, q: number): number {
 
 function run(req: SimulationRequest): SimulationResponse {
   validate(req);
+  validateCs2Roster(req);
   const started = performance.now();
   const trials = req.trials, rng = new Rng(req.seed ?? (Date.now() ^ 0x51ed270b));
+  const isCs2 = req.sport === "cs2";
   const playerIndex = new Map(req.players.map((p, i) => [p.playerId, i]));
   const values = req.props.map(() => new Float64Array(trials));
-  const hits = req.props.map(() => new Uint8Array(trials)); // 0 loss, 1 win, 2 push
+  const hits = req.props.map(() => new Uint8Array(trials));
   const propIndex = new Map(req.props.map((p, i) => [p.propId, i]));
-  const groupByProp = req.props.map(p => `${p.playerId}|${p.market}|${p.scopeKey ?? "series"}`);
+  const groupByProp = req.props.map(p => p.playerId + "|" + p.market + "|" + (p.scopeKey ?? "series"));
   const groupDefs = new Map<string, { playerIndex: number; mean: number; dispersionK: number | null }>();
-  req.props.forEach((p, i) => {
+  if (!isCs2) req.props.forEach((p, i) => {
     const key = groupByProp[i], pi = playerIndex.get(p.playerId)!;
     const def = { playerIndex: pi, mean: p.mean ?? req.players[pi].mean, dispersionK: p.dispersionK === undefined ? req.players[pi].dispersionK : p.dispersionK };
     const prior = groupDefs.get(key);
-    if (prior && (prior.mean !== def.mean || prior.dispersionK !== def.dispersionK)) throw new Error(`alternate lines for ${key} must share identical mean and dispersion`);
+    if (prior && (prior.mean !== def.mean || prior.dispersionK !== def.dispersionK)) throw new Error("alternate lines for " + key + " must share identical mean and dispersion");
     groupDefs.set(key, def);
   });
   const groupValues = new Map<string, Float64Array>();
   for (const key of groupDefs.keys()) groupValues.set(key, new Float64Array(trials));
-  const mapSamples = (req.cs2Maps ?? []).map(() => new Int16Array(trials));
-  const mapWins = new Int32Array(mapSamples.length), mapBlowouts = new Int32Array(mapSamples.length);
-  const mapClose = new Int32Array(mapSamples.length), mapOt = new Int32Array(mapSamples.length);
+  const maps = req.cs2Maps ?? [];
+  const mapSamples = maps.map(() => new Int16Array(trials));
+  const mapPlayedCount = new Int32Array(maps.length);
+  const mapWins = new Int32Array(maps.length), mapBlowouts = new Int32Array(maps.length);
+  const mapClose = new Int32Array(maps.length), mapOt = new Int32Array(maps.length);
+  const teamRoster: [Cs2PlayerRateInput[], Cs2PlayerRateInput[]] = [[], []];
+  for (const rate of req.cs2PlayerRates ?? []) teamRoster[rate.teamIndex].push(rate);
+  let team0SeriesWins = 0, reachedMap3 = 0;
 
   for (let trial = 0; trial < trials; trial++) {
-    // Mean-one lognormal common shock induces same-game correlation without changing expected means.
-    const sigma = req.gamePaceVolatility ?? 0.06;
-    const shared = Math.exp(sigma * rng.normal() - 0.5 * sigma * sigma);
-    const playerShock = req.players.map(p => Math.exp(Math.log(shared) * (p.paceLoading ?? 1)));
-    for (const [key, def] of groupDefs) {
-      const player = req.players[def.playerIndex];
-      groupValues.get(key)![trial] = rng.negBin(def.mean * playerShock[def.playerIndex], def.dispersionK);
-    }
-    for (let m = 0; m < mapSamples.length; m++) {
-      const outcome = simulateCs2Map(rng, req.cs2Maps![m]);
-      mapSamples[m][trial] = outcome.rounds;
-      if (outcome.team0Win) mapWins[m]++;
-      if (outcome.rounds <= 18) mapBlowouts[m]++;
-      if (outcome.rounds >= 22) mapClose[m]++;
-      if (outcome.rounds >= 28) mapOt[m]++;
+    if (isCs2) {
+      const mapStats: Array<Map<string, Cs2PlayerMapStats> | undefined> = new Array(maps.length);
+      let seriesWins0 = 0, seriesWins1 = 0;
+      const winsNeeded = req.cs2Format === "BO1" ? 1 : req.cs2Format === "BO3" ? 2 : 3;
+      for (let m = 0; m < maps.length; m++) {
+        if (seriesWins0 >= winsNeeded || seriesWins1 >= winsNeeded) break;
+        const outcome = simulateCs2Map(rng, maps[m]);
+        const playedIndex = mapPlayedCount[m]++;
+        mapSamples[m][playedIndex] = outcome.rounds;
+        if (m === 2) reachedMap3++;
+        if (outcome.team0Win) { seriesWins0++; mapWins[m]++; } else seriesWins1++;
+        if (outcome.rounds <= 18) mapBlowouts[m]++;
+        if (outcome.rounds >= 22) mapClose[m]++;
+        if (outcome.rounds >= 28) mapOt[m]++;
+
+        const paceFactor = Math.max(0.75, 1 + rng.normal() * 0.06);
+        const rawKills = new Map<string, number>();
+        for (const rate of req.cs2PlayerRates!) {
+          const ctRounds = rate.teamIndex === 0 ? outcome.team0CtRounds : outcome.team0TRounds;
+          const tRounds = rate.teamIndex === 0 ? outcome.team0TRounds : outcome.team0CtRounds;
+          const eco = rate.ecoKillMultiplier ?? 1;
+          const muCt = rate.ctKpr * ctRounds * paceFactor * eco;
+          const muT = rate.tKpr * tRounds * paceFactor * eco;
+          rawKills.set(rate.playerId, Math.min(5 * outcome.rounds,
+            rng.negBin(muCt, rate.killDispersionK) + rng.negBin(muT, rate.killDispersionK)));
+        }
+        for (const teamIndex of [0, 1] as const) {
+          const roster = teamRoster[teamIndex];
+          const sum = roster.reduce((acc, rate) => acc + (rawKills.get(rate.playerId) ?? 0), 0);
+          const ownWins = teamIndex === 0 ? outcome.team0Rounds : outcome.team1Rounds;
+          const oppWins = teamIndex === 0 ? outcome.team1Rounds : outcome.team0Rounds;
+          const softMax = Math.min(5 * outcome.rounds, 4.9 * ownWins + 4.0 * oppWins);
+          if (sum > softMax && sum > 0) {
+            const scale = softMax / sum;
+            for (const rate of roster) {
+              const scaled = (rawKills.get(rate.playerId) ?? 0) * scale;
+              const floor = Math.floor(scaled);
+              rawKills.set(rate.playerId, floor + (rng.next() < scaled - floor ? 1 : 0));
+            }
+          }
+        }
+        const stats = new Map<string, Cs2PlayerMapStats>();
+        for (const rate of req.cs2PlayerRates!) {
+          const kills = Math.min(5 * outcome.rounds, rawKills.get(rate.playerId) ?? 0);
+          const headshots = binomial(rng, kills, rate.hsRate);
+          const ctRounds = rate.teamIndex === 0 ? outcome.team0CtRounds : outcome.team0TRounds;
+          const tRounds = rate.teamIndex === 0 ? outcome.team0TRounds : outcome.team0CtRounds;
+          const assistsMean = ((rate.ctApr ?? 0) * ctRounds + (rate.tApr ?? 0) * tRounds) * paceFactor;
+          const assists = assistsMean > 0 ? rng.poisson(assistsMean) : 0;
+          const ownWins = rate.teamIndex === 0 ? outcome.team0Rounds : outcome.team1Rounds;
+          const ownLosses = outcome.rounds - ownWins;
+          const ratio = clamp((rate.dpr ?? 0.68) / 0.68, 0.72, 1.25);
+          const pDieLoss = clamp(0.86 * ratio, 0.55, 0.99);
+          const pDieWin = clamp(0.45 * ratio, 0.18, 0.80);
+          const deaths = binomial(rng, ownWins, pDieWin) + binomial(rng, ownLosses, pDieLoss);
+          stats.set(rate.playerId, { kills, headshots, assists, deaths });
+        }
+        mapStats[m] = stats;
+      }
+      if (seriesWins0 >= winsNeeded) team0SeriesWins++;
+      for (let i = 0; i < req.props.length; i++) {
+        const prop = req.props[i];
+        const range = scopeRange(prop.cs2Scope, maps.length);
+        let total = 0;
+        for (let m = range[0]; m <= range[1]; m++) {
+          const stats = mapStats[m]?.get(prop.playerId);
+          if (!stats) continue;
+          switch (prop.market) {
+            case "kills": total += stats.kills; break;
+            case "headshots": total += stats.headshots; break;
+            case "assists": total += stats.assists; break;
+            case "deaths": total += stats.deaths; break;
+            case "fantasy_pts": total += 2 * stats.kills + stats.assists - stats.deaths; break;
+          }
+        }
+        values[i][trial] = total;
+      }
+    } else {
+      const sigma = req.gamePaceVolatility ?? 0.06;
+      const shared = Math.exp(sigma * rng.normal() - 0.5 * sigma * sigma);
+      const playerShock = req.players.map(p => Math.exp(Math.log(shared) * (p.paceLoading ?? 1)));
+      for (const [key, def] of groupDefs) {
+        groupValues.get(key)![trial] = rng.negBin(def.mean * playerShock[def.playerIndex], def.dispersionK);
+      }
+      for (let i = 0; i < req.props.length; i++) values[i][trial] = groupValues.get(groupByProp[i])![trial];
     }
     for (let i = 0; i < req.props.length; i++) {
-      const prop = req.props[i], value = groupValues.get(groupByProp[i])![trial];
-      values[i][trial] = value;
+      const prop = req.props[i], value = values[i][trial];
       hits[i][trial] = value === prop.line ? 2 : (prop.side === "over" ? value > prop.line : value < prop.line) ? 1 : 0;
     }
   }
@@ -293,7 +370,6 @@ function run(req: SimulationRequest): SimulationResponse {
       mean, median: quantile(sorted, 0.5), std: Math.sqrt(variance / trials), p25: quantile(sorted, 0.25), p75: quantile(sorted, 0.75),
       pOver, pUnder, pPush, pSide, pBreakeven, straightEvPct };
   });
-
   const slipResults: SlipSimulationResult[] = (req.slips ?? []).map((slip: SimulationSlip) => {
     const indices = slip.propIds.map(id => propIndex.get(id)!);
     const independent = indices.reduce((p, i) => p * propResults[i].pSide, 1);
@@ -306,7 +382,7 @@ function run(req: SimulationRequest): SimulationResponse {
       if (wins === indices.length && pushes === 0) joint++;
       const active = indices.length - pushes;
       let payout = 0;
-      if (slip.payoutTableByActiveAndHits) payout = slip.payoutTableByActiveAndHits[`${active}:${wins}`];
+      if (slip.payoutTableByActiveAndHits) payout = slip.payoutTableByActiveAndHits[active + ":" + wins];
       else if (slip.pushMode === "refund_single" && indices.length === 1 && pushes === 1) payout = 1;
       else if (slip.pushMode === "tier_drop" && active === 0) payout = 1;
       else if (pushes === 0 && wins === indices.length) payout = slip.offeredMultiplier;
@@ -319,16 +395,21 @@ function run(req: SimulationRequest): SimulationResponse {
       independentProbAllHit: independent, correlationFactor: independent > 0 ? jointProbAllHit / independent : 0,
       offeredMultiplier: slip.offeredMultiplier, expectedReturn, slipEvPct: (expectedReturn - 1) * 100, hitCountProbs };
   });
-
-  const cs2Maps: Cs2MapSummary[] = (req.cs2Maps ?? []).map((map, i) => {
-    const samples = mapSamples[i], sorted = Float64Array.from(samples).sort();
-    const meanRounds = samples.reduce((s, v) => s + v, 0) / trials;
-    return { mapNumber: map.mapNumber, mapName: map.mapName, meanRounds, medianRounds: quantile(sorted, 0.5),
-      pBlowoutLe18: mapBlowouts[i] / trials, pCloseGe22: mapClose[i] / trials,
-      pOvertime: mapOt[i] / trials, pTeam0Win: mapWins[i] / trials };
+  const cs2Maps: Cs2MapSummary[] = maps.map((map, i) => {
+    const played = mapPlayedCount[i];
+    if (played === 0) return { mapNumber: map.mapNumber, mapName: map.mapName, meanRounds: 0, medianRounds: 0,
+      pBlowoutLe18: 0, pCloseGe22: 0, pOvertime: 0, pTeam0Win: 0, pPlayed: 0 };
+    const slice = mapSamples[i].subarray(0, played), sorted = Float64Array.from(slice).sort();
+    let sum = 0;
+    for (let j = 0; j < played; j++) sum += slice[j];
+    return { mapNumber: map.mapNumber, mapName: map.mapName, meanRounds: sum / played, medianRounds: quantile(sorted, 0.5),
+      pBlowoutLe18: mapBlowouts[i] / played, pCloseGe22: mapClose[i] / played,
+      pOvertime: mapOt[i] / played, pTeam0Win: mapWins[i] / played, pPlayed: played / trials };
   });
   return { requestId: req.requestId, sport: req.sport, trialsRun: trials,
-    durationMs: Math.round((performance.now() - started) * 10) / 10, props: propResults, slips: slipResults, cs2Maps };
+    durationMs: Math.round((performance.now() - started) * 10) / 10, props: propResults, slips: slipResults, cs2Maps,
+    pSeriesReachesMap3: isCs2 && maps.length >= 3 ? reachedMap3 / trials : null,
+    pTeam0SeriesWin: isCs2 ? team0SeriesWins / trials : null };
 }
 
 if (parentPort) {

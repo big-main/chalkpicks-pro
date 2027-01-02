@@ -89,6 +89,8 @@ function validate(req: SimulationRequest): void {
     propIds.add(p.propId);
     if (!playerIds.has(p.playerId)) throw new Error(`unknown playerId for prop ${p.propId}`);
     if (!Number.isFinite(p.line) || p.line < 0) throw new Error(`invalid line for prop ${p.propId}`);
+    if (p.mean !== undefined && (!Number.isFinite(p.mean) || p.mean < 0 || p.mean > 1000)) throw new Error(`invalid prop mean: ${p.propId}`);
+    if (p.dispersionK !== undefined && p.dispersionK !== null && (!Number.isFinite(p.dispersionK) || p.dispersionK <= 0)) throw new Error(`invalid prop dispersion: ${p.propId}`);
     if (p.decimalOdds != null && (!Number.isFinite(p.decimalOdds) || p.decimalOdds <= 1)) throw new Error(`invalid decimal odds for prop ${p.propId}`);
   }
   for (const slip of req.slips ?? []) {
@@ -163,6 +165,17 @@ function run(req: SimulationRequest): SimulationResponse {
   const values = req.props.map(() => new Float64Array(trials));
   const hits = req.props.map(() => new Uint8Array(trials)); // 0 loss, 1 win, 2 push
   const propIndex = new Map(req.props.map((p, i) => [p.propId, i]));
+  const groupByProp = req.props.map(p => `${p.playerId}|${p.market}|${p.scopeKey ?? "series"}`);
+  const groupDefs = new Map<string, { playerIndex: number; mean: number; dispersionK: number | null }>();
+  req.props.forEach((p, i) => {
+    const key = groupByProp[i], pi = playerIndex.get(p.playerId)!;
+    const def = { playerIndex: pi, mean: p.mean ?? req.players[pi].mean, dispersionK: p.dispersionK === undefined ? req.players[pi].dispersionK : p.dispersionK };
+    const prior = groupDefs.get(key);
+    if (prior && (prior.mean !== def.mean || prior.dispersionK !== def.dispersionK)) throw new Error(`alternate lines for ${key} must share identical mean and dispersion`);
+    groupDefs.set(key, def);
+  });
+  const groupValues = new Map<string, Float64Array>();
+  for (const key of groupDefs.keys()) groupValues.set(key, new Float64Array(trials));
   const mapSamples = (req.cs2Maps ?? []).map(() => new Int16Array(trials));
   const mapWins = new Int32Array(mapSamples.length), mapBlowouts = new Int32Array(mapSamples.length);
   const mapClose = new Int32Array(mapSamples.length), mapOt = new Int32Array(mapSamples.length);
@@ -171,10 +184,10 @@ function run(req: SimulationRequest): SimulationResponse {
     // Mean-one lognormal common shock induces same-game correlation without changing expected means.
     const sigma = req.gamePaceVolatility ?? 0.06;
     const shared = Math.exp(sigma * rng.normal() - 0.5 * sigma * sigma);
-    const playerCounts = new Float64Array(req.players.length);
-    for (let i = 0; i < req.players.length; i++) {
-      const p = req.players[i], factor = Math.exp(Math.log(shared) * (p.paceLoading ?? 1));
-      playerCounts[i] = rng.negBin(p.mean * factor, p.dispersionK);
+    const playerShock = req.players.map(p => Math.exp(Math.log(shared) * (p.paceLoading ?? 1)));
+    for (const [key, def] of groupDefs) {
+      const player = req.players[def.playerIndex];
+      groupValues.get(key)![trial] = rng.negBin(def.mean * playerShock[def.playerIndex], def.dispersionK);
     }
     for (let m = 0; m < mapSamples.length; m++) {
       const outcome = simulateCs2Map(rng, req.cs2Maps![m]);
@@ -185,7 +198,7 @@ function run(req: SimulationRequest): SimulationResponse {
       if (outcome.rounds >= 28) mapOt[m]++;
     }
     for (let i = 0; i < req.props.length; i++) {
-      const prop = req.props[i], value = playerCounts[playerIndex.get(prop.playerId)!];
+      const prop = req.props[i], value = groupValues.get(groupByProp[i])![trial];
       values[i][trial] = value;
       hits[i][trial] = value === prop.line ? 2 : (prop.side === "over" ? value > prop.line : value < prop.line) ? 1 : 0;
     }

@@ -60,7 +60,10 @@ describe("hierarchical sports simulation", () => {
       const result = simulateCs2Map(rng, map);
       expect(result.rounds).toBeGreaterThanOrEqual(13);
       expect(result.rounds).not.toBeGreaterThan(100);
-      expect(result.rounds >= 25).toBe(result.rounds >= 28);
+      if (result.rounds > 24) {
+        expect(result.rounds).toBeGreaterThanOrEqual(28);
+        expect([0, 1, 2]).toContain((result.rounds - 28) % 6);
+      }
     }
   });
 
